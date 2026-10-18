@@ -138,6 +138,11 @@ services:
       IPFS_PROJECT_ID: ${IPFS_PROJECT_ID:-}
       VIRTUAL_HOST: https://${BASE_DOMAIN}/api/ -> :9999/
       VIRTUAL_HOST_2: https://${BASE_DOMAIN}/swagger-ui -> :9999/swagger-ui
+    # Resolver for names Docker doesn't know, such as DBSYNC_POSTGRES_HOST.
+    # With a resolver at the same address on every node that answers the
+    # db-sync name with that node's own replica, the backend reads its local
+    # replica wherever Swarm places it. Empty: Docker's default resolvers.
+    dns: ${BACKEND_DNS:-[]}
     secrets:
       - source: dbsync_password
         target: govtool_dbsync_password

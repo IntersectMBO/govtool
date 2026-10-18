@@ -55,6 +55,7 @@ All of it is in `.env`:
 | `APP_ENV` | the environment name shown to Sentry and the frontend |
 | `GOVTOOL_TAG` | the image tag: `dev`, `test`, `latest`, `vX.Y.Z` or a commit sha |
 | `CHAIN_DATA_PROVIDER` and its `DBSYNC_*`, `KOIOS_*` or `BLOCKFROST_*` | where chain data comes from, and for which network |
+| `BACKEND_DNS` | optional resolver for the backend, e.g. one per node that resolves `DBSYNC_POSTGRES_HOST` to that node's own db-sync replica |
 | `NETWORK_FLAG` | `0` testnet or `1` mainnet; must match the chain data, or wallets refuse to connect |
 | `GATEWAY_NETWORK` | the gateway's swarm network |
 | `POSTGRES_NODE_CONSTRAINT` | the node the stack's Postgres stays on, when more than one node is labelled `govtool` |

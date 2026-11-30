@@ -5,7 +5,7 @@ import { CircularProgress, Link } from "@mui/material";
 
 import { Typography } from "@atoms";
 import { PATHS } from "@consts";
-import { useAppContext, useCardano, useModal } from "@context";
+import { useAppContext, useCardano } from "@context";
 import {
   useGetVoterInfo,
   useScreenDimension,
@@ -16,11 +16,14 @@ import { CenteredBoxBottomButtons, CenteredBoxPageWrapper } from "@molecules";
 import { checkIsWalletConnected, correctAdaFormat, openInNewTab } from "@utils";
 import { WrongRouteInfo } from "@organisms";
 import { CertificatesBuilder } from "@emurgo/cardano-serialization-lib-asmjs";
+import { DirectVoterRegistrationDialog } from "@/components/organisms/DirectVoterRegistrationDialog";
 
 export const RegisterAsDirectVoter = () => {
-  const { cExplorerBaseUrl, epochParams } = useAppContext();
+  const { epochParams } = useAppContext();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
+  // Set once the wallet submitted the registration: the dialog follows it.
+  const [submittedTx, setSubmittedTx] = useState<string>();
   const { t } = useTranslation();
   const { isMobile } = useScreenDimension();
   const { voter } = useGetVoterInfo();
@@ -34,7 +37,6 @@ export const RegisterAsDirectVoter = () => {
     dRepID,
     isStakeKeyRegistered,
   } = useCardano();
-  const { openModal, closeModal } = useModal();
 
   const onRegister = useCallback(async () => {
     setIsLoading(true);
@@ -59,23 +61,7 @@ export const RegisterAsDirectVoter = () => {
         certBuilder,
         type: "registerAsDirectVoter",
       });
-      if (result) {
-        openModal({
-          type: "statusModal",
-          state: {
-            status: "success",
-            title: t("modals.registration.title"),
-            message: t("modals.registration.message"),
-            link: `${cExplorerBaseUrl}/tx/${result}`,
-            buttonText: t("modals.common.goToDashboard"),
-            onSubmit: () => {
-              navigate(PATHS.dashboard);
-              closeModal();
-            },
-            dataTestId: "registration-transaction-submitted-modal",
-          },
-        });
-      }
+      if (result) setSubmittedTx(result);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (error: any) {
       openWalletErrorModal({
@@ -93,7 +79,6 @@ export const RegisterAsDirectVoter = () => {
     buildStakeKeyRegCert,
     dRepID,
     isStakeKeyRegistered,
-    openModal,
     voter?.isRegisteredAsDRep,
   ]);
 
@@ -112,7 +97,8 @@ export const RegisterAsDirectVoter = () => {
       </CenteredBoxPageWrapper>
     );
 
-  if (voter?.isRegisteredAsSoleVoter)
+  // Not while the dialog follows this registration: it lands mid-way.
+  if (voter?.isRegisteredAsSoleVoter && !submittedTx)
     return (
       <CenteredBoxPageWrapper pageTitle={pageTitle}>
         <WrongRouteInfo
@@ -160,6 +146,14 @@ export const RegisterAsDirectVoter = () => {
         isLoadingActionButton={isLoading}
         backButtonText={t("cancel")}
       />
+      {submittedTx && (
+        <DirectVoterRegistrationDialog
+          onBackToDashboard={() => navigate(PATHS.dashboard)}
+          onClose={() => setSubmittedTx(undefined)}
+          onViewGovernanceActions={() => navigate(PATHS.governanceActions)}
+          txHash={submittedTx}
+        />
+      )}
     </CenteredBoxPageWrapper>
   );
 };

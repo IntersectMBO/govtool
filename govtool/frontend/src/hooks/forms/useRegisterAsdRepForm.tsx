@@ -37,6 +37,8 @@ export const defaultRegisterAsDRepValues: DRepDataFormValues = {
 
 export const useRegisterAsdRepForm = (
   setStep?: Dispatch<SetStateAction<number>>,
+  /** Takes over after signing: the page's Confirm step follows the transaction. */
+  onSubmitted?: (txHash: string) => void,
 ) => {
   // Local state
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -209,7 +211,12 @@ export const useRegisterAsdRepForm = (
           type: "registerAsDrep",
         });
 
-        if (result) showSuccessModal(result);
+        if (result && onSubmitted) {
+          closeModal();
+          onSubmitted(result);
+        } else if (result) {
+          showSuccessModal(result);
+        }
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } catch (error: any) {
         if (Object.values(MetadataValidationStatus).includes(error)) {
@@ -251,7 +258,7 @@ export const useRegisterAsdRepForm = (
         setIsLoading(false);
       }
     },
-    [buildSignSubmitConwayCertTx, createRegistrationCert, hash],
+    [buildSignSubmitConwayCertTx, createRegistrationCert, hash, onSubmitted],
   );
 
   return {

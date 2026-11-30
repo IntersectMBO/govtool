@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Box, ButtonBase, CircularProgress, Dialog } from "@mui/material";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, CircleCheck, Copy, Info, TriangleAlert, X } from "lucide-react";
+import { CircleCheck, Copy, Info, TriangleAlert, X } from "lucide-react";
 
 import { Button } from "@atoms";
 import { QUERY_KEYS } from "@consts";
@@ -22,6 +22,7 @@ import {
   WALLET_LS_KEY,
 } from "@utils";
 import { ds, PILL_TONES, RADIUS } from "@/consts/designTokens";
+import { TransactionProgress } from "@/components/molecules/TransactionProgress";
 
 export type DelegationStep =
   | "review"
@@ -92,28 +93,6 @@ const Row = ({ label, value, isStrong }: { label: string; value: string; isStron
     </Box>
   </Box>
 );
-
-const Progress = ({ isConfirmed }: { isConfirmed: boolean }) => {
-  const { t } = useTranslation();
-  const steps = [
-    { label: t("delegationReview.progress.signed"), done: true },
-    { label: t("delegationReview.progress.submitted"), done: true },
-    { label: t("delegationReview.progress.confirming"), done: isConfirmed },
-  ];
-  return (
-    <Box sx={{ backgroundColor: ds.gray["25"], border: `1px solid ${ds.gray["200"]}`, borderRadius: `${RADIUS.md}px`, display: "flex", flexDirection: "column", gap: 1.25, p: 2 }}>
-      <Box sx={{ color: ds.gray["600"], fontSize: 11, fontWeight: 600, letterSpacing: "0.3px", textTransform: "uppercase" }}>
-        {t("delegationReview.progress.title")}
-      </Box>
-      {steps.map((item) => (
-        <Box key={item.label} sx={{ alignItems: "center", color: item.done ? ds.success["700"] : ds.gray["700"], display: "flex", fontSize: 14, gap: 1 }}>
-          {item.done ? <Check aria-hidden size={16} /> : <CircularProgress size={14} sx={{ color: ds.gray["500"] }} thickness={5} />}
-          {item.label}
-        </Box>
-      ))}
-    </Box>
-  );
-};
 
 /**
  * Review voting delegation before the wallet asks to sign, then follow the
@@ -317,7 +296,7 @@ export const DelegationReviewDialog = ({ dRep, onClose, onConfirm, onViewDRep }:
           </>
         )}
 
-        {(step === "waiting" || step === "takingLonger") && <Progress isConfirmed={false} />}
+        {(step === "waiting" || step === "takingLonger") && <TransactionProgress isConfirmed={false} />}
 
         {step === "confirmed" && (
           <Box sx={{ backgroundColor: ds.gray["25"], border: `1px solid ${ds.gray["200"]}`, borderRadius: `${RADIUS.md}px`, display: "flex", flexDirection: "column", gap: 1.5, p: 2.5 }}>

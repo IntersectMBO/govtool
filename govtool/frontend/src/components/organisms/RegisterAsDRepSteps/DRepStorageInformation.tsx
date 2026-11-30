@@ -16,10 +16,13 @@ import { LINKS } from "@/consts/links";
 
 type StorageInformationProps = {
   setStep: Dispatch<SetStateAction<number>>;
+  /** Called with the transaction once the wallet signed and submitted it. */
+  onSubmitted?: (txHash: string) => void;
 };
 
 export const DRepStorageInformation = ({
   setStep,
+  onSubmitted,
 }: StorageInformationProps) => {
   const { t } = useTranslation();
   const {
@@ -31,7 +34,7 @@ export const DRepStorageInformation = ({
     onClickDownloadJson,
     registerAsDrep,
     watch,
-  } = useRegisterAsdRepForm(setStep);
+  } = useRegisterAsdRepForm(setStep, onSubmitted);
   const { screenWidth } = useScreenDimension();
 
   const fileName = getValues("givenName");

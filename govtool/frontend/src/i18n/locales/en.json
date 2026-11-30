@@ -609,6 +609,7 @@
     "progress": "{{title}}, step {{step}} of {{count}}",
     "stepOf": "Step {{step}} of {{count}}",
     "steps": {
+      "confirm": "Confirm",
       "details": "Details",
       "prepareFile": "Prepare file",
       "profile": "Profile",
@@ -1781,6 +1782,29 @@
     }
   },
   "registration": {
+    "confirm": {
+      "submittedTitle": "Registration transaction submitted!",
+      "submittedBody": "The confirmation of your registration might take a bit of time but you can track it using",
+      "trackLink": "this link",
+      "waitingPill": "Waiting for Cardano",
+      "takingLonger": "This is taking longer than usual. You can leave this page: your dashboard shows the registration as soon as Cardano confirms it.",
+      "confirmedPill": "Registration confirmed",
+      "confirmedTitle": "You’re now a DRep",
+      "confirmedBody": "Your DRep ID is active on Cardano and your public profile is available to delegators.",
+      "dRepIdLabel": "Your DRep ID",
+      "copy": "Copy",
+      "nameLabel": "DRep name",
+      "confirmedLabel": "Confirmed",
+      "readyTitle": "Ready to participate",
+      "readyBody": "Delegators can now find your profile. Visit your dashboard to track delegated voting power and review Governance Actions.",
+      "backToDashboard": "Back to Dashboard",
+      "viewProfile": "View your profile",
+      "viewTransaction": "View transaction",
+      "notConfirmedTitle": "The transaction wasn’t confirmed.",
+      "notConfirmedBody": "Cardano did not confirm your registration in time. It may still land, so check the transaction before you try again.",
+      "tryAgain": "Try again",
+      "cancel": "Cancel registration"
+    },
     "addInformationDescription": "You can include extra information about yourself by adding a URL and its hash.",
     "addInformationTitle": "Add Information",
     "alreadyRegistered": {
@@ -1856,6 +1880,12 @@
     "viewAll": "View all"
   },
   "directVoter": {
+    "registered": {
+      "pill": "Registration complete",
+      "title": "You’re registered as a Direct Voter",
+      "body": "Your registration is confirmed on-chain. You can now vote directly on Governance Actions using the voting power in your connected wallet.",
+      "viewGovernanceActions": "View Governance Actions"
+    },
     "retireTitle": "Retire as Direct Voter?",
     "retireIntro": "Retiring as a Direct Voter will remove your Direct Voter status. You will no longer be able to participate in governance votes as a Direct Voter.",
     "retirePoints": {

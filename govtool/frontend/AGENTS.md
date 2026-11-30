@@ -305,6 +305,18 @@ array. A new transaction type also goes in context/pendingTransaction/types.ts,
 usePendingTransaction.ts, pendingTransaction/utils.tsx (getDesiredResult,
 getQueryKey, refetchData) and the alerts.<type> strings in en.json.
 
+Registering as a DRep ends on a fifth step, Confirm
+(organisms/RegisterAsDRepSteps/RegistrationConfirmation): it follows the
+submitted registration through the voter info entry keyed by its transaction,
+as the delegation dialog does, and shows waiting, taking longer, "You're now a
+DRep" or not confirmed (utils/registrationProgress.ts). Registering as a direct
+voter does the same in organisms/DirectVoterRegistrationDialog. Both pages skip
+their "already registered" screen while they follow their own registration,
+since the voter info flips mid-way. The waiting states keep the ids the E2E
+specs read (governance-action-submitted-modal for a DRep,
+registration-transaction-submitted-modal for a direct voter) and every state
+keeps confirm-modal-button, which goes to the dashboard.
+
 Delegating to a DRep goes through organisms/DelegationReviewDialog: it calls
 useDelegateTodRep's delegate on "Continue to wallet", then follows
 pendingTransaction.delegate and reads the delegation query entry keyed by that

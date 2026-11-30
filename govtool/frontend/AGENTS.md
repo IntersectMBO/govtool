@@ -278,7 +278,10 @@ the header's button and notice come from useProposeHeaderControls: GovTool
 knows the wallet, and pdf-ui reports the forum sign-in through the App prop
 onProposeStateChange (pdf-ui lib/proposeState.js). Import
 tokens from @/consts/designTokens rather than @consts in components that tests
-render with a mocked @consts barrel.
+render with a mocked @consts barrel. Toasts (context/snackbar.tsx) are a compact
+pill in success 700, warning 700 or error 600 (white text at 4.5:1) with a
+countdown bar; keep their alert-${severity} test ids and plain message text,
+which the E2E helpers read.
 
 ## Transactions
 

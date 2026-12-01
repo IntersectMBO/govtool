@@ -28,6 +28,7 @@ import {
     openInNewTab,
 } from '../../../lib/utils';
 import { ICONS } from '@/consts/icons';
+import { PDF_PATHS } from '@consts';
 import {
     StepBox,
     StepButtons,
@@ -94,7 +95,12 @@ const InformationStorageStep = ({
         );
 
     const handleCreateGAJsonLD = async () => {
-        const referencesList = [];
+        // The forum discussion goes first, so voters can see the action was
+        // discussed off chain; GovTool lists an action's references in order.
+        const discussionUri = `${window.location.origin}${PDF_PATHS.proposalDiscussion}/${proposal?.id}`;
+        const referencesList = [
+            { label: 'Proposal discussion', uri: discussionUri },
+        ];
 
         if (
             proposal?.attributes?.content?.attributes?.proposal_links?.length >
@@ -102,6 +108,7 @@ const InformationStorageStep = ({
         ) {
             proposal?.attributes?.content?.attributes?.proposal_links?.map(
                 (reference) => {
+                    if (reference?.prop_link === discussionUri) return;
                     referencesList.push({
                         label: reference?.prop_link_text || 'Label',
                         uri: reference?.prop_link,

@@ -29,7 +29,6 @@ const Poll = ({
     fetchActivePoll = false,
     fetchUnactivePolls = false,
     proposalUserId,
-    proposalAuthorUsername,
     proposalSubmitted,
     poll,
 }) => {
@@ -162,9 +161,6 @@ const Poll = ({
                         data-testid='poll-vote-card'
                     >
                         <CardContent sx={pollCardContentSx}>
-                            <Typography variant='body2' fontWeight={400}>
-                                @{proposalAuthorUsername}
-                            </Typography>
                             <Typography
                                 variant='caption'
                                 component='span'
@@ -229,9 +225,6 @@ const Poll = ({
                 ) : null}
                 <Card sx={pollCardSx} data-testid='poll-result-card'>
                     <CardContent sx={pollCardContentSx}>
-                        <Typography variant='body2' fontWeight={400}>
-                            @{proposalAuthorUsername}
-                        </Typography>
                         <Typography
                             variant='caption'
                             component='span'

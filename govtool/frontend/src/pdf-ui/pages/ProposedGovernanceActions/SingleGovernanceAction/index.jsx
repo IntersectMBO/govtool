@@ -1746,9 +1746,6 @@ const SingleGovernanceAction = ({ id }) => {
                                                     proposal?.attributes
                                                         ?.user_id
                                                 }
-                                                proposalAuthorUsername={
-                                                    username
-                                                }
                                                 proposalSubmitted={isSubmitted}
                                                 poll={activePoll}
                                                 fetchActivePoll={
@@ -1766,9 +1763,6 @@ const SingleGovernanceAction = ({ id }) => {
                                                 proposalUserId={
                                                     proposal?.attributes
                                                         ?.user_id
-                                                }
-                                                proposalAuthorUsername={
-                                                    username
                                                 }
                                                 proposalSubmitted={isSubmitted}
                                                 poll={poll}

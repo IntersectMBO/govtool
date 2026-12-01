@@ -46,6 +46,8 @@ export class SystemService {
         // deployment, and which chain it follows is part of naming it.
         return backendFeatures(data, meta.network, {
           surveys: this.chain.surveys !== undefined,
+          delegationHistory:
+            this.chain.accounts.listDelegationHistory !== undefined,
         });
       }),
     );

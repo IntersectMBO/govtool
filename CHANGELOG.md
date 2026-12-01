@@ -66,6 +66,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The proposal discussion poll asks "Poll: is this proposal ready to be submitted on chain?" and says the vote can change until the author closes the poll, so it no longer reads as a request to submit the proposal [Issue 1382](https://github.com/IntersectMBO/govtool/issues/1382)
 - The proposal discussion poll's vote and results cards no longer show the author's username above the question [Issue 1383](https://github.com/IntersectMBO/govtool/issues/1383)
 - Cancelling a DRep registration asks "Leave DRep registration?" with Leave and discard and Continue registration, instead of only Go to Dashboard, so the user can carry on without the close icon; leaving from a top navigation link goes to that link [Issue 1669](https://github.com/IntersectMBO/govtool/issues/1669)
+- The proposal discussion forum keeps a user signed in across new tabs and browser restarts: with no sign-in in the tab, it asks the forum for a new token with its refresh cookie once the wallet is ready and keeps it only for that wallet's stake key, instead of asking the wallet to sign again [Issue 1981](https://github.com/IntersectMBO/govtool/issues/1981)
 
 ## [v3.0.0](https://github.com/IntersectMBO/govtool/compare/v2.1.0-beta.1...v3.0.0) 2026-10-17
 

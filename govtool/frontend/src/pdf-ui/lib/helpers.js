@@ -241,6 +241,29 @@ const refreshAndGetUser = async (wallet, isStale) => {
     }
 };
 
+// sessionStorage is per tab, so a new tab or a restarted browser has no JWT
+// while the forum's refresh cookie may still be valid. The cookie holds
+// whichever account signed in last on this browser, so the JWT is kept only
+// when it belongs to this wallet. Resolves true when a JWT was saved.
+export const restoreSessionFromCookie = async (
+    wallet,
+    isStale = () => false
+) => {
+    if (!wallet?.stakeKey) return false;
+    try {
+        const refreshed = await getRefreshToken();
+        if (isStale() || !refreshed?.jwt) return false;
+        if (decodeJWT(refreshed.jwt)?.stakeKey !== wallet.stakeKey) {
+            return false;
+        }
+        saveDataInSession('pdfUserJwt', refreshed.jwt);
+        return true;
+    } catch {
+        // No cookie, or an expired one: the user signs in as before.
+        return false;
+    }
+};
+
 export const cleanObject = (obj) => {
     if (Array.isArray(obj)) {
         return obj.map(cleanObject);

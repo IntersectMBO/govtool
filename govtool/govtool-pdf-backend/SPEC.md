@@ -599,7 +599,8 @@ expectedSignedMessage}}`.
   `REFRESH_COOKIE_SECURE` (`false`), forced on when SameSite is `none`.
 - **Host-mismatch caveat**: `SameSite=Lax` cookies are not sent on a
   cross-site XHR. `localhost:8080` → `127.0.0.1:1337` is cross-site, so
-  refresh fails there and the user drops at `exp`. Serve the frontend and the
+  refresh fails there: the user drops at `exp` and every new tab asks to sign
+  again. Serve the frontend and the
   backend on the same host name (both `localhost` or both `127.0.0.1`), or in a
   cross-site deployment set `REFRESH_COOKIE_SAMESITE=none` over HTTPS with an
   explicit `CORS_ORIGINS`. Login itself never needs the cookie.

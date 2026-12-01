@@ -376,6 +376,13 @@ detailsState.js decides which side card shows; the forum E2E specs read the
 page's ids, and copy-link-text appears beside the share button for two seconds
 after a copy, as spec 8E expects.
 
+The forum's access JWT sits in sessionStorage (pdfUserJwt), one per tab.
+context/context.jsx restores a tab that has none from the forum's refresh
+cookie once the wallet is ready (helpers.js restoreSessionFromCookie) and keeps
+the JWT only for that wallet's stake key, since the cookie holds whichever
+account signed in last. The forum has no logout route, so a disconnect clears
+only the tab's JWT.
+
 Keep its four-space, single-quote style. lib/markdownRenderer.jsx renders raw
 HTML from user content; do not copy that into GovTool code.
 

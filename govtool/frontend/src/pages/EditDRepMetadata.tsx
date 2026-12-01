@@ -24,31 +24,44 @@ export const EditDRepMetadata = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const { closeModal, openModal } = useModal();
-  const { state } = useLocation();
+  const { key, state } = useLocation();
   const { voter } = useGetVoterInfo({ enabled: !state });
 
   const methods = useForm({
     mode: "onChange",
     defaultValues: defaultEditDRepInfoValues,
   });
+  // The form resets to the DRep's current profile once it loads, so dirty
+  // means the user changed something.
+  const { isDirty } = methods.formState;
 
-  const backToDashboard = () => {
-    navigate(PATHS.dashboard);
+  // Without a path, back to where the user came from: the first entry of a
+  // session (the page opened directly) has the key "default".
+  const leave = (to?: string) => {
     closeModal();
+    if (to) navigate(to);
+    else if (key !== "default") navigate(-1);
+    else navigate(PATHS.dashboard);
   };
 
-  const onClickBackToDashboard = () =>
+  const onLeave = (to?: string) => {
+    if (!isDirty) {
+      leave(to);
+      return;
+    }
     openModal({
       type: "statusModal",
       state: {
         status: "warning",
-        message: t("modals.registration.cancelDescription"),
-        buttonText: t("modals.common.goToDashboard"),
-        title: t("modals.registration.cancelTitle"),
+        title: t("editMetadata.cancel.title"),
+        message: t("editMetadata.cancel.description"),
+        buttonText: t("editMetadata.cancel.confirm"),
+        cancelText: t("editMetadata.cancel.keepEditing"),
         dataTestId: "cancel-edit-drep-info-modal",
-        onSubmit: backToDashboard,
+        onSubmit: () => leave(to),
       },
     });
+  };
 
   useEffect(() => {
     if (!checkIsWalletConnected()) {
@@ -61,7 +74,8 @@ export const EditDRepMetadata = () => {
   return (
     <CenteredBoxPageWrapper
       pageTitle={t("editMetadata.pageTitle")}
-      onClickBackToDashboard={onClickBackToDashboard}
+      onClickBackToDashboard={onLeave}
+      hideBackLink
       showVotingPower
       stepper={{
         steps: [
@@ -78,7 +92,7 @@ export const EditDRepMetadata = () => {
         <FormProvider {...methods}>
           {step === 1 && (
             <EditDRepForm
-              onClickCancel={onClickBackToDashboard}
+              onClickCancel={() => onLeave()}
               setStep={setStep}
               loadUserData={loadUserData}
               setLoadUserData={setLoadUserData}

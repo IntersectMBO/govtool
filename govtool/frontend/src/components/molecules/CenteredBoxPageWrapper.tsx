@@ -14,7 +14,13 @@ import { FlowStepper, FlowStepperProps } from "./FlowStepper";
 interface Props {
   /** The flow's name: the stepper's title, or a label above the card. */
   pageTitle: string;
-  onClickBackToDashboard?: () => void;
+  /**
+   * Replaces the back link's way to the dashboard and guards the top nav,
+   * which passes the path of the link the user chose.
+   */
+  onClickBackToDashboard?: (to?: string) => void;
+  /** Drop the back link, for flows whose own Cancel says where it goes. */
+  hideBackLink?: boolean;
   /** Unused since the shared top nav shows voting power itself. */
   showVotingPower?: boolean;
   /** Centre the content without the card, for loaders. */
@@ -32,6 +38,7 @@ interface Props {
 export const CenteredBoxPageWrapper: FC<PropsWithChildren<Props>> = ({
   pageTitle,
   onClickBackToDashboard,
+  hideBackLink,
   hideBox,
   frameless,
   stepper,
@@ -59,31 +66,34 @@ export const CenteredBoxPageWrapper: FC<PropsWithChildren<Props>> = ({
             width: "100%",
           }}
         >
-          <Box
-            component="button"
-            // The id LinkWithIcon gave this link before.
-            data-testid={`${t("backToDashboard").split(" ").join("-")}-link`}
-            onClick={onClickBackToDashboard ?? (() => navigate(PATHS.dashboard))}
-            type="button"
-            sx={{
-              alignItems: "center",
-              alignSelf: "flex-start",
-              background: "none",
-              border: "none",
-              color: ds.gray["600"],
-              cursor: "pointer",
-              display: "flex",
-              fontFamily: "inherit",
-              fontSize: 13,
-              gap: 0.5,
-              p: 0,
-              "&:hover": { color: ds.primary["600"] },
-              "&:focus-visible": { outline: `2px solid ${ds.primary["600"]}`, outlineOffset: 2 },
-            }}
-          >
-            <ChevronLeft aria-hidden size={16} />
-            {t("backToDashboard")}
-          </Box>
+          {!hideBackLink && (
+            <Box
+              component="button"
+              // The id LinkWithIcon gave this link before.
+              data-testid={`${t("backToDashboard").split(" ").join("-")}-link`}
+              onClick={() =>
+                (onClickBackToDashboard ? onClickBackToDashboard() : navigate(PATHS.dashboard))}
+              type="button"
+              sx={{
+                alignItems: "center",
+                alignSelf: "flex-start",
+                background: "none",
+                border: "none",
+                color: ds.gray["600"],
+                cursor: "pointer",
+                display: "flex",
+                fontFamily: "inherit",
+                fontSize: 13,
+                gap: 0.5,
+                p: 0,
+                "&:hover": { color: ds.primary["600"] },
+                "&:focus-visible": { outline: `2px solid ${ds.primary["600"]}`, outlineOffset: 2 },
+              }}
+            >
+              <ChevronLeft aria-hidden size={16} />
+              {t("backToDashboard")}
+            </Box>
+          )}
           {stepper ? (
             <FlowStepper {...stepper} title={pageTitle} />
           ) : (

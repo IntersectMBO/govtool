@@ -1763,6 +1763,12 @@
   },
   "editMetadata": {
     "pageTitle": "Edit DRep Info",
+    "cancel": {
+      "title": "Discard your changes?",
+      "description": "If you leave now, the changes you made to your DRep profile will not be saved.",
+      "confirm": "Yes, cancel",
+      "keepEditing": "No, continue editing"
+    },
     "storeDataCheckboxLabel": "I agree to store correctly this information and to maintain them over the years",
     "storeDataLink": "Learn more about storing information",
     "storeDataTitle": "Store and maintain the data yourself",

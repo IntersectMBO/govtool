@@ -60,6 +60,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A retired DRep returning to Live Voting with the Back link from an action it once voted on sees the actions open for voting, as after a refresh, instead of only its old votes and no actions to vote on
 - The share button shows on DRep and governance action details pages on screens narrower than 1020px too, not only on desktop
 - DRep metadata validation rejects a `givenName` longer than 80 characters, as CIP-119 and the registration form do, so a DRep registered elsewhere with a longer name shows the data-format message instead of the name
+- Cancelling an edit of DRep info goes back to where the user came from (their profile, or the dashboard when the page was opened directly) instead of the dashboard, asks first only when something changed, with "Yes, cancel" and "No, continue editing" instead of the abandon-registration warning, and the edit screens no longer show a Back to dashboard link [Issue 910](https://github.com/IntersectMBO/govtool/issues/910)
 
 ## [v3.0.0](https://github.com/IntersectMBO/govtool/compare/v2.1.0-beta.1...v3.0.0) 2026-10-17
 

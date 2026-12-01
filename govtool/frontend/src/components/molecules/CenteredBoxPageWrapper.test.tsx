@@ -45,4 +45,24 @@ describe("CenteredBoxPageWrapper", () => {
     expect(screen.getByTestId("flow-stepper")).toHaveTextContent("Become a DRep");
     expect(screen.getAllByText("Become a DRep")).toHaveLength(1);
   });
+
+  it("shows the back link unless the flow hides it", () => {
+    const { rerender } = render(
+      <MemoryRouter>
+        <CenteredBoxPageWrapper pageTitle="Retire as a Direct Voter">
+          <p>step</p>
+        </CenteredBoxPageWrapper>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("button", { name: "Back to dashboard" })).toBeVisible();
+
+    rerender(
+      <MemoryRouter>
+        <CenteredBoxPageWrapper hideBackLink pageTitle="Edit DRep Info">
+          <p>step</p>
+        </CenteredBoxPageWrapper>
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("button", { name: "Back to dashboard" })).toBeNull();
+  });
 });

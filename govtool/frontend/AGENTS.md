@@ -222,6 +222,14 @@ organisms/CreateGovernanceActionSteps/parts.tsx. The CIP-179 suite drives it by
 continue-button, the ${type}-radio cards, the fields' name attributes,
 storing-information-checkbox and metadata-download-button, so keep those.
 
+Wallet flows sit in CenteredBoxPageWrapper. Its onClickBackToDashboard runs
+the back link and also guards TopNav's logo and links, which pass the chosen
+link's path. Editing DRep info (pages/EditDRepMetadata.tsx) hides the back
+link (hideBackLink). It asks before leaving only when the form is dirty; the
+form resets to the current profile when it loads, so unchanged means clean.
+It then goes to that path, or back, or to the dashboard when the page was
+opened directly.
+
 Connecting goes through organisms/Modal/ChooseWalletModal and
 molecules/WalletOption: wallet.tsx's enable wrapper still opens its own modals,
 and WalletOption replaces them once enable settles with the walletConnection

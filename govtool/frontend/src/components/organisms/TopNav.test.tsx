@@ -323,31 +323,34 @@ describe("TopNav in a wallet flow", () => {
     mocks.voter = undefined;
   });
 
-  it("asks before the logo leaves the flow", () => {
+  it("asks before the logo leaves the flow, saying where to", () => {
     window.innerWidth = 1440;
     const onNavigateAway = vi.fn();
     renderInFlow(onNavigateAway);
     fireEvent.click(screen.getByTestId("logo-button"));
     expect(onNavigateAway).toHaveBeenCalledTimes(1);
+    expect(onNavigateAway).toHaveBeenCalledWith("/dashboard");
     expect(screen.getByTestId("location")).toHaveTextContent("/actions/new");
   });
 
-  it("asks before a nav link leaves the flow", () => {
+  it("asks before a nav link leaves the flow, saying where to", () => {
     window.innerWidth = 1440;
     const onNavigateAway = vi.fn();
     renderInFlow(onNavigateAway);
     fireEvent.click(screen.getByTestId("drep-directory-link"));
     expect(onNavigateAway).toHaveBeenCalledTimes(1);
+    expect(onNavigateAway).toHaveBeenCalledWith("/dreps");
     expect(screen.getByTestId("location")).toHaveTextContent("/actions/new");
   });
 
-  it("asks before a drawer link leaves the flow", () => {
+  it("asks before a drawer link leaves the flow, saying where to", () => {
     window.innerWidth = 375;
     const onNavigateAway = vi.fn();
     renderInFlow(onNavigateAway);
     fireEvent.click(screen.getByTestId("open-drawer-button"));
     fireEvent.click(screen.getByTestId("drep-directory-link"));
     expect(onNavigateAway).toHaveBeenCalledTimes(1);
+    expect(onNavigateAway).toHaveBeenCalledWith("/dreps");
     expect(screen.getByTestId("location")).toHaveTextContent("/actions/new");
   });
 });

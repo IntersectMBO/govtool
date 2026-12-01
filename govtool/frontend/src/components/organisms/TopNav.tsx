@@ -28,10 +28,10 @@ const PHONE_MAX_WIDTH = 480;
 type TopNavProps = {
   isConnectButton?: boolean;
   /**
-   * Set inside a wallet flow: in-app links (logo and nav) call it instead of
-   * navigating, so the flow can confirm before its form is lost.
+   * Set inside a wallet flow: in-app links (logo and nav) call it with their
+   * path instead of navigating, so the flow can confirm before its form is lost.
    */
-  onNavigateAway?: () => void;
+  onNavigateAway?: (to?: string) => void;
 };
 
 export const TopNav = ({ isConnectButton = true, onNavigateAway }: TopNavProps) => {
@@ -52,7 +52,7 @@ export const TopNav = ({ isConnectButton = true, onNavigateAway }: TopNavProps) 
   const guardNavigation = (event: React.MouseEvent<HTMLElement>) => {
     if (!onNavigateAway) return;
     event.preventDefault();
-    onNavigateAway();
+    onNavigateAway(event.currentTarget.getAttribute("href") ?? undefined);
   };
 
   // The page's main landmark, or its heading when a page has none.

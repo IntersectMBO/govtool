@@ -97,7 +97,7 @@ export const DrawerMobile = ({
                   close();
                   if (onNavigateAway && !entry.newTabLink) {
                     event.preventDefault();
-                    onNavigateAway();
+                    onNavigateAway(event.currentTarget.getAttribute("href") ?? undefined);
                   }
                 }}
                 variant="drawer"

@@ -8,6 +8,6 @@ export type DrawerMobileProps = {
   isConnected: boolean;
   navEntries: NavEntry[];
   onConnect: () => void;
-  /** In a wallet flow: called instead of following an in-app link. */
-  onNavigateAway?: () => void;
+  /** In a wallet flow: called with the link's path instead of following it. */
+  onNavigateAway?: (to?: string) => void;
 };

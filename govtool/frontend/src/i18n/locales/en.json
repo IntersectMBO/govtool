@@ -1713,8 +1713,10 @@
       "youAreAboutToOpen": "You are about to open an external link to:"
     },
     "registration": {
-      "cancelTitle": "Do You Want to Abandon Registration ?",
-      "cancelDescription": "If you return to the Dashboard, your information will not be saved.",
+      "cancelTitle": "Leave DRep registration?",
+      "cancelDescription": "If you leave now, the details you entered will not be saved.",
+      "leave": "Leave and discard",
+      "continue": "Continue registration",
       "message": "The confirmation of your registration might take a bit of time but you can track it using",
       "title": "Registration Transaction Submitted!"
     },

@@ -65,6 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Cancelling an edit of DRep info goes back to where the user came from (their profile, or the dashboard when the page was opened directly) instead of the dashboard, asks first only when something changed, with "Yes, cancel" and "No, continue editing" instead of the abandon-registration warning, and the edit screens no longer show a Back to dashboard link [Issue 910](https://github.com/IntersectMBO/govtool/issues/910)
 - The proposal discussion poll asks "Poll: is this proposal ready to be submitted on chain?" and says the vote can change until the author closes the poll, so it no longer reads as a request to submit the proposal [Issue 1382](https://github.com/IntersectMBO/govtool/issues/1382)
 - The proposal discussion poll's vote and results cards no longer show the author's username above the question [Issue 1383](https://github.com/IntersectMBO/govtool/issues/1383)
+- Cancelling a DRep registration asks "Leave DRep registration?" with Leave and discard and Continue registration, instead of only Go to Dashboard, so the user can carry on without the close icon; leaving from a top navigation link goes to that link [Issue 1669](https://github.com/IntersectMBO/govtool/issues/1669)
 
 ## [v3.0.0](https://github.com/IntersectMBO/govtool/compare/v2.1.0-beta.1...v3.0.0) 2026-10-17
 

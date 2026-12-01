@@ -43,21 +43,26 @@ export const RegisterAsdRep = () => {
     defaultValues: defaultRegisterAsDRepValues,
   });
 
-  const backToDashboard = () => {
-    navigate(PATHS.dashboard);
+  // To the top nav link the user chose, or the dashboard.
+  const leave = (to?: string) => {
+    navigate(to ?? PATHS.dashboard);
     closeModal();
   };
+  const backToDashboard = () => leave();
 
-  const onClickBackToDashboard = () =>
+  // Leaving drops what the form holds, so it asks first and offers the way
+  // back into the registration.
+  const confirmLeave = (to?: string) =>
     openModal({
       type: "statusModal",
       state: {
         status: "warning",
-        message: t("modals.registration.cancelDescription"),
-        buttonText: t("modals.common.goToDashboard"),
         title: t("modals.registration.cancelTitle"),
+        message: t("modals.registration.cancelDescription"),
+        buttonText: t("modals.registration.leave"),
+        onSubmit: () => leave(to),
+        cancelText: t("modals.registration.continue"),
         dataTestId: "cancel-registration-modal",
-        onSubmit: backToDashboard,
       },
     });
 
@@ -108,7 +113,7 @@ export const RegisterAsdRep = () => {
       frameless={isConfirming}
       pageTitle={pageTitle}
       // Nothing is lost once the registration is submitted.
-      onClickBackToDashboard={isConfirming ? backToDashboard : onClickBackToDashboard}
+      onClickBackToDashboard={isConfirming ? leave : confirmLeave}
       stepper={step === 0 ? undefined : {
         // A returning DRep starts at the form; the steps count from there.
         steps: (voter?.wasRegisteredAsDRep
@@ -124,7 +129,7 @@ export const RegisterAsdRep = () => {
       }}
     >
       {step === 0 && (
-        <ReRegisterIntro onCancel={onClickBackToDashboard} onContinue={() => setStep(2)} />
+        <ReRegisterIntro onCancel={() => confirmLeave()} onContinue={() => setStep(2)} />
       )}
       {step === 1 && !voter?.wasRegisteredAsDRep && (
         <RolesAndResponsibilities setStep={setStep} />
@@ -132,7 +137,7 @@ export const RegisterAsdRep = () => {
       <FormProvider {...methods}>
         {step === 2 && (
           <RegisterAsDRepForm
-            onClickCancel={onClickBackToDashboard}
+            onClickCancel={() => confirmLeave()}
             setStep={setStep}
             voter={voter}
           />

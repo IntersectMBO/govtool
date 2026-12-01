@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A Governance Activity page (`/activity`, in the top navigation): counts of open actions, deadlines in the next 7 days and the past 30 days' ratifications and enactments, the stages an action moves through, a feed of actions opening for voting and being decided, the latest ratifications with each voter group's yes share, and a searchable, filterable list of live actions with their deadlines
 - Once a develop build's images are on GHCR, CI asks the GitOps repository (the `k8s-dev` environment's `GOVTOOL_ARGO_REPO` variable) to deploy that commit to k8s.dev.gov.tools
 - `GET /drep/list` rows carry `delegatorCount`, the DRep's current delegators, from db-sync or Koios (null under Blockfrost and the fixture)
+- Proposal drafts can be deleted from the drafts list when proposing a governance action, after a confirmation; a draft that holds unpublished changes to a published proposal says it can't be deleted on its own, since deleting it would delete the published proposal [Issue 1467](https://github.com/IntersectMBO/govtool/issues/1467)
 
 ### Changed
 

@@ -5938,6 +5938,30 @@ the directory, though the registration form refuses one. On mainnet on 2026-11-0
   on the contract, and absent means the provider cannot count.
 - The Haskell backend sent no count, so the field is an addition, not a restored one.
 
+## D178 — Accounts serve their delegation history
+
+**Date:** 2026-12-01
+**Evidence:** issue 1658 asks for a delegator's own delegation history. The contract has had
+`AccountsApi.listDelegationHistory` since its first version and db-sync implements it; the
+backend declared `account.delegationHistory` unavailable only because no route called it.
+
+- `GET /account/{stakeKey}/delegation-history?page=&pageSize=` lists the account's governance
+  delegations, newest first, so the first row is the current one: `{ elements, page, pageSize,
+  total }`, each row `{ target: { type: drep | abstain | noConfidence, dRepId }, at: { epoch,
+  time }, txHash }`. `dRepId` is the CIP-129 id and null for the predefined targets; `time` is
+  null where the provider does not date the event. `stakeKey` takes the forms the ada-holder
+  routes take.
+- The backend reads the whole history (`readAll`, `kind: 'governance'`) and orders and pages it
+  itself: the contract fixes no order, and a provider may omit `total`. An account delegates a
+  handful of times, so the read stays small. Pool delegations are left out even if a provider
+  returns them.
+- The feature follows the provider, as `survey.linkedVoting` does: `ProviderSurface` reads
+  `chain.accounts.listDelegationHistory`, so db-sync serves it and Koios, Blockfrost and the
+  fixture, which do not implement the method, declare it unavailable with cause `noSource`. The
+  route answers 501 there.
+- The cache namespace is wallet state: a new block clears it with the current delegation, so
+  the wallet's own delegation shows on its next read.
+
 ## D179 — `/network/total-stake` reports a missing figure as null
 
 **Date:** 2026-12-02

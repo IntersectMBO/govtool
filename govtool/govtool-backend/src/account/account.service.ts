@@ -1,11 +1,59 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { ChainDataApiV1 } from '@govtool/data-providers/chain-data';
+import type {
+  ChainDataApiV1,
+  DelegationHistoryEvent,
+  DelegationTarget,
+} from '@govtool/data-providers/chain-data';
 
 import { CacheService } from 'src/cache/cache.service';
-import { asHttp } from 'src/common/errors';
+import { asHttp, withMethod } from 'src/common/errors';
 import { LegacyNetwork } from 'src/common/legacy-network';
+import { readAll } from 'src/common/snapshot';
 import { CHAIN_DATA } from 'src/providers/providers.module';
-import { AccountInfoResponse } from './account.type';
+import {
+  AccountInfoResponse,
+  DelegationHistoryResponse,
+  DelegationHistoryRow,
+} from './account.type';
+
+/** A governance delegation, which always names its target. */
+type GovernanceDelegation = DelegationHistoryEvent & {
+  target: DelegationTarget;
+};
+
+/**
+ * Newest first. The contract fixes no order, so the epoch decides, then the
+ * slot or block where both events carry one; a tie keeps the provider's order.
+ */
+function newestFirst(
+  a: DelegationHistoryEvent,
+  b: DelegationHistoryEvent,
+): number {
+  if (a.at.epoch !== b.at.epoch) return b.at.epoch - a.at.epoch;
+  if (a.at.slot !== undefined && b.at.slot !== undefined) {
+    return b.at.slot - a.at.slot;
+  }
+  const blockA = a.at.block ?? a.txRef.block;
+  const blockB = b.at.block ?? b.txRef.block;
+  if (blockA !== undefined && blockB !== undefined) return blockB - blockA;
+  return 0;
+}
+
+function toHistoryRow(event: GovernanceDelegation): DelegationHistoryRow {
+  const { target } = event;
+  return {
+    target:
+      target.kind === 'drep'
+        ? { type: 'drep', dRepId: target.drep.id }
+        : {
+            type:
+              target.target === 'alwaysAbstain' ? 'abstain' : 'noConfidence',
+            dRepId: null,
+          },
+    at: { epoch: event.at.epoch, time: event.at.time ?? null },
+    txHash: event.txRef.txHash,
+  };
+}
 
 @Injectable()
 export class AccountService {
@@ -35,5 +83,54 @@ export class AccountService {
         };
       }),
     );
+  }
+
+  /**
+   * The account's governance delegations, newest first, so the first row is
+   * the current one. An account delegates a handful of times, so the whole
+   * history is read and paged here: the contract fixes no order, and a
+   * provider may omit the total. 501 where the provider has no history.
+   */
+  async getDelegationHistory(
+    stakeKey: string,
+    page: number,
+    pageSize: number,
+  ): Promise<DelegationHistoryResponse> {
+    const rows = await this.cacheService.getOrSet(
+      'accountDelegationHistory',
+      stakeKey,
+      () =>
+        asHttp(async () => {
+          const accounts = withMethod(
+            this.chain.accounts,
+            'listDelegationHistory',
+            'accounts.listDelegationHistory',
+          );
+          const stakeAddress = await this.network.stakeAddress(stakeKey);
+          const events = await readAll(
+            (q) =>
+              accounts.listDelegationHistory(stakeAddress, {
+                ...q,
+                kind: 'governance',
+              }),
+            { label: 'delegation history' },
+          );
+          return events
+            .filter(
+              (event): event is GovernanceDelegation =>
+                event.kind === 'governance' && event.target !== undefined,
+            )
+            .sort(newestFirst)
+            .map(toHistoryRow);
+        }),
+    );
+
+    const start = (page - 1) * pageSize;
+    return {
+      elements: rows.slice(start, start + pageSize),
+      page,
+      pageSize,
+      total: rows.length,
+    };
   }
 }

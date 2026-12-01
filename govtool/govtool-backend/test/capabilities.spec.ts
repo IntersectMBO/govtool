@@ -1019,6 +1019,19 @@ describe('the composed feature set', () => {
     ).toBe(true);
   });
 
+  it('serves delegation history only where the provider lists it', () => {
+    // The route exists; whether it answers is the provider's method.
+    expect(isAvailable(COMPOSED, 'account.delegationHistory')).toBe(false);
+    expect(COMPOSED.unavailable['account.delegationHistory']?.cause).toBe(
+      'noSource',
+    );
+    const served = backendFeatures(PROVIDER, 'mainnet', {
+      surveys: false,
+      delegationHistory: true,
+    });
+    expect(isAvailable(served, 'account.delegationHistory')).toBe(true);
+  });
+
   it('never qualifies a feature it also declares unavailable', () => {
     for (const caveat of COMPOSED.caveats) {
       expect(COMPOSED.unavailable[caveat.feature]).toBeUndefined();
@@ -1050,7 +1063,6 @@ describe('the features this backend has no route for', () => {
     ['govAction.activityTimeline', 'governance.proposals.listActivity'],
     ['drep.delegatorList', 'governance.dreps.listDelegators'],
     ['drep.registrationHistory', 'governance.dreps.listUpdateHistory'],
-    ['account.delegationHistory', 'accounts.listDelegationHistory'],
   ])('%s is declared unavailable and %s is never called', (feature, route) => {
     expect(isAvailable(COMPOSED, feature as FeatureId)).toBe(false);
     expect(called.has(route)).toBe(false);
@@ -1084,6 +1096,7 @@ describe('the /system endpoints', () => {
   it('serves the provider declaration raw and the feature set composed', async () => {
     const api = chain({
       system: { getCapabilities: () => Promise.resolve(env(PROVIDER)) },
+      accounts: {},
     });
     const system = new SystemService(api, passthroughCache());
 
@@ -1096,5 +1109,25 @@ describe('the /system endpoints', () => {
     // From the envelope the declaration arrived in.
     expect(features.network).toBe('mainnet');
     expect(isAvailable(features, 'committee.browse')).toBe(false);
+  });
+
+  it('serves delegation history when the provider has the method', async () => {
+    const features = (accounts: StubApi['accounts']) =>
+      new SystemService(
+        chain({
+          system: { getCapabilities: () => Promise.resolve(env(PROVIDER)) },
+          accounts,
+        }),
+        passthroughCache(),
+      ).getFeatures();
+
+    const without = await features({});
+    expect(isAvailable(without, 'account.delegationHistory')).toBe(false);
+
+    const withHistory = await features({
+      listDelegationHistory: () =>
+        Promise.resolve(env({ elements: [], total: 0 })),
+    });
+    expect(isAvailable(withHistory, 'account.delegationHistory')).toBe(true);
   });
 });

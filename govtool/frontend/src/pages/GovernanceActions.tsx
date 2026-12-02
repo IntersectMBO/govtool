@@ -21,9 +21,12 @@ export const GovernanceActions = () => {
   useEffect(() => {
     if (!chosenSorting) return;
     if (governanceActionsSort.isSelectionStale(chosenSorting)) {
-      setChosenSorting(
-        governanceActionsSort.fallbackSelection(chosenSorting) ?? "",
-      );
+      // Decided on the latest value: the list context may restore this
+      // list's remembered sort in the same commit, which must survive.
+      setChosenSorting((current) =>
+        (current && governanceActionsSort.isSelectionStale(current)
+          ? governanceActionsSort.fallbackSelection(current) ?? ""
+          : current));
     }
   }, [chosenSorting, setChosenSorting, governanceActionsSort]);
 

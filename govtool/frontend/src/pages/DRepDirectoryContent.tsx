@@ -1,12 +1,13 @@
 import React, { FC, useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { Box, ButtonBase, CircularProgress } from "@mui/material";
 import { UserRoundPlus, X } from "lucide-react";
 
 import { Button, Typography } from "@atoms";
 import { DREP_DIRECTORY_FILTERS, PATHS } from "@consts";
 import {
+  getRememberedListView,
   useCardano,
   useDataActionsBar,
   useFeatureFlag,
@@ -115,9 +116,14 @@ export const DRepDirectoryContent: FC<DRepDirectoryContentProps> = ({
   // The DRep whose delegation is being reviewed, before and while it is signed.
   const [reviewDRep, setReviewDRep] = useState<DRepData | undefined>();
 
+  const { pathname } = useLocation();
   useEffect(() => {
     if (!lastPath.includes("/dreps")) {
-      setChosenFilters([DRepStatus.Active]);
+      // The list context restores the directory's remembered filters; the
+      // default is only for a directory with none.
+      if (!getRememberedListView(pathname)) {
+        setChosenFilters([DRepStatus.Active]);
+      }
       setSearchText("");
     }
   }, []);
@@ -135,9 +141,12 @@ export const DRepDirectoryContent: FC<DRepDirectoryContentProps> = ({
       !chosenSorting ||
       dRepDirectorySort.isSelectionStale(chosenSorting)
     ) {
-      setChosenSorting(
-        dRepDirectorySort.fallbackSelection(DRepListSort.Activity) ?? "",
-      );
+      // Decided on the latest value: the list context may restore the
+      // directory's remembered sort in the same commit, which must survive.
+      setChosenSorting((current) =>
+        (!current || dRepDirectorySort.isSelectionStale(current)
+          ? dRepDirectorySort.fallbackSelection(DRepListSort.Activity) ?? ""
+          : current));
     }
   }, [chosenSorting, setChosenSorting, dRepDirectorySort]);
 

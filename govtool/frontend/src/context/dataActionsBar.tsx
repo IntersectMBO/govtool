@@ -238,4 +238,8 @@ function useDataActionsBar() {
   return context;
 }
 
-export { DataActionsBarProvider, useDataActionsBar };
+export {
+  DataActionsBarProvider,
+  readListView as getRememberedListView,
+  useDataActionsBar,
+};

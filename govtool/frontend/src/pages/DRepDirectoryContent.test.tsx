@@ -52,6 +52,7 @@ vi.mock("@utils", () => ({
 }));
 
 vi.mock("@context", () => ({
+  getRememberedListView: () => undefined,
   useCardano: () => ({ dRepID: "", pendingTransaction: {}, stakeKey: "stake_test1" }),
   useDataActionsBar: () => ({
     searchText: "",

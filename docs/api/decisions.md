@@ -5961,8 +5961,11 @@ Not voted ₳ -2,575,505,526.93 (328.99%). Every live action showed the same.
   since Conway. The provider now counts a NULL as 0 and leaves the total out only when no row has a
   voting power, as before Conway. On preview db-sync, epochs 1385 and 1327 each have one such row,
   and the provider now returns the exact sum of `voting_power` for them instead of no total.
-- The Koios provider keeps its rule (every `/pool_voting_power_history` row has an amount). It was
-  not checked here.
+- Koios mirrors `pool_stat`: its `/pool_voting_power_history` for preview epoch 1385 has 672 rows,
+  one with a null amount, and the Koios provider left the total out on the same rule. It now counts a
+  null amount as 0 too; the sum of the other 671 equals the db-sync provider's total for the epoch.
+- Blockfrost takes the SPO total from the epoch's `active_stake`, with no per-pool rows, and the
+  fixture serves a capture, so neither had the rule.
 - Failing the route on the SPO total took the DRep shares down with it.
 - The live-action page divides only by a DRep total it has and that exceeds the action's abstain
   stake. Otherwise, as with an unknown SPO total, it shows the yes, abstain and no amounts with no

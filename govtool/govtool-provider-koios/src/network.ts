@@ -273,7 +273,9 @@ export function createNetworkApi(ctx: Ctx): NetworkApi {
     /**
      * `totalActiveStake` from `/epoch_info` (the pool snapshot for the
      * epoch), the predefined targets from `/drep_info`, the SPO figure as the
-     * sum of `/pool_voting_power_history` for the epoch, and the DRep figure as
+     * sum of `/pool_voting_power_history` for the epoch (a null amount, a pool
+     * outside the SPO voting distribution such as one that retired during the
+     * epoch, counts as 0; no total without any amount), and the DRep figure as
      * the stake of every ACTIVE registered DRep — the same definition the
      * db-sync provider uses, which needs the whole directory (one `/drep_info`
      * POST per ~70 DReps). `totalLiveStake` is not served: Koios has no
@@ -304,8 +306,9 @@ export function createNetworkApi(ctx: Ctx): NetworkApi {
         out.alwaysAbstainVotingPower = toLovelace(abstain.amount);
         out.alwaysNoConfidenceVotingPower = toLovelace(noConfidence.amount);
       }
-      if (pools.length > 0 && pools.every((p) => p.amount !== null)) {
-        out.totalStakeControlledBySPOs = pools.reduce((sum, p) => sum + BigInt(toLovelace(p.amount!)), 0n).toString();
+      const counted = pools.filter((p) => p.amount !== null);
+      if (counted.length > 0) {
+        out.totalStakeControlledBySPOs = counted.reduce((sum, p) => sum + BigInt(toLovelace(p.amount!)), 0n).toString();
       }
       return ctx.envelope(out);
     },

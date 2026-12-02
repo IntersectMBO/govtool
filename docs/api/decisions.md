@@ -5954,16 +5954,24 @@ Not voted ₳ -2,575,505,526.93 (328.99%). Every live action showed the same.
 - Each of the four figures is `null` when the provider does not have it, instead of the whole
   response failing. The DRep total is `null` unless both the active DRep stake and the
   always-no-confidence stake it includes are known.
-- Both db-sync and Koios leave the SPO total out until every pool's voting power for the epoch is
-  recorded; the DRep figures come from a different aggregate and are usually there. Failing the
-  route on the SPO total took the DRep shares down with it.
+- The trigger was the db-sync provider, which left the SPO total out unless every `pool_stat` row
+  for the epoch had a `voting_power`. db-sync writes a row for every pool it counted blocks for and
+  leaves `voting_power` NULL for a pool outside the SPO voting distribution (`mkPoolStats`): mainnet
+  epoch 671 has one, a pool that retired with 0 stake, among 2,814 rows, and mainnet has 77 such rows
+  since Conway. The provider now counts a NULL as 0 and leaves the total out only when no row has a
+  voting power, as before Conway. On preview db-sync, epochs 1385 and 1327 each have one such row,
+  and the provider now returns the exact sum of `voting_power` for them instead of no total.
+- The Koios provider keeps its rule (every `/pool_voting_power_history` row has an amount). It was
+  not checked here.
+- Failing the route on the SPO total took the DRep shares down with it.
 - The live-action page divides only by a DRep total it has and that exceeds the action's abstain
   stake. Otherwise, as with an unknown SPO total, it shows the yes, abstain and no amounts with no
-  shares and no not-voted row.
+  shares and no not-voted row, and says the percentages are not available.
 - The DRep directory's Abstain and No Confidence options read the two predefined figures from the
   same route, so the 501 left them blank. A `null` one shows no figure rather than 0.
-- Not changed: the outcomes route (`/governance-actions`) still requires every figure for the
-  epoch it tallies, since it serves one record with all three roles.
+- Not changed: the outcomes route (`/misc/network/metrics`) still requires every figure for the
+  epoch it tallies, since it serves one record with all three roles. It answered 501 for epoch 671
+  for the same reason, which the provider change removes.
 
 ## D180 — Page tags come from the backend through nginx includes, not from rendering the app
 

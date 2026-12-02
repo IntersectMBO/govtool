@@ -161,7 +161,7 @@ SITE_URL_VALUE="${SITE_URL:-}"
 SITE_URL_VALUE="${SITE_URL_VALUE%/}"
 SEO_NOINDEX_VALUE="$(printf '%s' "${SEO_NOINDEX:-}" | tr '[:upper:]' '[:lower:]')"
 SEO_UPSTREAM_CONFIG=""
-SEO_SERVER_CONFIG=""
+SEO_ROBOTS_TAG=""
 
 if [ -n "$SITE_URL_VALUE" ] && ! printf '%s' "$SITE_URL_VALUE" | grep -Eq "$ORIGIN_PATTERN"; then
   echo "WARNING: SITE_URL is ignored because it must be an http(s) origin such as https://gov.tools." >&2
@@ -178,7 +178,7 @@ if [ -n "$SEO_BACKEND_URL_VALUE" ] && [ -z "$DNS_RESOLVERS" ]; then
 fi
 
 case "$SEO_NOINDEX_VALUE" in
-  true|yes|1) SEO_SERVER_CONFIG='  add_header X-Robots-Tag "noindex" always;' ;;
+  true|yes|1) SEO_ROBOTS_TAG="noindex" ;;
   ""|false|no|0) ;;
   *) echo "WARNING: SEO_NOINDEX must be true/false, yes/no, or 1/0; treating it as false." >&2 ;;
 esac
@@ -257,6 +257,7 @@ ${REAL_IP_CONFIG}
     proxy_cache_lock on;
     proxy_ignore_headers Set-Cookie;
     add_header X-Cache-Status \$upstream_cache_status always;
+    add_header X-Robots-Tag \$seo_robots_tag always;
     proxy_pass ${SEO_SCHEME}://seo_backend/seo/image/;
 ${SEO_PROXY_COMMON}
     proxy_read_timeout 15s;
@@ -326,7 +327,7 @@ fi
   fi
 } > /usr/share/nginx/html/robots.txt
 
-awk -v resolver="$RESOLVER_CONFIG" -v umami_upstream="$UMAMI_UPSTREAM_CONFIG" -v umami_proxy="$UMAMI_PROXY_CONFIG" -v seo_upstream="$SEO_UPSTREAM_CONFIG" -v seo_server="$SEO_SERVER_CONFIG" -v seo_locations="$SEO_LOCATIONS_CONFIG" '
+awk -v resolver="$RESOLVER_CONFIG" -v umami_upstream="$UMAMI_UPSTREAM_CONFIG" -v umami_proxy="$UMAMI_PROXY_CONFIG" -v seo_upstream="$SEO_UPSTREAM_CONFIG" -v seo_robots="$SEO_ROBOTS_TAG" -v seo_locations="$SEO_LOCATIONS_CONFIG" '
   /# RESOLVER_CONFIG/ {
     if (resolver != "") {
       print resolver
@@ -339,10 +340,9 @@ awk -v resolver="$RESOLVER_CONFIG" -v umami_upstream="$UMAMI_UPSTREAM_CONFIG" -v
     }
     next
   }
-  /# SEO_SERVER_CONFIG/ {
-    if (seo_server != "") {
-      print seo_server
-    }
+  # Always defined: nginx.conf sends X-Robots-Tag from it everywhere.
+  /# SEO_ROBOTS_CONFIG/ {
+    print "map $uri $seo_robots_tag {\n  default \"" seo_robots "\";\n}"
     next
   }
   /# SEO_LOCATIONS_CONFIG/ {

@@ -142,7 +142,6 @@ for pair in \
   "/governance_actions /actions" \
   "/GOVERNANCE_ACTIONS/history /actions/history" \
   "/drep_directory/drep1x /dreps/drep1x" \
-  "/connected/governance_actions/gov_action1x /governance_actions/gov_action1x" \
   "/proposal_discussion/propose /proposals/new" \
   "/proposal_discussion/42 /proposals/42" \
   "/budget_discussion/7 /budget/7" \
@@ -157,6 +156,22 @@ for pair in \
   set -- $pair
   check "$1 redirects to $2" "redirects_to '$1' '$2'"
 done
+# A redirect never leaves the site, whatever the path encodes: "/\\" and a
+# tab are read as "//" by browsers, and a decoded CR LF would start a header.
+stays_on_site() {
+  local loc; loc="$(location_of "$A$1")"
+  [ -z "$loc" ] || [[ "$loc" =~ ^/[A-Za-z0-9_%.-] ]]
+}
+for hostile in \
+  "/connected/%5Cevil.example" "/connected/%09/evil.example" "/connected//evil.example" \
+  "/governance_actions/%5Cevil.example" "/governance_actions//evil.example" \
+  "/drep_directory/%09/evil.example" "/GOVERNANCE_ACTIONS/%2F%2Fevil.example"; do
+  check "$hostile stays on the site" "stays_on_site '$hostile'"
+done
+check "an encoded CR LF never becomes a response header" \
+  '! headers "$A/governance_actions/x%0d%0aX-Injected:%20yes" | grep -qi "^x-injected"'
+check "/connected paths are left to the app" \
+  '[ "$(curl -s -o /dev/null -w "%{http_code}" "$A/connected/governance_actions/gov_action1x")" = 200 ]'
 check "the budget archive's files are not redirected" \
   '[ "$(curl -s -o /dev/null -w "%{http_code}" "$A/budget-proposals-2025/missing.json")" = 404 ]'
 check "current URLs are not redirected" \
@@ -167,6 +182,9 @@ B="$(start b SEO_BACKEND_URL=http://seo-stub:9999 SITE_URL=https://example.test 
 check "X-Robots-Tag: noindex on pages" 'headers "$B/" | grep -qi "^x-robots-tag: noindex"'
 check "X-Robots-Tag: noindex on robots.txt" 'headers "$B/robots.txt" | grep -qi "^x-robots-tag: noindex"'
 check "robots.txt still allows everything" '[[ "$(page "$B/robots.txt")" != *"Disallow"* ]]'
+for u in /og/action/a/0123456789ab.png /budget-proposals-2025/10.json /maintenance.json /governance_actions; do
+  check "X-Robots-Tag: noindex on $u" 'headers "$B'"$u"'" | grep -qi "^x-robots-tag: noindex"'
+done
 
 echo "Without a backend or SITE_URL"
 C="$(start c)"

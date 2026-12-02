@@ -12,13 +12,18 @@ const noIndex = process.env.DOCS_NO_INDEX === "true";
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
-  title: "Governance Tools Documentation",
+  // The suffix of every page title in search results and link previews.
+  title: "Cardano GovTool Docs",
   tagline: "User guides for Cardano GovTool and the Constitutional Committee Portal",
   favicon: "img/favicon.svg",
 
   url: siteUrl,
   baseUrl,
   noIndex,
+  // Every page is <path>/index.html, which GitHub Pages (and the nginx image)
+  // only serves at <path>/: without the slash the canonical, sitemap and link
+  // URLs would each answer with a redirect.
+  trailingSlash: true,
 
   organizationName: "IntersectMBO",
   projectName: "govtool",
@@ -113,13 +118,15 @@ const config = {
   themeConfig:
     /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
     ({
+      // og:image and twitter:image for every page: the link preview card.
+      image: "img/social-card.png",
       colorMode: {
         respectPrefersColorScheme: true,
       },
       announcementBar: {
         id: "maintenance-2026",
         content:
-          `GovTool is actively maintained by the Sireto team. <a href="${baseUrl}important-updates/govtool-maintenance-2026">Read the 2026 update</a>`,
+          `GovTool is actively maintained by the Sireto team. <a href="${baseUrl}important-updates/govtool-maintenance-2026/">Read the 2026 update</a>`,
         isCloseable: true,
       },
       navbar: {

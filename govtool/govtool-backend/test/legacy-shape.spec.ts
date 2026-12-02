@@ -241,19 +241,33 @@ describe('GET /ada-holder/get-voting-power/:stakeKey', () => {
     ).resolves.toBe(900000000);
   });
 
-  it('returns 0 for no record and 0 for a provider failure, as the legacy service did', async () => {
+  it('returns 0 for an account with no record', async () => {
     await expect(
       service(() => Promise.resolve(env(null))).getVotingPower(STAKE_KEY),
     ).resolves.toBe(0);
+  });
 
+  it('answers 503, never 0, when the provider fails', async () => {
+    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     await expect(
       service(() =>
         Promise.reject(new ChainDataError('PROVIDER_UNAVAILABLE', 'down')),
       ).getVotingPower(STAKE_KEY),
-    ).resolves.toBe(0);
+    ).rejects.toMatchObject({ status: 503 });
+    jest.restoreAllMocks();
   });
 
-  it('does not cache the 0 from a provider failure', async () => {
+  it('answers 501 when the provider cannot read voting power', async () => {
+    const service = new AdaHolderService(
+      chain({ accounts: {} }),
+      passthroughCache(),
+    );
+    await expect(service.getVotingPower(STAKE_KEY)).rejects.toMatchObject({
+      status: 501,
+    });
+  });
+
+  it('does not cache a provider failure', async () => {
     jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     const getVotingPower = jest
       .fn()
@@ -270,7 +284,9 @@ describe('GET /ada-holder/get-voting-power/:stakeKey', () => {
       } as unknown as ConfigService),
     );
 
-    await expect(service.getVotingPower(STAKE_KEY)).resolves.toBe(0);
+    await expect(service.getVotingPower(STAKE_KEY)).rejects.toMatchObject({
+      status: 503,
+    });
     await expect(service.getVotingPower(STAKE_KEY)).resolves.toBe(900000000);
     jest.restoreAllMocks();
   });
@@ -1494,6 +1510,27 @@ describe('GET /drep/voting-power-list and /drep/get-voting-power/:drepId', () =>
         // endpoint reported them.
         hashRaw: null,
         votingPower: 3707653134137,
+        givenName: null,
+      },
+    ]);
+  });
+
+  it('answers null, never 0, for a predefined option the provider has no figure for', async () => {
+    const service = drepService({
+      network: {
+        getStakeDistribution: () =>
+          Promise.resolve(env({ totalActiveStake: '53000000000000000' })),
+      },
+      governance: { dreps: {} },
+    });
+
+    await expect(
+      service.getVotingPowerList(['drep_always_abstain']),
+    ).resolves.toEqual([
+      {
+        view: 'drep_always_abstain',
+        hashRaw: null,
+        votingPower: null,
         givenName: null,
       },
     ]);

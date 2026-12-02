@@ -185,10 +185,11 @@ underneath:
   [src/common/legacy-ids.ts](src/common/legacy-ids.ts) translates both ways and
   answers 400 for anything that does not decode; a bare DRep hash is tried as
   a key credential, then as a script credential.
-- `GET /ada-holder/get-voting-power/:stakeKey` still answers `0` on failure,
-  including a provider outage. The frontend renders this number directly and
-  has no error path for it. A failure is logged and never cached, so the next
-  request asks again.
+- `GET /ada-holder/get-voting-power/:stakeKey` answers `0` only for an account
+  the provider has no record of. A failed read is a 503 and a provider without
+  account voting power (the fixture) a 501, which the frontend shows as "—"
+  (D179). A failure is logged and never cached, so the next request asks
+  again.
 - With a `drepId`, `GET /proposal/list` leaves out the actions that DRep has
   voted on and `GET /proposal/get` returns its vote. A `drepId` that names no
   DRep, such as the text `undefined` a disconnected frontend sends, is

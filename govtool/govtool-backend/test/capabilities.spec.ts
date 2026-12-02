@@ -12,6 +12,7 @@
  *     `this.chain.…` call sites, because a new call is exactly the change
  *     that would make that block silently wrong.
  */
+import { Logger } from '@nestjs/common';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -476,7 +477,7 @@ describe('RAISE: the proposal list is filtered and sorted in memory', () => {
 });
 
 describe('LOWER: laundering an absence into a number', () => {
-  it('turns a provider failure into 0 voting power for the connected wallet', async () => {
+  it('no longer turns a provider failure into 0 voting power', async () => {
     const service = new AdaHolderService(
       chain({
         accounts: {
@@ -486,11 +487,15 @@ describe('LOWER: laundering an absence into a number', () => {
       }),
       passthroughCache(),
     );
-    // Not a 503: the number the browser renders as fact.
-    await expect(service.getVotingPower(STAKE_KEY)).resolves.toBe(0);
+    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    // A 503, so the browser can say the figure is unavailable (D179).
+    await expect(service.getVotingPower(STAKE_KEY)).rejects.toMatchObject({
+      status: 503,
+    });
+    jest.restoreAllMocks();
   });
 
-  it('turns "no rows" into the same 0, so the two are indistinguishable', async () => {
+  it('still reports "no rows" as 0, which now differs from a failure', async () => {
     const service = new AdaHolderService(
       chain({ accounts: { getVotingPower: () => Promise.resolve(env(null)) } }),
       passthroughCache(),
@@ -993,11 +998,10 @@ describe('the composed feature set', () => {
   });
 
   it('carries the losses it introduces itself', () => {
-    const votingPower = COMPOSED.caveats.filter(
-      (c) => c.feature === 'account.votingPower',
-    );
-    expect(votingPower).toHaveLength(1);
-    expect(votingPower[0].note).toMatch(/returns 0/);
+    // A failed voting power read is a 503 now, not a silent 0.
+    expect(
+      COMPOSED.caveats.filter((c) => c.feature === 'account.votingPower'),
+    ).toHaveLength(0);
 
     // The metrics route now assembles its counters, and says which of them no
     // resource owns any more.

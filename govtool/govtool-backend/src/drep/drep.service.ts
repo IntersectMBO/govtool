@@ -298,8 +298,9 @@ export class DRepService {
                     // NULL for the predefined options, which have no credential —
                     // exactly as the legacy endpoint reported them.
                     hashRaw: null,
-                    votingPower: dbInteger(
-                      distribution?.[PREDEFINED_VIEW[identifier]] ?? 0,
+                    // Null, never 0, when the provider has no figure (D179).
+                    votingPower: toLegacyNullableInteger(
+                      distribution?.[PREDEFINED_VIEW[identifier]],
                     ),
                     givenName: null,
                   },

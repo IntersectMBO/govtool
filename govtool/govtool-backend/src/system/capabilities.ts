@@ -189,14 +189,6 @@ const SUPPLIED_BY_BACKEND: readonly ControlId[] = [
  */
 const BACKEND_CAVEATS: readonly Caveat[] = [
   {
-    feature: 'account.votingPower',
-    kind: 'notExhaustive',
-    note:
-      'AdaHolderService.getVotingPower catches every failure and returns 0, ' +
-      'because /ada-holder/get-voting-power has always answered 0 rather ' +
-      'than erroring. A zero here is not evidence of zero stake.',
-  },
-  {
     feature: 'govAction.myVoteBadge',
     kind: 'impliedFilter',
     param: 'drepId',

@@ -12,7 +12,8 @@ export type DRepVotingPowerListResponse = {
   view: string;
   /** NULL for the predefined options, which have no credential hash. */
   hashRaw: string | null;
-  votingPower: ApiInteger;
+  /** Null for a predefined option the provider has no figure for. */
+  votingPower: ApiInteger | null;
   givenName: string | null;
 };
 

@@ -5977,9 +5977,16 @@ Not voted ₳ -2,575,505,526.93 (328.99%). Every live action showed the same.
   100%, with a 0% threshold. It now waits for the size, like the DRep and SPO groups wait for theirs.
 - The DRep abstain figure adds the always-abstain stake to the action's abstain votes. Without that
   stake it shows a dash instead of the action's votes alone, which read as the whole abstain.
-- Places that show a failed list as empty ("no governance actions", "no DReps found") and the
-  backend's own zeros (`/ada-holder/get-voting-power`, `/drep/get-voting-power`) are not changed
-  here.
+- `/ada-holder/get-voting-power` answered 0 for any failure, a provider outage included, because
+  the frontend had no error path for it (the `account.votingPower` caveat). It now answers 0 only
+  for an account the provider has no record of, 503 for a failed read and 501 for a provider
+  without account voting power, such as the fixture, which used to show every wallet as ₳0 (amends
+  the fixture note in D133). The frontend shows either as "—" and no longer waits for the figure,
+  so the caveat is gone.
+- `/drep/voting-power-list` answers `null` rather than 0 for a predefined option the stake
+  distribution has no figure for. `/drep/get-voting-power` is unchanged: its 0 is for a DRep with
+  no record or no snapshot row, which the ledger counts as 0, and read failures already reach the
+  client as errors.
 - Not changed: the outcomes route (`/misc/network/metrics`) still requires every figure for the
   epoch it tallies, since it serves one record with all three roles. It answered 501 for epoch 671
   for the same reason, which the provider change removes.

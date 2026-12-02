@@ -34,6 +34,7 @@ export * from "./numberValidation";
 export * from "./openInNewTab";
 export * from "./governanceActions";
 export * from "./voteAggregate";
+export * from "./votingWindow";
 export * from "./removeDuplicatedProposals";
 export * from "./removeMarkdown";
 export * from "./searchNotReady";

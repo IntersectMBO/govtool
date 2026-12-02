@@ -50,4 +50,6 @@ Please follow the step by step guideline
 
 <figure><img src="/img/gitbook/image%20%287%29.webp" alt=""><figcaption></figcaption></figure>
 
-12. When you are ready, click "Submit as Governance Action". You will be asked to store the metadata file yourself ([Storing Information offline](../storing-information-offline.md)), and to sign the transaction that pays the refundable Governance Action deposit.
+12. When you are ready, click "Submit as Governance Action". You will be asked to store the metadata file yourself ([Storing Information offline](../storing-information-offline.md)), and to sign the transaction that pays the refundable Governance Action deposit. The last step, before you sign, shows when voting on the action will close.
+
+Once on chain, a Governance Action is open for voting for the rest of the epoch it was submitted in and the next `govActionLifetime` epochs (a protocol parameter: 6 epochs, about 30 days, on mainnet as of writing). If it is not ratified by then, it expires and the deposit is returned.

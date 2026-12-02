@@ -2265,8 +2265,8 @@
         "depositNoAmount": "Pay a refundable deposit.",
         "returned": "Your deposit will be returned to your wallet when the Governance Action is enacted or expires."
       },
-      "info": "The deposit will not affect your Voting Power. Once submitted, your Governance Action will be available for voting for {{epochs}} epochs, starting from the epoch after submission.",
-      "infoNoEpochs": "The deposit will not affect your Voting Power. Once submitted, your Governance Action will be available for voting from the epoch after submission.",
+      "info": "The deposit will not affect your Voting Power. Once submitted, your Governance Action is open for voting for the rest of that epoch and the next {{epochs}} epochs.",
+      "infoNoEpochs": "The deposit will not affect your Voting Power. Once submitted, your Governance Action is open for voting until the governance action lifetime set by the protocol runs out.",
       "accept": "Accept & Continue"
     },
     "type": {
@@ -2330,6 +2330,10 @@
       "transaction": "Transaction Details",
       "deposit": "Governance action deposit",
       "network": "Network",
+      "votingWindow": "Open for voting until",
+      "votingWindowEpoch": "End of epoch {{epoch}}",
+      "votingWindowValue_one": "End of epoch {{epoch}}, at least {{count}} day",
+      "votingWindowValue_other": "End of epoch {{epoch}}, at least {{count}} days",
       "wallet": "Connected Wallet",
       "connected": "Connected",
       "signatureTitle": "Your wallet will request a signature",

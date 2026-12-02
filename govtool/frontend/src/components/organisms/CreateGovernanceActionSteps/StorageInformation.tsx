@@ -19,6 +19,7 @@ import { correctVoteAdaFormat } from "@/utils/adaFormat";
 import { connectedWallet } from "@/utils/connectedWallet";
 import { stakeHexToBech32 } from "@/utils/drepDashboard";
 import { networkLabel } from "@/utils/walletConnect";
+import { votingWindow } from "@/utils/votingWindow";
 
 import { InfoNote, SectionCard, StepHeading } from "./parts";
 
@@ -69,6 +70,22 @@ export const StorageInformation = ({ setStep }: StorageInformationProps) => {
     ? `₳${correctVoteAdaFormat(epochParams.gov_action_deposit)}`
     : "—";
   const address = stakeKey ? stakeHexToBech32(stakeKey) ?? stakeKey : undefined;
+  const voting = votingWindow(
+    epochParams?.epoch_no,
+    epochParams?.gov_action_lifetime,
+    network,
+  );
+  let votingUntil = "—";
+  if (voting?.minDays !== undefined) {
+    votingUntil = t("createGA.confirm.votingWindowValue", {
+      count: voting.minDays,
+      epoch: voting.lastEpoch,
+    });
+  } else if (voting) {
+    votingUntil = t("createGA.confirm.votingWindowEpoch", {
+      epoch: voting.lastEpoch,
+    });
+  }
 
   const isActionButtonDisabled = !watch("storingURL") || !!errors.storingURL;
 
@@ -152,6 +169,8 @@ export const StorageInformation = ({ setStep }: StorageInformationProps) => {
         {detailRow(t("createGA.confirm.deposit"), deposit, "create-ga-deposit")}
         <Box aria-hidden sx={{ borderTop: `1px solid ${ds.gray["100"]}` }} />
         {detailRow(t("createGA.confirm.network"), networkLabel(network), "create-ga-network")}
+        <Box aria-hidden sx={{ borderTop: `1px solid ${ds.gray["100"]}` }} />
+        {detailRow(t("createGA.confirm.votingWindow"), votingUntil, "create-ga-voting-window")}
       </Box>
       {subheading(t("createGA.confirm.wallet"))}
       <Box data-testid="create-ga-wallet" sx={{ alignItems: "center", backgroundColor: ds.primary["25"], border: `1px solid ${ds.primary["200"]}`, borderRadius: `${RADIUS.lg}px`, display: "flex", gap: 1.5, px: 2, py: 1.5 }}>

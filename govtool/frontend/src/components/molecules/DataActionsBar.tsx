@@ -7,7 +7,7 @@ import { DataActionsFilters, DataActionsSorting } from "@molecules";
 import { OrderActionsChip } from "./OrderActionsChip";
 import ChipButton from "../atoms/ChipButton";
 
-import { ds } from "@/consts/designTokens";
+import { ds, fieldFontSize } from "@/consts/designTokens";
 
 type DataActionsBarProps = {
   chosenFilters?: string[];
@@ -126,7 +126,7 @@ export const DataActionsBar: FC<DataActionsBarProps> = ({
             borderColor: ds.primary["400"],
             borderRadius: 50,
             boxShadow: "2px 2px 20px 0 rgba(0,0,0,0.05)",
-            fontSize: { xs: 16, sm: 11 },
+            fontSize: fieldFontSize(11),
             fontWeight: 500,
             height: 48,
             padding: "16px 24px",

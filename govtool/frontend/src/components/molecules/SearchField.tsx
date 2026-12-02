@@ -2,7 +2,7 @@ import { Box, ButtonBase, InputBase } from "@mui/material";
 import { Search, X } from "lucide-react";
 
 import { useTranslation } from "@hooks";
-import { ds, RADIUS } from "@/consts/designTokens";
+import { ds, fieldFontSize, RADIUS } from "@/consts/designTokens";
 
 /** The list pages' search box: icon, input (search-input) and a clear button. */
 export const SearchField = ({
@@ -39,7 +39,7 @@ export const SearchField = ({
         inputProps={{ "aria-label": placeholder, "data-testid": "search-input" }}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        sx={{ flex: 1, fontSize: 14, "& input": { p: 0 } }}
+        sx={{ flex: 1, fontSize: fieldFontSize(14), "& input": { p: 0 } }}
         value={value}
       />
       {onClear && value && (

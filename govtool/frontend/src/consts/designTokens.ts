@@ -128,6 +128,13 @@ export const FONT_FAMILY = {
   serif: 'Georgia, "Times New Roman", serif',
 };
 
+/**
+ * A text field's font size as an sx value. iOS zooms the page into a focused
+ * field whose text is under 16px, so fields keep 16px below md and take the
+ * design size from md up.
+ */
+export const fieldFontSize = (fromMd: number) => ({ xxs: 16, md: fromMd });
+
 // Status and vote pills (20px high, 6px radius, 12/18 semibold text).
 export const PILL_TONES = {
   success: { bg: success["50"], border: success["100"], text: success["700"] },

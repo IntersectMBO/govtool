@@ -8,7 +8,7 @@ import { GOV_ACTION_HISTORY_PATHS, PATHS, PDF_PATHS } from "@consts";
 import { useFeatureFlag, useSnackbar } from "@context";
 import { useDebounce, useTranslation } from "@hooks";
 import { useGlobalSearch, type SearchCategory } from "@/hooks/queries/useGlobalSearch";
-import { ds, RADIUS } from "@/consts/designTokens";
+import { ds, fieldFontSize, RADIUS } from "@/consts/designTokens";
 import {
   clearRecentSearches,
   readRecentSearches,
@@ -437,7 +437,7 @@ const SearchPanel = ({ onClose }: { onClose: () => void }) => {
           }}
           onKeyDown={onKeyDown}
           placeholder={t("globalSearch.placeholder")}
-          sx={{ color: ds.gray["900"], flex: 1, fontSize: 14, fontWeight: 500, "& input": { p: "6px 0" } }}
+          sx={{ color: ds.gray["900"], flex: 1, fontSize: fieldFontSize(14), fontWeight: 500, "& input": { p: "6px 0" } }}
           value={query}
         />
         {query ? (

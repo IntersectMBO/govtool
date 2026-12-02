@@ -2,7 +2,7 @@ import { forwardRef, useCallback, useImperativeHandle, useRef } from "react";
 import { TextareaAutosize, styled } from "@mui/material";
 
 import { useScreenDimension } from "@hooks";
-import { ds, FONT_FAMILY, RADIUS } from "@/consts/designTokens";
+import { ds, fieldFontSize, FONT_FAMILY, RADIUS } from "@/consts/designTokens";
 
 import { TextAreaProps } from "./types";
 
@@ -89,12 +89,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
         maxLength={maxLength}
         onBlur={onBlur}
         ref={textAraeRef}
-        sx={{
-          fontSize: isModifiedLayout ? "12px" : "auto",
-          "&::placeholder": {
-            fontSize: isModifiedLayout ? "12px" : "16px",
-          },
-        }}
+        sx={{ fontSize: fieldFontSize(isModifiedLayout ? 12 : 14) }}
         {...props}
       />
     );

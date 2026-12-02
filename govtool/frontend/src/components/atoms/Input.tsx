@@ -7,7 +7,7 @@ import {
 } from "react";
 import { InputBase } from "@mui/material";
 
-import { ds, RADIUS } from "@/consts/designTokens";
+import { ds, fieldFontSize, RADIUS } from "@/consts/designTokens";
 
 import { InputProps } from "./types";
 
@@ -60,7 +60,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           borderColor: errorMessage ? ds.error["500"] : ds.gray["200"],
           borderRadius: `${RADIUS.md}px`,
           color: ds.gray["900"],
-          fontSize: 14,
+          fontSize: fieldFontSize(14),
           height: 38,
           letterSpacing: "-0.09px",
           lineHeight: "20px",

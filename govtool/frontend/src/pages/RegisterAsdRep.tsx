@@ -16,14 +16,22 @@ import {
   DRepStorageInformation,
   DRepStoreDataInfo,
   RegisterAsDRepForm,
+  ReRegisterIntro,
   RolesAndResponsibilities,
   WrongRouteInfo,
 } from "@organisms";
 import { checkIsWalletConnected } from "@utils";
+import { RegistrationConfirmation } from "@/components/organisms/RegisterAsDRepSteps/RegistrationConfirmation";
+
+/** After Publish: the submitted registration until Cardano confirms it. */
+const CONFIRM_STEP = 5;
 
 export const RegisterAsdRep = () => {
   const { dRepID } = useCardano();
   const [step, setStep] = useState<number>(1);
+  // Set once the wallet submitted the registration: step 5 follows it.
+  const [submittedTx, setSubmittedTx] = useState<string>();
+  const isConfirming = step === CONFIRM_STEP && !!submittedTx;
   const navigate = useNavigate();
   const { t } = useTranslation();
   const { closeModal, openModal } = useModal();
@@ -35,21 +43,26 @@ export const RegisterAsdRep = () => {
     defaultValues: defaultRegisterAsDRepValues,
   });
 
-  const backToDashboard = () => {
-    navigate(PATHS.dashboard);
+  // To the top nav link the user chose, or the dashboard.
+  const leave = (to?: string) => {
+    navigate(to ?? PATHS.dashboard);
     closeModal();
   };
+  const backToDashboard = () => leave();
 
-  const onClickBackToDashboard = () =>
+  // Leaving drops what the form holds, so it asks first and offers the way
+  // back into the registration.
+  const confirmLeave = (to?: string) =>
     openModal({
       type: "statusModal",
       state: {
         status: "warning",
-        message: t("modals.registration.cancelDescription"),
-        buttonText: t("modals.common.goToDashboard"),
         title: t("modals.registration.cancelTitle"),
+        message: t("modals.registration.cancelDescription"),
+        buttonText: t("modals.registration.leave"),
+        onSubmit: () => leave(to),
+        cancelText: t("modals.registration.continue"),
         dataTestId: "cancel-registration-modal",
-        onSubmit: backToDashboard,
       },
     });
 
@@ -60,7 +73,11 @@ export const RegisterAsdRep = () => {
   }, []);
 
   useEffect(() => {
-    if (voter?.wasRegisteredAsDRep) setStep(2);
+    // A returning DRep starts at "Register as a DRep again", then the form;
+    // not once this registration landed and the voter info caught up.
+    if (voter?.wasRegisteredAsDRep) {
+      setStep((current) => (current === CONFIRM_STEP ? current : 0));
+    }
   }, [voter?.wasRegisteredAsDRep]);
 
   const pageTitle = t("registration.becomeADRep");
@@ -72,7 +89,7 @@ export const RegisterAsdRep = () => {
       </CenteredBoxPageWrapper>
     );
 
-  if (voter.isRegisteredAsDRep)
+  if (voter.isRegisteredAsDRep && !isConfirming)
     return (
       <CenteredBoxPageWrapper pageTitle={pageTitle}>
         <WrongRouteInfo
@@ -93,23 +110,61 @@ export const RegisterAsdRep = () => {
 
   return (
     <CenteredBoxPageWrapper
+      frameless={isConfirming}
       pageTitle={pageTitle}
-      onClickBackToDashboard={onClickBackToDashboard}
+      // Nothing is lost once the registration is submitted.
+      onClickBackToDashboard={isConfirming ? leave : confirmLeave}
+      stepper={step === 0 ? undefined : {
+        // A returning DRep starts at the form; the steps count from there.
+        steps: (voter?.wasRegisteredAsDRep
+          ? []
+          : [t("flow.steps.understand")]
+        ).concat([
+          t("flow.steps.profile"),
+          t("flow.steps.prepareFile"),
+          t("flow.steps.publish"),
+          t("flow.steps.confirm"),
+        ]),
+        current: voter?.wasRegisteredAsDRep ? step - 1 : step,
+      }}
     >
+      {step === 0 && (
+        <ReRegisterIntro onCancel={() => confirmLeave()} onContinue={() => setStep(2)} />
+      )}
       {step === 1 && !voter?.wasRegisteredAsDRep && (
         <RolesAndResponsibilities setStep={setStep} />
       )}
       <FormProvider {...methods}>
         {step === 2 && (
           <RegisterAsDRepForm
-            onClickCancel={onClickBackToDashboard}
+            onClickCancel={() => confirmLeave()}
             setStep={setStep}
             voter={voter}
           />
         )}
         {step === 3 && <DRepStoreDataInfo setStep={setStep} />}
-        {step === 4 && <DRepStorageInformation setStep={setStep} />}
+        {step === 4 && (
+          <DRepStorageInformation
+            onSubmitted={(txHash) => {
+              setSubmittedTx(txHash);
+              setStep(CONFIRM_STEP);
+            }}
+            setStep={setStep}
+          />
+        )}
       </FormProvider>
+      {isConfirming && (
+        <RegistrationConfirmation
+          name={methods.getValues("givenName")}
+          onBackToDashboard={backToDashboard}
+          onTryAgain={() => setStep(4)}
+          onViewProfile={(dRepId) =>
+            navigate(PATHS.dRepDirectoryDRep.replace(":dRepId", dRepId), {
+              state: { enteredFromWithinApp: true },
+            })}
+          txHash={submittedTx}
+        />
+      )}
     </CenteredBoxPageWrapper>
   );
 };

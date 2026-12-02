@@ -4,6 +4,7 @@ import { IconChatAlt } from '@intersect.mbo/intersectmbo.org-icons-set';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import { ICONS } from '@/consts/icons';
 import { Box, Chip, IconButton, Menu } from '@mui/material';
+import { Trash2 } from 'lucide-react';
 import { Button, Tooltip, Typography } from '@atoms';
 import { useEffect, useState } from 'react';
 
@@ -11,6 +12,9 @@ import { Link, useNavigate } from 'react-router';
 import { useAppContext } from '../../context/context';
 import { formatIsoDate } from '../../lib/utils';
 import EditProposalDialog from '../EditProposalDialog';
+import DeleteProposalModal from '../DeleteProposalModal';
+import { PdfStatusModal } from '../PdfModal';
+import { deleteProposal, getSingleProposal } from '../../lib/api';
 import MarkdownTypography from '../../lib/markdownRenderer';
 import {
     cardBodySx,
@@ -43,10 +47,12 @@ const ProposalCard = ({
     startEdittinButtonClick = false,
     setShouldRefresh = false,
 }) => {
-    const { user } = useAppContext();
+    const { user, setLoading } = useAppContext();
     const navigate = useNavigate();
 
     const [openEditDialog, setOpenEditDialog] = useState(false);
+    // null, or the draft delete step on screen: confirm, revision or failed.
+    const [draftDeleteStep, setDraftDeleteStep] = useState(null);
 
     const [proposalLink, setProposalLink] = useState('');
 
@@ -62,6 +68,43 @@ const ProposalCard = ({
 
     const handleCloseEditDialog = () => {
         setOpenEditDialog(false);
+    };
+
+    // A draft row's id is its proposal's. "Save Draft" while editing a
+    // published proposal adds a draft revision under that proposal's id, and
+    // deleting it would delete the published proposal with its comments,
+    // votes and polls. Only a draft-only proposal is deleted: the public read
+    // refuses it (400), and returns content for a published one.
+    const handleDeleteDraftClick = async () => {
+        setLoading(true);
+        try {
+            const published = await getSingleProposal(proposal?.id);
+            setDraftDeleteStep(
+                published?.attributes?.content ? 'revision' : 'confirm'
+            );
+        } catch (error) {
+            setDraftDeleteStep(
+                error?.response?.status === 400 ? 'confirm' : 'failed'
+            );
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleDeleteDraft = async () => {
+        setLoading(true);
+        try {
+            // deleteProposal logs a failure and returns nothing.
+            const deleted = await deleteProposal(proposal?.id);
+            if (!deleted) {
+                setDraftDeleteStep('failed');
+                return;
+            }
+            setDraftDeleteStep(null);
+            if (setShouldRefresh) setShouldRefresh(true);
+        } finally {
+            setLoading(false);
+        }
     };
 
     const CardStatusChip = ({ label, status, ...rest }) => (
@@ -365,20 +408,40 @@ const ProposalCard = ({
                 </Box>
                 <Box sx={cardFooterSx}>
                     {proposal?.attributes?.content?.attributes?.is_draft ? (
-                        <Button
-                            variant='contained'
-                            size='large'
-                            fullWidth
-                            sx={{
-                                whiteSpace: 'normal',
-                                height: 'auto',
-                                minHeight: 40,
-                            }}
-                            onClick={() => startEdittinButtonClick(proposal)}
-                            data-testid={`draft-${proposal?.id}-start-editing`}
-                        >
-                            Start Editing
-                        </Button>
+                        <Box sx={{ display: 'flex', gap: 1 }}>
+                            <Tooltip paragraphOne='Delete draft'>
+                                <IconButton
+                                    aria-label='Delete draft'
+                                    onClick={handleDeleteDraftClick}
+                                    data-testid={`draft-${proposal?.id}-delete-button`}
+                                    sx={{
+                                        border: '1px solid',
+                                        borderColor: 'errorRed',
+                                        borderRadius: '50%',
+                                        color: 'errorRed',
+                                        flexShrink: 0,
+                                        height: 40,
+                                        width: 40,
+                                    }}
+                                >
+                                    <Trash2 aria-hidden size={18} />
+                                </IconButton>
+                            </Tooltip>
+                            <Button
+                                variant='contained'
+                                size='large'
+                                fullWidth
+                                sx={{
+                                    whiteSpace: 'normal',
+                                    height: 'auto',
+                                    minHeight: 40,
+                                }}
+                                onClick={() => startEdittinButtonClick(proposal)}
+                                data-testid={`draft-${proposal?.id}-start-editing`}
+                            >
+                                Start Editing
+                            </Button>
+                        </Box>
                     ) : (
                         <Link
                             to={`/proposals/${proposal?.id}`}
@@ -430,6 +493,38 @@ const ProposalCard = ({
                 data-testid={`proposal-${proposal?.id}-status`}
             />
             <CardContentComponent proposal={proposal} />
+
+            <DeleteProposalModal
+                open={draftDeleteStep === 'confirm'}
+                onClose={() => setDraftDeleteStep(null)}
+                handleDeleteProposal={handleDeleteDraft}
+                title='Do you want to delete this draft?'
+                message='Clicking "Delete Draft" will permanently remove this draft. This action cannot be undone.'
+                confirmLabel='Delete Draft'
+            />
+            <PdfStatusModal
+                open={
+                    draftDeleteStep === 'revision' ||
+                    draftDeleteStep === 'failed'
+                }
+                onClose={() => setDraftDeleteStep(null)}
+                dataTestId={`draft-${proposal?.id}-delete-notice`}
+                status='warning'
+                title={
+                    draftDeleteStep === 'revision'
+                        ? "This draft can't be deleted on its own"
+                        : "The draft wasn't deleted"
+                }
+                message={
+                    draftDeleteStep === 'revision'
+                        ? 'It holds unpublished changes to your published proposal, and deleting it here would delete that proposal too, with its comments and polls.'
+                        : 'Something went wrong. Please try again.'
+                }
+                primaryButton={{
+                    label: 'Close',
+                    onClick: () => setDraftDeleteStep(null),
+                }}
+            />
         </div>
     ) : (
         <div

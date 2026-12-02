@@ -5972,6 +5972,14 @@ Not voted ₳ -2,575,505,526.93 (328.99%). Every live action showed the same.
   shares and no not-voted row, and says the percentages are not available.
 - The DRep directory's Abstain and No Confidence options read the two predefined figures from the
   same route, so the 501 left them blank. A `null` one shows no figure rather than 0.
+- The same panel's Constitutional Committee group took the committee size as 0 while
+  `/network/metrics` loaded or after it failed, and showed "not voted" as minus the votes cast, at
+  100%, with a 0% threshold. It now waits for the size, like the DRep and SPO groups wait for theirs.
+- The DRep abstain figure adds the always-abstain stake to the action's abstain votes. Without that
+  stake it shows a dash instead of the action's votes alone, which read as the whole abstain.
+- Places that show a failed list as empty ("no governance actions", "no DReps found") and the
+  backend's own zeros (`/ada-holder/get-voting-power`, `/drep/get-voting-power`) are not changed
+  here.
 - Not changed: the outcomes route (`/misc/network/metrics`) still requires every figure for the
   epoch it tallies, since it serves one record with all three roles. It answered 501 for epoch 671
   for the same reason, which the provider change removes.

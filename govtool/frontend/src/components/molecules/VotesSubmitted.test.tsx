@@ -36,6 +36,10 @@ const stake = vi.hoisted(() => ({
   } as Record<string, number | null> | undefined,
 }));
 
+const metrics = vi.hoisted(() => ({
+  current: undefined as Record<string, number> | undefined,
+}));
+
 vi.mock("@hooks", async () => ({
   useTranslation: (await import("react-i18next")).useTranslation,
   useGetNetworkTotalStake: () => ({
@@ -43,19 +47,19 @@ vi.mock("@hooks", async () => ({
     fetchNetworkTotalStake: () => Promise.resolve(),
   }),
   useGetNetworkMetrics: () => ({
-    networkMetrics: undefined,
+    networkMetrics: metrics.current,
     fetchNetworkMetrics: () => Promise.resolve(),
   }),
 }));
 
-const flags = vi.hoisted(() => ({ spo: false }));
+const flags = vi.hoisted(() => ({ spo: false, cc: false }));
 
 vi.mock("@/context", () => ({
   useAppContext: () => ({ epochParams: undefined }),
   useFeatureFlag: () => ({
     areDRepVoteTotalsDisplayed: () => true,
     areSPOVoteTotalsDisplayed: () => flags.spo,
-    areCCVoteTotalsDisplayed: () => false,
+    areCCVoteTotalsDisplayed: () => flags.cc,
     isFeatureAvailable: () => true,
   }),
 }));
@@ -101,7 +105,49 @@ const expectNoDRepShares = () => {
 describe("VotesSubmitted", () => {
   beforeEach(() => {
     stake.current = { ...KNOWN_STAKE };
+    metrics.current = undefined;
     flags.spo = false;
+    flags.cc = false;
+  });
+
+  it("shows no committee shares while the committee size is unknown", () => {
+    // /network/metrics failed, or has not answered yet.
+    flags.cc = true;
+    const votes = { ...liveVotes(), ccYesVotes: 1, ccAbstainVotes: 2 };
+    render(<VotesSubmitted type={votes.type} votes={votes} />);
+    expect(
+      screen.getByTestId("submitted-votes-ccCommittee-yes"),
+    ).toHaveTextContent("1");
+    expect(
+      screen.queryByTestId("submitted-votes-ccCommittee-yes-percentage"),
+    ).toBeNull();
+    expect(
+      screen.queryByTestId("submitted-votes-ccCommittee-notVoted"),
+    ).toBeNull();
+    expect(screen.queryByText("0%")).toBeNull();
+    expect(
+      screen.getByTestId("submitted-votes-ccCommittee-shares-unavailable"),
+    ).toHaveTextContent("Percentages are not available");
+  });
+
+  it("shows the committee shares once the committee size is known", () => {
+    flags.cc = true;
+    metrics.current = {
+      noOfCommitteeMembers: 7,
+      quorumNumerator: 2,
+      quorumDenominator: 3,
+    };
+    const votes = { ...liveVotes(), ccYesVotes: 1, ccAbstainVotes: 2 };
+    render(<VotesSubmitted type={votes.type} votes={votes} />);
+    expect(
+      screen.getByTestId("submitted-votes-ccCommittee-notVoted"),
+    ).toHaveTextContent("4");
+    expect(
+      screen.getByTestId("submitted-votes-ccCommittee-yes-percentage"),
+    ).toHaveTextContent("14.29%");
+    expect(
+      screen.queryByTestId("submitted-votes-ccCommittee-shares-unavailable"),
+    ).toBeNull();
   });
 
   it("shows no DRep shares while the network total is missing", () => {
@@ -128,6 +174,27 @@ describe("VotesSubmitted", () => {
     const votes = liveVotes();
     render(<VotesSubmitted type={votes.type} votes={votes} />);
     expectNoDRepShares();
+  });
+
+  it("shows no DRep abstain figure without the always-abstain stake", () => {
+    // The row adds the always-abstain stake to the action's abstain votes, so
+    // without it any figure would be too low.
+    stake.current = undefined;
+    const votes = liveVotes();
+    render(<VotesSubmitted type={votes.type} votes={votes} />);
+    expect(
+      screen.getByTestId("submitted-votes-dReps-abstain"),
+    ).toHaveTextContent("—");
+  });
+
+  it("adds the always-abstain stake to the DRep abstain figure", () => {
+    stake.current = { ...KNOWN_STAKE, alwaysAbstainVotingPower: 17_140_229 * ADA };
+    const votes = liveVotes();
+    render(<VotesSubmitted type={votes.type} votes={votes} />);
+    // 782,859,771 + 17,140,229 ADA.
+    expect(
+      screen.getByTestId("submitted-votes-dReps-abstain"),
+    ).toHaveTextContent("₳ 800.00M");
   });
 
   it("keeps the DRep shares when only the SPO total is missing", () => {

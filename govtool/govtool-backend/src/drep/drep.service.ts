@@ -161,12 +161,6 @@ export class DRepService {
   }
 
   /**
-   * A directory row with what its stored document gives. A DRep whose
-   * document failed carries the reason in `metadataError`, as the Haskell
-   * backend's rows carried db-sync's fetch error. One with no answer yet goes
-   * out without its profile, and its card checks the document itself.
-   */
-  /**
    * One DRep for the SEO pages, from the cached directory snapshot and the
    * stored document only: a page load never waits on a document fetch.
    */
@@ -200,6 +194,12 @@ export class DRepService {
     };
   }
 
+  /**
+   * A directory row with what its stored document gives. A DRep whose
+   * document failed carries the reason in `metadataError`, as the Haskell
+   * backend's rows carried db-sync's fetch error. One with no answer yet goes
+   * out without its profile, and its card checks the document itself.
+   */
   private withStoredProfile(item: DRepListItem): DRepListItem {
     const stored = this.documents.get({
       url: item.url,

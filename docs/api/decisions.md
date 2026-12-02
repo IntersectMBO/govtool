@@ -5938,9 +5938,9 @@ the directory, though the registration form refuses one. On mainnet on 2026-11-0
   on the contract, and absent means the provider cannot count.
 - The Haskell backend sent no count, so the field is an addition, not a restored one.
 
-## D178 — Page tags come from the backend through nginx includes, not from rendering the app
+## D180 — Page tags come from the backend through nginx includes, not from rendering the app
 
-**Date:** 2026-11-17
+**Date:** 2026-12-02
 **Evidence:** every gov.tools URL returns the same `index.html`, with no description, Open Graph
 tags or image, so a shared link previews as a bare URL; `/robots.txt` and `/sitemap.xml` fall
 through to `index.html`. Link-preview bots do not run JavaScript.

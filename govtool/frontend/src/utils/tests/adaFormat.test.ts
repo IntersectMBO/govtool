@@ -5,6 +5,7 @@ import {
   correctVoteAdaFormat,
   correctDRepDirectoryFormat,
   correctAdaFormatWithSuffix,
+  adaOrUnknown,
 } from "..";
 
 describe("correctAdaFormat", () => {
@@ -139,5 +140,17 @@ describe("correctAdaFormatWithSuffix", () => {
     const lovelace = 123;
     const expectedResult = "0";
     expect(correctAdaFormatWithSuffix(lovelace)).toBe(expectedResult);
+  });
+});
+
+describe("adaOrUnknown", () => {
+  it("formats a figure it has, a real 0 included", () => {
+    expect(adaOrUnknown(1_500_000, correctDRepDirectoryFormat)).toBe("2");
+    expect(adaOrUnknown(0, correctDRepDirectoryFormat)).toBe("0");
+  });
+
+  it("shows a dash, never 0, for a figure the backend could not read", () => {
+    expect(adaOrUnknown(undefined, correctDRepDirectoryFormat)).toBe("—");
+    expect(adaOrUnknown(null, correctVoteAdaFormat)).toBe("—");
   });
 });

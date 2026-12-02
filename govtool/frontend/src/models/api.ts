@@ -275,7 +275,8 @@ export type Infinite<T> = {
 type DRepVotingPower = {
   view: string;
   hashRaw: string;
-  votingPower: number;
+  /** Null for a predefined option the backend has no figure for. */
+  votingPower: number | null;
   givenName: string | null;
 };
 

@@ -31,12 +31,15 @@ export const DashboardCards = () => {
   );
 
   const { currentDelegation } = useGetAdaHolderCurrentDelegationQuery(stakeKey);
-  const { votingPower } = useGetAdaHolderVotingPowerQuery(stakeKey);
+  const { votingPower, isVotingPowerUnavailable } =
+    useGetAdaHolderVotingPowerQuery(stakeKey);
   const { voter } = useGetVoterInfo();
 
   if (
     currentDelegation === undefined ||
-    votingPower === undefined ||
+    // A voting power the backend could not read shows as unknown on the card
+    // rather than keeping the whole dashboard waiting.
+    (votingPower === undefined && !isVotingPowerUnavailable) ||
     voter === undefined
   ) {
     return (

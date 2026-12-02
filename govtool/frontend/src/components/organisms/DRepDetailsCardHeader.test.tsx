@@ -8,6 +8,7 @@ import type { DRepData } from "@models";
 import { DRepDetailsCardHeader } from "./DRepDetailsCardHeader";
 
 let votingPower: number | undefined;
+let isVotingPowerUnavailable = false;
 
 vi.mock("@context", () => ({
   useCardano: () => ({ stakeKey: "stake_test1" }),
@@ -18,7 +19,10 @@ vi.mock("@hooks", async () => {
   return {
     useTranslation,
     useScreenDimension: () => ({ screenWidth: 1440 }),
-    useGetAdaHolderVotingPowerQuery: () => ({ votingPower }),
+    useGetAdaHolderVotingPowerQuery: () => ({
+      votingPower,
+      isVotingPowerUnavailable,
+    }),
   };
 });
 
@@ -44,6 +48,17 @@ const renderHeader = (props: { isMe?: boolean; isMyDrep?: boolean }) =>
 describe("DRepDetailsCardHeader", () => {
   beforeEach(() => {
     votingPower = 1_234_567_000_000;
+    isVotingPowerUnavailable = false;
+  });
+
+  it("says the delegated amount is unknown when it could not be read", () => {
+    votingPower = undefined;
+    isVotingPowerUnavailable = true;
+    renderHeader({ isMyDrep: true });
+
+    expect(screen.getByTestId("my-delegation-chip")).toHaveTextContent(
+      "You have delegated ₳ — to this DRep",
+    );
   });
 
   it("shows how much the user delegated to this DRep", () => {

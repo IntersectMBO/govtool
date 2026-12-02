@@ -27,6 +27,7 @@ import {
   isSameDRep,
   uniqBy,
   parseBoolean,
+  adaOrUnknown,
   correctDRepDirectoryFormat,
 } from "@utils";
 import { DRepData, DRepListSort, DRepStatus } from "@models";
@@ -132,7 +133,8 @@ export const DRepDirectoryContent: FC<DRepDirectoryContentProps> = ({
 
   const { delegate, isDelegating } = useDelegateTodRep();
 
-  const { votingPower } = useGetAdaHolderVotingPowerQuery(stakeKey);
+  const { votingPower, isVotingPowerUnavailable } =
+    useGetAdaHolderVotingPowerQuery(stakeKey);
   const { currentDelegation } = useGetAdaHolderCurrentDelegationQuery(stakeKey);
   const inProgressDelegation = pendingTransaction.delegate?.resourceId;
   const prevInProgressDelegation = usePrevious(inProgressDelegation);
@@ -174,14 +176,14 @@ export const DRepDirectoryContent: FC<DRepDirectoryContentProps> = ({
   }, [prevInProgressDelegation, inProgressDelegation]);
 
   if (
-    (stakeKey && votingPower === undefined) ||
+    (stakeKey && votingPower === undefined && !isVotingPowerUnavailable) ||
     (!dRepList && !isSearchNotReady) ||
     (isConnected && currentDelegation === undefined)
   ) {
     return <Loader />;
   }
 
-  const ada = correctDRepDirectoryFormat(votingPower);
+  const ada = adaOrUnknown(votingPower, correctDRepDirectoryFormat);
 
   const filteredDoNotListDReps = uniqBy(
     (dRepList ?? []).filter((dRep) => {

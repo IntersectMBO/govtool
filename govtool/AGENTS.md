@@ -72,8 +72,7 @@ dependency on a sibling package; anything else it needs from the contract
 arrives published or vendored. FeatureId is typed as string there, so every id
 the frontend checks must match the union in
 govtool/govtool-backend/src/system/capabilities.ts by hand, and nothing checks
-it: dashboard.committeeThreshold (VotesSubmitted.tsx) already matches nothing,
-so that gate never fires.
+it: an id that matches nothing reads as available, so its gate never fires.
 
 VITE_NETWORK_FLAG (1 mainnet, 0 testnet) must match the network the backend
 serves (GOVTOOL_DBSYNC_NETWORK, GOVTOOL_KOIOS_NETWORK or

@@ -166,9 +166,10 @@ export const GovernanceActionDetailsCardComponent: Story = {
     await expect(canvas.getAllByText(/^no$/i)).toHaveLength(2);
     await expect(canvas.getAllByText(/constitutional/i)).toHaveLength(3);
     // No backend here, so no totals load: every group shows its amounts, says
-    // its percentages are not available and has no "not voted" row.
+    // its percentages are not available once the requests fail, and has no
+    // "not voted" row.
     await expect(
-      canvas.getAllByTestId(/^submitted-votes-.+-shares-unavailable$/),
+      await canvas.findAllByTestId(/^submitted-votes-.+-shares-unavailable$/),
     ).toHaveLength(3);
     await expect(canvas.queryAllByText(/not voted/i)).toHaveLength(0);
   },

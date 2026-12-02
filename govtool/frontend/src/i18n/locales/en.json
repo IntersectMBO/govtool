@@ -725,6 +725,7 @@
     "voteSubmitted": "Votes submitted",
     "voteTotalsUnavailable": "Vote totals are not available for this action from the configured data source.",
     "voteSharesUnavailable": "Percentages are not available: the totals could not be loaded.",
+    "voteSharesNotAboveAbstain": "Percentages are not available: the total stake is no larger than the stake that abstained.",
     "voteTransaction": "Vote transaction",
     "votes": "Votes:",
     "votesSubmitted": "DRep votes submitted",

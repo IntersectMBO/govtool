@@ -28,6 +28,8 @@ vi.mock("@utils", async () => ({
 
 // Active DReps 100, always-no-confidence 50: the backend's total is 150.
 const stake = vi.hoisted(() => ({
+  fetched: true,
+  fetch: (() => Promise.resolve()) as () => Promise<unknown>,
   current: {
     totalStakeControlledByDReps: 150_000_000,
     totalStakeControlledBySPOs: 0,
@@ -37,6 +39,8 @@ const stake = vi.hoisted(() => ({
 }));
 
 const metrics = vi.hoisted(() => ({
+  fetched: true,
+  fetch: (() => Promise.resolve()) as () => Promise<unknown>,
   current: undefined as Record<string, number> | undefined,
 }));
 
@@ -44,15 +48,21 @@ vi.mock("@hooks", async () => ({
   useTranslation: (await import("react-i18next")).useTranslation,
   useGetNetworkTotalStake: () => ({
     networkTotalStake: stake.current,
-    fetchNetworkTotalStake: () => Promise.resolve(),
+    fetchNetworkTotalStake: stake.fetch,
+    isNetworkTotalStakeFetched: stake.fetched,
   }),
   useGetNetworkMetrics: () => ({
     networkMetrics: metrics.current,
-    fetchNetworkMetrics: () => Promise.resolve(),
+    fetchNetworkMetrics: metrics.fetch,
+    isNetworkMetricsFetched: metrics.fetched,
   }),
 }));
 
-const flags = vi.hoisted(() => ({ spo: false, cc: false }));
+const flags = vi.hoisted(() => ({
+  spo: false,
+  cc: false,
+  unavailable: [] as string[],
+}));
 
 vi.mock("@/context", () => ({
   useAppContext: () => ({ epochParams: undefined }),
@@ -60,7 +70,8 @@ vi.mock("@/context", () => ({
     areDRepVoteTotalsDisplayed: () => true,
     areSPOVoteTotalsDisplayed: () => flags.spo,
     areCCVoteTotalsDisplayed: () => flags.cc,
-    isFeatureAvailable: () => true,
+    isFeatureAvailable: (feature: string) =>
+      !flags.unavailable.includes(feature),
   }),
 }));
 
@@ -105,9 +116,48 @@ const expectNoDRepShares = () => {
 describe("VotesSubmitted", () => {
   beforeEach(() => {
     stake.current = { ...KNOWN_STAKE };
+    stake.fetched = true;
+    stake.fetch = () => Promise.resolve();
     metrics.current = undefined;
+    metrics.fetched = true;
+    metrics.fetch = () => Promise.resolve();
     flags.spo = false;
     flags.cc = false;
+    flags.unavailable = [];
+  });
+
+  it("asks for the totals and the committee metrics at once", () => {
+    // A total-stake request that never answers must not hold up the metrics.
+    stake.fetch = () => new Promise(() => {});
+    const fetchMetrics = vi.fn(() => Promise.resolve());
+    metrics.fetch = fetchMetrics;
+    const votes = liveVotes();
+    render(<VotesSubmitted type={votes.type} votes={votes} />);
+    expect(fetchMetrics).toHaveBeenCalled();
+  });
+
+  it("says nothing about percentages while the totals load", () => {
+    stake.current = undefined;
+    stake.fetched = false;
+    flags.spo = true;
+    flags.cc = true;
+    metrics.fetched = false;
+    const votes = liveVotes();
+    render(<VotesSubmitted type={votes.type} votes={votes} />);
+    expect(
+      screen.queryByTestId("submitted-votes-dReps-yes-percentage"),
+    ).toBeNull();
+    expect(screen.queryAllByText(/Percentages are not available/)).toHaveLength(
+      0,
+    );
+  });
+
+  it("hides the committee block when the backend has no governance metrics", () => {
+    flags.cc = true;
+    flags.unavailable = ["dashboard.metrics"];
+    const votes = liveVotes();
+    render(<VotesSubmitted type={votes.type} votes={votes} />);
+    expect(screen.queryByTestId("submitted-votes-ccCommittee-yes")).toBeNull();
   });
 
   it("shows no committee shares while the committee size is unknown", () => {
@@ -150,12 +200,14 @@ describe("VotesSubmitted", () => {
     ).toBeNull();
   });
 
-  it("shows no DRep shares while the network total is missing", () => {
-    // /network/total-stake failed, or has not answered yet.
+  it("says the totals could not be loaded when the request failed", () => {
     stake.current = undefined;
     const votes = liveVotes();
     render(<VotesSubmitted type={votes.type} votes={votes} />);
     expectNoDRepShares();
+    expect(
+      screen.getByTestId("submitted-votes-dReps-shares-unavailable"),
+    ).toHaveTextContent("the totals could not be loaded");
   });
 
   it("shows no DRep shares when the backend has no DRep total", () => {
@@ -174,6 +226,9 @@ describe("VotesSubmitted", () => {
     const votes = liveVotes();
     render(<VotesSubmitted type={votes.type} votes={votes} />);
     expectNoDRepShares();
+    expect(
+      screen.getByTestId("submitted-votes-dReps-shares-unavailable"),
+    ).toHaveTextContent("no larger than the stake that abstained");
   });
 
   it("shows no DRep abstain figure without the always-abstain stake", () => {

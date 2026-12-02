@@ -362,8 +362,8 @@ describe('GET /network/*', () => {
   });
 
   it('serves the DRep figures when the provider has no SPO total yet', async () => {
-    // db-sync and Koios leave the SPO total out until every pool's voting
-    // power for the epoch is recorded, as gov.tools showed in epoch 671.
+    // db-sync and Koios leave the SPO total out when no pool has a voting
+    // power for the epoch yet; any provider may lack it.
     const service = new NetworkService(
       chain({
         network: {

@@ -116,12 +116,12 @@ export class NetworkService {
 
   /**
    * The governance stake breakdown is optional on the contract: a provider
-   * has it only once it has aggregated the epoch's whole DRep or pool
-   * distribution; db-sync and Koios leave the SPO total out until every
-   * pool's voting power for the epoch is recorded. A figure it does not have
-   * is null, never 0, which would read as "no stake", and the frontend shows
-   * that role without shares (D179). Failing the whole response instead took
-   * the DRep shares down with a missing SPO total.
+   * has it only once it has aggregated the epoch's DRep or pool distribution;
+   * db-sync and Koios leave the SPO total out when no pool has a voting power
+   * for the epoch yet. A figure it does not have is null, never 0, which
+   * would read as "no stake", and the frontend shows that role without
+   * shares (D179). Failing the whole response instead took the DRep shares
+   * down with a missing SPO total.
    */
   private optional(value: string | undefined): ApiInteger | null {
     return value === undefined ? null : this.toInteger(value);

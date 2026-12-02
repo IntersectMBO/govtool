@@ -5949,7 +5949,6 @@ the directory, though the registration form refuses one. On mainnet on 2026-11-0
 totalStakeControlledBySPOs". The live-action page fell back to a DRep total of 0, divided by
 minus the action's abstain stake, and showed action 3815fd9e…#0 at Yes -24.60%, No -204.38% and
 Not voted ₳ -2,575,505,526.93 (328.99%). Every live action showed the same.
-(D178 is taken by the open delegation-history pull request.)
 
 - Each of the four figures is `null` when the provider does not have it, instead of the whole
   response failing. The DRep total is `null` unless both the active DRep stake and the

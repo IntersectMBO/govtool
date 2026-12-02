@@ -165,12 +165,12 @@ export const GovernanceActionDetailsCardComponent: Story = {
     await expect(canvas.getAllByText(/abstain/i)).toHaveLength(3);
     await expect(canvas.getAllByText(/^no$/i)).toHaveLength(2);
     await expect(canvas.getAllByText(/constitutional/i)).toHaveLength(3);
-    // No backend here, so no totals load: every group shows its amounts, says
-    // its percentages are not available once the requests fail, and has no
-    // "not voted" row.
+    // No backend here, so no totals load: every group shows its amounts with
+    // no percentages and no "not voted" row. The note that says why comes
+    // only once the retried requests fail; VotesSubmitted.test.tsx covers it.
     await expect(
-      await canvas.findAllByTestId(/^submitted-votes-.+-shares-unavailable$/),
-    ).toHaveLength(3);
+      canvas.queryAllByTestId(/^submitted-votes-.+-percentage$/),
+    ).toHaveLength(0);
     await expect(canvas.queryAllByText(/not voted/i)).toHaveLength(0);
   },
 };

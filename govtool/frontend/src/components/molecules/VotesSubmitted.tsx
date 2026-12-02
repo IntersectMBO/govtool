@@ -225,6 +225,7 @@ export const VotesSubmitted = ({ votes }: Props) => {
               abstainVotes={totalAbstainVotes}
               notVotedVotes={dRepNotVotedVotes}
               notVotedPercentage={dRepNotVotedVotesPercentage}
+              sharesUnavailable={dRepYesVotesPercentage === undefined}
               threshold={getGovActionVotingThreshold({
                 govActionType: type,
                 protocolParams,
@@ -246,6 +247,7 @@ export const VotesSubmitted = ({ votes }: Props) => {
               abstainVotes={poolAbstainVotes}
               notVotedVotes={poolNotVotedVotes}
               notVotedPercentage={poolNotVotedVotesPercentage}
+              sharesUnavailable={poolYesVotesPercentage === undefined}
               threshold={getGovActionVotingThreshold({
                 govActionType: type,
                 protocolParams,
@@ -313,6 +315,8 @@ type VotesGroupProps = {
   notVotedPercentage?: number;
   abstainVotes: number;
   threshold?: number | null;
+  /** The role's stake total is unknown, so no share can be computed. */
+  sharesUnavailable?: boolean;
 };
 
 const VotesGroup = ({
@@ -325,6 +329,7 @@ const VotesGroup = ({
   notVotedPercentage,
   abstainVotes,
   threshold,
+  sharesUnavailable,
 }: VotesGroupProps) => {
   const { t } = useTranslation();
   return (
@@ -389,6 +394,14 @@ const VotesGroup = ({
           percentage={notVotedPercentage}
           value={notVotedVotes}
         />
+      )}
+      {sharesUnavailable && (
+        <Typography
+          data-testid={`submitted-votes-${type}-shares-unavailable`}
+          sx={{ fontSize: 12, lineHeight: "16px", color: "neutralGray" }}
+        >
+          {t("govActions.voteSharesUnavailable")}
+        </Typography>
       )}
     </Box>
   );

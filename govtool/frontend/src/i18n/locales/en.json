@@ -723,6 +723,7 @@
     "voteOnGovActions": "Vote on Governance Action",
     "voteSubmitted": "Votes submitted",
     "voteTotalsUnavailable": "Vote totals are not available for this action from the configured data source.",
+    "voteSharesUnavailable": "Percentages are not available: the total stake could not be loaded.",
     "voteTransaction": "Vote transaction",
     "votes": "Votes:",
     "votesSubmitted": "DRep votes submitted",

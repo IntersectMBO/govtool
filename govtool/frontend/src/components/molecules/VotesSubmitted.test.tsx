@@ -48,11 +48,13 @@ vi.mock("@hooks", async () => ({
   }),
 }));
 
+const flags = vi.hoisted(() => ({ spo: false }));
+
 vi.mock("@/context", () => ({
   useAppContext: () => ({ epochParams: undefined }),
   useFeatureFlag: () => ({
     areDRepVoteTotalsDisplayed: () => true,
-    areSPOVoteTotalsDisplayed: () => false,
+    areSPOVoteTotalsDisplayed: () => flags.spo,
     areCCVoteTotalsDisplayed: () => false,
     isFeatureAvailable: () => true,
   }),
@@ -91,11 +93,15 @@ const expectNoDRepShares = () => {
     screen.queryByTestId("submitted-votes-dReps-no-percentage"),
   ).toBeNull();
   expect(screen.queryByTestId("submitted-votes-dReps-notVoted")).toBeNull();
+  expect(
+    screen.getByTestId("submitted-votes-dReps-shares-unavailable"),
+  ).toHaveTextContent("Percentages are not available");
 };
 
 describe("VotesSubmitted", () => {
   beforeEach(() => {
     stake.current = { ...KNOWN_STAKE };
+    flags.spo = false;
   });
 
   it("shows no DRep shares while the network total is missing", () => {
@@ -136,6 +142,38 @@ describe("VotesSubmitted", () => {
     expect(
       screen.getByTestId("submitted-votes-dReps-yes-percentage"),
     ).toHaveTextContent("4.57%");
+    expect(
+      screen.queryByTestId("submitted-votes-dReps-shares-unavailable"),
+    ).toBeNull();
+  });
+
+  it("says the SPO shares are unavailable without the SPO total", () => {
+    flags.spo = true;
+    stake.current = { ...KNOWN_STAKE, totalStakeControlledBySPOs: null };
+    const votes = { ...liveVotes(), poolYesVotes: 10 * ADA };
+    render(<VotesSubmitted type={votes.type} votes={votes} />);
+    expect(screen.getByTestId("submitted-votes-sPos-yes")).toHaveTextContent(
+      "₳ 10",
+    );
+    expect(
+      screen.queryByTestId("submitted-votes-sPos-yes-percentage"),
+    ).toBeNull();
+    expect(
+      screen.getByTestId("submitted-votes-sPos-shares-unavailable"),
+    ).toHaveTextContent("Percentages are not available");
+  });
+
+  it("shows the SPO shares, and no note, with the SPO total", () => {
+    flags.spo = true;
+    stake.current = { ...KNOWN_STAKE, totalStakeControlledBySPOs: 40 * ADA };
+    const votes = { ...liveVotes(), poolYesVotes: 10 * ADA };
+    render(<VotesSubmitted type={votes.type} votes={votes} />);
+    expect(
+      screen.getByTestId("submitted-votes-sPos-yes-percentage"),
+    ).toHaveTextContent("25.00%");
+    expect(
+      screen.queryByTestId("submitted-votes-sPos-shares-unavailable"),
+    ).toBeNull();
   });
 
   it("counts as not voted only the stake left after yes and no", () => {

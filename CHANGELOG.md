@@ -69,6 +69,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The proposal discussion forum keeps a user signed in across new tabs and browser restarts: with no sign-in in the tab, it asks the forum for a new token with its refresh cookie once the wallet is ready and keeps it only for that wallet's stake key, instead of asking the wallet to sign again [Issue 1981](https://github.com/IntersectMBO/govtool/issues/1981)
 - Text fields keep a 16px font below the md breakpoint (768px), so iOS, including wallet in-app browsers, no longer zooms the page when a DRep form field, a search box or the global search is focused; from md up they keep their design size [Issue 1990](https://github.com/IntersectMBO/govtool/issues/1990)
 - Submitting a governance action shows how long it will be open for voting: the confirm step reads "Open for voting until: End of epoch N, at least D days" from the current epoch and `govActionLifetime`, and the intro no longer says voting starts in the epoch after submission [Issue 2018](https://github.com/IntersectMBO/govtool/issues/2018)
+- The governance action lists (Live Voting, each type's list and the dashboard's) and the DRep directory remember their sort and filters per list in the browser, so a reload or a later visit opens a list as the user left it instead of resetting it; search text is still cleared [Issue 2327](https://github.com/IntersectMBO/govtool/issues/2327)
 
 ## [v3.0.0](https://github.com/IntersectMBO/govtool/compare/v2.1.0-beta.1...v3.0.0) 2026-10-17
 

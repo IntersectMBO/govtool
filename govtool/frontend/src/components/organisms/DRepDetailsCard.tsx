@@ -11,6 +11,7 @@ import {
   MetadataFailureDetails,
 } from "@molecules";
 import {
+  adaOrUnknown,
   correctDRepDirectoryFormat,
   encodeCIP129Identifier,
   testIdFromLabel,
@@ -195,7 +196,7 @@ export const DRepDetailsCard = ({
             sx={{ display: "flex", flexDirection: "row", mt: 0.5 }}
           >
             {"₳ "}
-            {correctDRepDirectoryFormat(votingPower)}
+            {adaOrUnknown(votingPower, correctDRepDirectoryFormat)}
           </Typography>
         </DRepDetailsInfoItem>
       </Box>

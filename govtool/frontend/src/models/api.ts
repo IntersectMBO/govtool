@@ -171,7 +171,8 @@ export type DrepDataDTO = {
   type: "DRep" | "SoleVoter";
   url?: string;
   view: string;
-  votingPower?: number;
+  /** null when the DRep has no figure in the epoch's snapshot (D179). */
+  votingPower: number | null;
   imageUrl: string | null;
   identityReferences: Reference[];
   linkReferences: Reference[];

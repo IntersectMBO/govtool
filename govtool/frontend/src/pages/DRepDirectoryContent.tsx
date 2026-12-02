@@ -20,6 +20,7 @@ import {
 import {
   DataActionsBar,
   EmptyStateDrepDirectory,
+  LoadFailed,
   SearchNotReady,
 } from "@molecules";
 import { AutomatedVotingOptions, DRepCard } from "@organisms";
@@ -150,6 +151,7 @@ export const DRepDirectoryContent: FC<DRepDirectoryContentProps> = ({
     total,
     baselineTotalForStatus,
     isSearchNotReady,
+    isLoadFailed,
   } = useGetDRepListPaginatedQuery(
     {
       page: page - 1,
@@ -177,7 +179,8 @@ export const DRepDirectoryContent: FC<DRepDirectoryContentProps> = ({
 
   if (
     (stakeKey && votingPower === undefined && !isVotingPowerUnavailable) ||
-    (!dRepList && !isSearchNotReady) ||
+    // A failed read shows its message below rather than an endless loader.
+    (!dRepList && !isSearchNotReady && !isLoadFailed) ||
     (isConnected && currentDelegation === undefined)
   ) {
     return <Loader />;
@@ -348,6 +351,8 @@ export const DRepDirectoryContent: FC<DRepDirectoryContentProps> = ({
         >
           {isSearchNotReady ? (
             <SearchNotReady />
+          ) : isLoadFailed ? (
+            <LoadFailed />
           ) : (
             filteredDoNotListDReps?.length === 0 && <EmptyStateDrepDirectory />
           )}

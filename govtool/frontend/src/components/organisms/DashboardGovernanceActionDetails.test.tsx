@@ -31,7 +31,10 @@ vi.mock("@/hooks/mutations", () => ({
   }),
 }));
 
-vi.mock("@molecules", () => ({ Breadcrumbs: () => null }));
+vi.mock("@molecules", () => ({
+  Breadcrumbs: () => null,
+  LoadFailed: () => <p>load failed</p>,
+}));
 
 // The card is out of scope: show what the page hands it.
 vi.mock("@organisms", () => ({
@@ -136,6 +139,29 @@ describe("DashboardGovernanceActionDetails", () => {
     openWith(row);
 
     expect(card()).toMatchObject({ isDocumentLoading: true, vote: "yes" });
+  });
+
+  it("says the action could not be loaded rather than that it does not exist", () => {
+    // Opened by URL, and the read failed (a 501 or a 503, not a 404).
+    useGetProposalQuery.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: new Error("Request failed with status code 503"),
+    });
+
+    render(
+      <MemoryRouter initialEntries={[`/ga/${getGovActionCIP129Id(TX, 0)}`]}>
+        <Routes>
+          <Route
+            path="/ga/:proposalId"
+            element={<DashboardGovernanceActionDetails />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("load failed")).toBeVisible();
+    expect(screen.queryByText("govActions.withIdNotExist.partOne")).toBeNull();
   });
 
   it("does not read again a row that carries its document", () => {

@@ -5987,6 +5987,12 @@ Not voted ₳ -2,575,505,526.93 (328.99%). Every live action showed the same.
   distribution has no figure for. `/drep/get-voting-power` is unchanged: its 0 is for a DRep with
   no record or no snapshot row, which the ledger counts as 0, and read failures already reach the
   client as errors.
+- A list or page whose read failed, with nothing loaded before, said nothing existed: "You haven't
+  voted", "No results", "Governance actions with category X don't exist", "No DReps found", "No
+  governance actions found", or, for an action opened by its URL, that it does not exist. The DRep
+  directory showed a loader forever. Each now says it could not be loaded, except the 404 the
+  detail pages already turn into the action's outcome. A failed refresh after a successful load
+  keeps what loaded.
 - Not changed: the outcomes route (`/misc/network/metrics`) still requires every figure for the
   epoch it tallies, since it serves one record with all three roles. It answered 501 for epoch 671
   for the same reason, which the provider change removes.

@@ -2,7 +2,11 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 
 import { QUERY_KEYS } from "@consts";
 import { getGovernanceActionHistory } from "@services";
-import { isSearchNotReady, toGovernanceActionId } from "@utils";
+import {
+  hasLoadFailed,
+  isSearchNotReady,
+  toGovernanceActionId,
+} from "@utils";
 
 export const useGetGovernanceActionHistoryQuery = (
   search: string,
@@ -45,6 +49,7 @@ export const useGetGovernanceActionHistoryQuery = (
     isGovActionsLoading: isLoading,
     govActionsError: error,
     isSearchNotReady: isSearchNotReady(error),
+    isLoadFailed: hasLoadFailed(error, data),
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,

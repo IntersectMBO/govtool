@@ -8,7 +8,7 @@ import {
   useGetDRepDetailsQuery,
   useTranslation,
 } from "@hooks";
-import { EmptyStateDrepDirectory, LinkWithIcon } from "@molecules";
+import { EmptyStateDrepDirectory, LinkWithIcon, LoadFailed } from "@molecules";
 import { isSameDRep } from "@utils";
 import { DRepDetailsCard } from "@organisms";
 
@@ -26,7 +26,7 @@ export const DRepDetails = ({ isConnected = false }: DRepDetailsProps) => {
 
   const displayBackButton = location.state?.enteredFromWithinApp || false;
 
-  const { dRep, isLoading } = useGetDRepDetailsQuery(dRepParam);
+  const { dRep, isLoading, isLoadFailed } = useGetDRepDetailsQuery(dRepParam);
 
   if (isLoading)
     return (
@@ -53,7 +53,8 @@ export const DRepDetails = ({ isConnected = false }: DRepDetailsProps) => {
           justifyContent: "center",
         }}
       >
-        <EmptyStateDrepDirectory />
+        {/* A failed read is not "no DRep with this id". */}
+        {isLoadFailed ? <LoadFailed /> : <EmptyStateDrepDirectory />}
       </Box>
     );
 

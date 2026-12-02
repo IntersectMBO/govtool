@@ -96,11 +96,16 @@ export const VotesSubmitted = ({ votes }: Props) => {
   ).toPrecision(2);
 
   // Coming from be
-  // Equal to: total active drep stake + auto no-confidence stake
+  // Equal to: total active drep stake + auto no-confidence stake, less the
+  // stake that abstained on this action. Unknown while /network/total-stake
+  // loads, when it fails, or when the backend has no DRep total (null): the
+  // shares are then left out, since dividing by the abstain stake alone gave
+  // negative shares and a not-voted figure above 100%.
+  const dRepStakeTotal = networkTotalStake?.totalStakeControlledByDReps;
   const totalStakeControlledByDReps =
-    (networkTotalStake?.totalStakeControlledByDReps ?? 0) -
-    // As this being voted for the action becomes part of the total active stake
-    dRepAbstainVotes;
+    typeof dRepStakeTotal === "number" && dRepStakeTotal > dRepAbstainVotes
+      ? dRepStakeTotal - dRepAbstainVotes
+      : undefined;
 
   // Governance action abstain votesa + auto abstain votes
   const totalAbstainVotes =

@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
 import type { SubmittedVotesData } from "@models";
@@ -27,15 +27,19 @@ vi.mock("@utils", async () => ({
 }));
 
 // Active DReps 100, always-no-confidence 50: the backend's total is 150.
+const stake = vi.hoisted(() => ({
+  current: {
+    totalStakeControlledByDReps: 150_000_000,
+    totalStakeControlledBySPOs: 0,
+    alwaysAbstainVotingPower: 0,
+    alwaysNoConfidenceVotingPower: 50_000_000,
+  } as Record<string, number | null> | undefined,
+}));
+
 vi.mock("@hooks", async () => ({
   useTranslation: (await import("react-i18next")).useTranslation,
   useGetNetworkTotalStake: () => ({
-    networkTotalStake: {
-      totalStakeControlledByDReps: 150 * ADA,
-      totalStakeControlledBySPOs: 0,
-      alwaysAbstainVotingPower: 0,
-      alwaysNoConfidenceVotingPower: 50 * ADA,
-    },
+    networkTotalStake: stake.current,
     fetchNetworkTotalStake: () => Promise.resolve(),
   }),
   useGetNetworkMetrics: () => ({
@@ -54,7 +58,86 @@ vi.mock("@/context", () => ({
   }),
 }));
 
+const KNOWN_STAKE = {
+  totalStakeControlledByDReps: 150 * ADA,
+  totalStakeControlledBySPOs: 0,
+  alwaysAbstainVotingPower: 0,
+  alwaysNoConfidenceVotingPower: 50 * ADA,
+};
+
+// The DRep figures of mainnet action 3815fd9e…#0 on 2 December 2026.
+const liveVotes = (): SubmittedVotesData => ({
+  type: GovernanceActionType.InfoAction,
+  protocolParams: null,
+  dRepYesVotes: 192_609_393 * ADA,
+  dRepNoVotes: 1_600_036_361 * ADA,
+  dRepAbstainVotes: 782_859_771 * ADA,
+  poolYesVotes: 0,
+  poolNoVotes: 0,
+  poolAbstainVotes: 0,
+  ccYesVotes: 1,
+  ccNoVotes: 0,
+  ccAbstainVotes: 0,
+});
+
+const expectNoDRepShares = () => {
+  expect(screen.getByTestId("submitted-votes-dReps-yes")).toHaveTextContent(
+    "₳ 192.61M",
+  );
+  expect(
+    screen.queryByTestId("submitted-votes-dReps-yes-percentage"),
+  ).toBeNull();
+  expect(
+    screen.queryByTestId("submitted-votes-dReps-no-percentage"),
+  ).toBeNull();
+  expect(screen.queryByTestId("submitted-votes-dReps-notVoted")).toBeNull();
+};
+
 describe("VotesSubmitted", () => {
+  beforeEach(() => {
+    stake.current = { ...KNOWN_STAKE };
+  });
+
+  it("shows no DRep shares while the network total is missing", () => {
+    // /network/total-stake failed, or has not answered yet.
+    stake.current = undefined;
+    const votes = liveVotes();
+    render(<VotesSubmitted type={votes.type} votes={votes} />);
+    expectNoDRepShares();
+  });
+
+  it("shows no DRep shares when the backend has no DRep total", () => {
+    stake.current = { ...KNOWN_STAKE, totalStakeControlledByDReps: null };
+    const votes = liveVotes();
+    render(<VotesSubmitted type={votes.type} votes={votes} />);
+    expectNoDRepShares();
+  });
+
+  it("shows no DRep shares when the total is not above the abstain stake", () => {
+    // Totals from different moments can disagree; never divide by <= 0.
+    stake.current = {
+      ...KNOWN_STAKE,
+      totalStakeControlledByDReps: 500_000_000 * ADA,
+    };
+    const votes = liveVotes();
+    render(<VotesSubmitted type={votes.type} votes={votes} />);
+    expectNoDRepShares();
+  });
+
+  it("keeps the DRep shares when only the SPO total is missing", () => {
+    stake.current = {
+      ...KNOWN_STAKE,
+      totalStakeControlledByDReps: 5_000_000_000 * ADA,
+      totalStakeControlledBySPOs: null,
+    };
+    const votes = liveVotes();
+    render(<VotesSubmitted type={votes.type} votes={votes} />);
+    // 192.61M of the 4,217.14M that did not abstain.
+    expect(
+      screen.getByTestId("submitted-votes-dReps-yes-percentage"),
+    ).toHaveTextContent("4.57%");
+  });
+
   it("counts as not voted only the stake left after yes and no", () => {
     // 25 ADA explicit yes on a NoConfidence action, plus the 50 ADA
     // always-no-confidence stake the backend already counts as yes.

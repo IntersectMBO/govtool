@@ -5938,6 +5938,33 @@ the directory, though the registration form refuses one. On mainnet on 2026-11-0
   on the contract, and absent means the provider cannot count.
 - The Haskell backend sent no count, so the field is an addition, not a restored one.
 
+## D179 — `/network/total-stake` reports a missing figure as null
+
+**Date:** 2026-12-02
+**Amends:** D153's rule that a tally figure the data source lacks is null, never 0, which
+`/network/total-stake` did not follow.
+**Issue:** [#4321](https://github.com/IntersectMBO/govtool/issues/4321)
+**Evidence:** on 2026-12-02, early in mainnet epoch 671, gov.tools answered
+`GET /network/total-stake` with 501 "The configured chain-data provider cannot serve
+totalStakeControlledBySPOs". The live-action page fell back to a DRep total of 0, divided by
+minus the action's abstain stake, and showed action 3815fd9e…#0 at Yes -24.60%, No -204.38% and
+Not voted ₳ -2,575,505,526.93 (328.99%). Every live action showed the same.
+(D178 is taken by the open delegation-history pull request.)
+
+- Each of the four figures is `null` when the provider does not have it, instead of the whole
+  response failing. The DRep total is `null` unless both the active DRep stake and the
+  always-no-confidence stake it includes are known.
+- Both db-sync and Koios leave the SPO total out until every pool's voting power for the epoch is
+  recorded; the DRep figures come from a different aggregate and are usually there. Failing the
+  route on the SPO total took the DRep shares down with it.
+- The live-action page divides only by a DRep total it has and that exceeds the action's abstain
+  stake. Otherwise, as with an unknown SPO total, it shows the yes, abstain and no amounts with no
+  shares and no not-voted row.
+- The DRep directory's Abstain and No Confidence options read the two predefined figures from the
+  same route, so the 501 left them blank. A `null` one shows no figure rather than 0.
+- Not changed: the outcomes route (`/governance-actions`) still requires every figure for the
+  epoch it tallies, since it serves one record with all three roles.
+
 ## D180 — Page tags come from the backend through nginx includes, not from rendering the app
 
 **Date:** 2026-12-02

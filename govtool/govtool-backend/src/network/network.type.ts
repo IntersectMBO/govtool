@@ -20,11 +20,12 @@ export type NetworkTotalStake = {
   always_no_confidence_voting_power: number | string;
 };
 
+/** Each figure is null when the chain-data provider does not have it. */
 export type GetNetworkTotalStakeResponse = {
-  totalStakeControlledByDReps: ApiInteger;
-  totalStakeControlledBySPOs: ApiInteger;
-  alwaysAbstainVotingPower: ApiInteger;
-  alwaysNoConfidenceVotingPower: ApiInteger;
+  totalStakeControlledByDReps: ApiInteger | null;
+  totalStakeControlledBySPOs: ApiInteger | null;
+  alwaysAbstainVotingPower: ApiInteger | null;
+  alwaysNoConfidenceVotingPower: ApiInteger | null;
 };
 
 export type NetworkMetrics = {

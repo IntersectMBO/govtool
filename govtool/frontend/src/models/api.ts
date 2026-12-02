@@ -94,11 +94,12 @@ export type NetworkInfo = {
   networkName: Network;
 };
 
+/** Each figure is null when the backend's data source does not have it. */
 export type NetworkTotalStake = {
-  totalStakeControlledByDReps: number;
-  totalStakeControlledBySPOs: number;
-  alwaysAbstainVotingPower: number;
-  alwaysNoConfidenceVotingPower: number;
+  totalStakeControlledByDReps: number | null;
+  totalStakeControlledBySPOs: number | null;
+  alwaysAbstainVotingPower: number | null;
+  alwaysNoConfidenceVotingPower: number | null;
 };
 
 export type NetworkMetrics = {

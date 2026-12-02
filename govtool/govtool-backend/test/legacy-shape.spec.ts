@@ -345,7 +345,35 @@ describe('GET /network/*', () => {
     });
   });
 
-  it('answers 501 rather than 0 when the provider has no DRep breakdown', async () => {
+  it('serves the DRep figures when the provider has no SPO total yet', async () => {
+    // db-sync and Koios leave the SPO total out until every pool's voting
+    // power for the epoch is recorded, as gov.tools showed in epoch 671.
+    const service = new NetworkService(
+      chain({
+        network: {
+          getStakeDistribution: () =>
+            Promise.resolve(
+              env({
+                totalActiveStake: '53000000000000000',
+                totalStakeControlledByDReps: '31000000000000000',
+                alwaysAbstainVotingPower: '4000000000000',
+                alwaysNoConfidenceVotingPower: '900000000',
+              }),
+            ),
+        },
+      }),
+      passthroughCache(),
+    );
+
+    await expect(service.getNetworkTotalStake()).resolves.toEqual({
+      totalStakeControlledByDReps: 31000000900000000n,
+      totalStakeControlledBySPOs: null,
+      alwaysAbstainVotingPower: 4000000000000,
+      alwaysNoConfidenceVotingPower: 900000000,
+    });
+  });
+
+  it('answers null, never 0, for a breakdown the provider does not have', async () => {
     const service = new NetworkService(
       chain({
         network: {
@@ -356,8 +384,34 @@ describe('GET /network/*', () => {
       passthroughCache(),
     );
 
-    await expect(service.getNetworkTotalStake()).rejects.toMatchObject({
-      status: 501,
+    await expect(service.getNetworkTotalStake()).resolves.toEqual({
+      totalStakeControlledByDReps: null,
+      totalStakeControlledBySPOs: null,
+      alwaysAbstainVotingPower: null,
+      alwaysNoConfidenceVotingPower: null,
+    });
+  });
+
+  it('has no DRep total without the always-no-confidence stake it includes', async () => {
+    const service = new NetworkService(
+      chain({
+        network: {
+          getStakeDistribution: () =>
+            Promise.resolve(
+              env({
+                totalActiveStake: '53000000000000000',
+                totalStakeControlledByDReps: '31000000000000000',
+                totalStakeControlledBySPOs: '22000000000000000',
+              }),
+            ),
+        },
+      }),
+      passthroughCache(),
+    );
+
+    await expect(service.getNetworkTotalStake()).resolves.toMatchObject({
+      totalStakeControlledByDReps: null,
+      totalStakeControlledBySPOs: 22000000000000000n,
     });
   });
 

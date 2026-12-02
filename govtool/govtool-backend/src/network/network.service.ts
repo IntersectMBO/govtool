@@ -1,4 +1,4 @@
-import { HttpException, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { ChainDataApiV1 } from '@govtool/data-providers/chain-data';
 
 import { CacheService } from 'src/cache/cache.service';
@@ -40,31 +40,26 @@ export class NetworkService {
     return this.cacheService.getOrSet('networkTotalStake', 'default', () =>
       asHttp(async () => {
         const { data } = await this.chain.network.getStakeDistribution();
-        const activeDReps = this.required(
-          data.totalStakeControlledByDReps,
-          'totalStakeControlledByDReps',
-        );
-        const noConfidence = this.required(
-          data.alwaysNoConfidenceVotingPower,
-          'alwaysNoConfidenceVotingPower',
-        );
+        const activeDReps = data.totalStakeControlledByDReps;
+        const noConfidence = data.alwaysNoConfidenceVotingPower;
         return {
           // As the Haskell backend reported it: active DReps plus the
           // always-no-confidence stake, which the ledger counts in the DRep
           // denominator. The frontend divides the DRep yes and no stake,
           // which already include it, by this figure.
-          totalStakeControlledByDReps: this.toInteger(
-            (BigInt(activeDReps) + BigInt(noConfidence)).toString(),
-          ),
-          totalStakeControlledBySPOs: this.required(
+          totalStakeControlledByDReps:
+            activeDReps === undefined || noConfidence === undefined
+              ? null
+              : this.toInteger(
+                  (BigInt(activeDReps) + BigInt(noConfidence)).toString(),
+                ),
+          totalStakeControlledBySPOs: this.optional(
             data.totalStakeControlledBySPOs,
-            'totalStakeControlledBySPOs',
           ),
-          alwaysAbstainVotingPower: this.required(
+          alwaysAbstainVotingPower: this.optional(
             data.alwaysAbstainVotingPower,
-            'alwaysAbstainVotingPower',
           ),
-          alwaysNoConfidenceVotingPower: noConfidence,
+          alwaysNoConfidenceVotingPower: this.optional(noConfidence),
         };
       }),
     );
@@ -120,23 +115,16 @@ export class NetworkService {
   }
 
   /**
-   * The governance stake breakdown is optional on the contract — only a
-   * provider that can aggregate the whole DRep distribution has it — but the
-   * legacy response field is a required number. Rather than reporting a
-   * missing total as 0, which would read as "no stake", this fails and names
-   * the field, so a provider swap surfaces here instead of in the UI.
+   * The governance stake breakdown is optional on the contract: a provider
+   * has it only once it has aggregated the epoch's whole DRep or pool
+   * distribution; db-sync and Koios leave the SPO total out until every
+   * pool's voting power for the epoch is recorded. A figure it does not have
+   * is null, never 0, which would read as "no stake", and the frontend shows
+   * that role without shares (D179). Failing the whole response instead took
+   * the DRep shares down with a missing SPO total.
    */
-  private required(value: string | undefined, field: string): ApiInteger {
-    if (value === undefined) {
-      throw new HttpException(
-        {
-          errorType: 'NotImplementedError',
-          message: `The configured chain-data provider cannot serve ${field}`,
-        },
-        501,
-      );
-    }
-    return this.toInteger(value);
+  private optional(value: string | undefined): ApiInteger | null {
+    return value === undefined ? null : this.toInteger(value);
   }
 
   /**

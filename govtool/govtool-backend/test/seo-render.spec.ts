@@ -1,10 +1,5 @@
 import type { PageInfo } from '../src/seo/pages';
-import {
-  DEFAULT_BODY,
-  defaultHead,
-  renderBody,
-  renderHead,
-} from '../src/seo/render';
+import { defaultHead, renderHead } from '../src/seo/render';
 import { actionId } from './ids';
 
 const SITE = 'https://gov.tools';
@@ -30,7 +25,7 @@ function actionPage(overrides: Partial<PageInfo> = {}): PageInfo {
       { name: 'Governance actions', path: '/governance_actions' },
       { name: 'Fund the tooling', path: `/governance_actions/${ACTION}` },
     ],
-    summary: { heading: 'Fund the tooling', lines: ['A plan.'] },
+    heading: 'Fund the tooling',
     ...overrides,
   };
 }
@@ -101,7 +96,7 @@ describe('renderHead', () => {
     const page = actionPage({
       title: EVIL,
       description: EVIL,
-      summary: { heading: EVIL, lines: [EVIL] },
+      heading: EVIL,
       breadcrumbs: [
         { name: 'Home', path: '/' },
         { name: EVIL, path: `/governance_actions/${ACTION}` },
@@ -148,26 +143,6 @@ describe('renderHead', () => {
       '@type': 'Person',
       name: 'YUTA',
     });
-  });
-});
-
-describe('renderBody', () => {
-  it('writes the heading and lines inside a marked main element', () => {
-    const body = renderBody(actionPage());
-    expect(body).toBe(
-      '<main data-seo><h1>Fund the tooling</h1><p>A plan.</p></main>',
-    );
-  });
-
-  it('escapes hostile text', () => {
-    const body = renderBody(
-      actionPage({ summary: { heading: EVIL, lines: [EVIL] } }),
-    );
-    expect(body).not.toContain('<script>');
-  });
-
-  it('has an empty default', () => {
-    expect(DEFAULT_BODY).toBe('');
   });
 });
 

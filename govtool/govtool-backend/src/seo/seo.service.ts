@@ -19,7 +19,7 @@ import {
   type PageData,
   type PageInfo,
 } from './pages';
-import { DEFAULT_BODY, defaultHead, renderBody, renderHead } from './render';
+import { defaultHead, renderHead } from './render';
 import {
   canonicalPathFor,
   isActionId,
@@ -89,16 +89,6 @@ export class SeoService {
     } catch (error) {
       this.warn('head', error);
       return defaultHead(siteUrl);
-    }
-  }
-
-  async body(rawPath: string | undefined): Promise<string> {
-    try {
-      const page = await this.page(rawPath);
-      return page === null ? DEFAULT_BODY : renderBody(page);
-    } catch (error) {
-      this.warn('body', error);
-      return DEFAULT_BODY;
     }
   }
 

@@ -90,8 +90,7 @@ GATEWAY=(-H "X-Forwarded-For: 203.0.113.7" -H "X-Real-IP: 203.0.113.7" -H "X-For
 check "the gateway's proxy headers never reach the backend" \
   '[[ "$(page "${GATEWAY[@]}" "$A/actions/x")" == *"<title data-seo>Stub /actions/x</title>"* ]] && [ "$(page "${GATEWAY[@]}" "$A/sitemap.xml")" = "<urlset>stub</urlset>" ] && [ "$(curl -s -o /dev/null -w "%{http_code}" "${GATEWAY[@]}" "$A/og/action/b/0123456789ab.png")" = 200 ]'
 check "exactly one <title>" '[ "$(grep -o "<title" <<<"$body" | wc -l | tr -d " ")" = 1 ]'
-check "body summary inside #root" \
-  '[[ "$body" == *"<div id=\"root\"><main data-seo><h1>Stub body</h1></main></div>"* ]]'
+check "nothing inside #root" '[[ "$body" == *"<div id=\"root\"></div>"* ]]'
 check "the page is sent with Cache-Control: no-cache" \
   'headers "$A/actions/x" | grep -qi "^cache-control: no-cache"'
 asset="$(grep -o '/assets/index-[^"]*\.js' <<<"$body" | head -1)"

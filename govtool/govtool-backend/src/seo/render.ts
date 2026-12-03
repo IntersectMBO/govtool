@@ -3,13 +3,11 @@ import type { PageInfo } from './pages';
 import { escapeHtml, jsonLd } from './text';
 
 /**
- * The fragments nginx includes into index.html: tags for <head> and a text
- * summary for #root, which React replaces when it mounts. Every head element
+ * The fragment nginx includes into index.html's <head>. Every element
  * carries `data-seo`, so the app can find and update the tags in place.
  */
 
 export const DEFAULT_CARD_PATH = '/images/og-default.png';
-export const DEFAULT_BODY = '';
 
 const meta = (attr: 'name' | 'property', key: string, value: string) =>
   `<meta ${attr}="${key}" content="${escapeHtml(value)}" data-seo>`;
@@ -68,7 +66,7 @@ export const renderHead = (
   siteUrl: string | null,
   cardPath: string | null,
 ): string => {
-  const heading = page.summary.heading;
+  const heading = page.heading;
   const canonical =
     siteUrl !== null && page.canonicalPath !== null
       ? `${siteUrl}${page.canonicalPath}`
@@ -117,12 +115,6 @@ export const renderHead = (
   return tags.join('\n');
 };
 
-/** The #root fragment: the page's heading and lines, for crawlers. */
-export const renderBody = (page: PageInfo): string =>
-  `<main data-seo><h1>${escapeHtml(page.summary.heading)}</h1>${page.summary.lines
-    .map((line) => `<p>${escapeHtml(line)}</p>`)
-    .join('')}</main>`;
-
 /** Indexable site-wide defaults, for a page the module could not build. */
 export const defaultHead = (siteUrl: string | null): string =>
   renderHead(
@@ -134,7 +126,7 @@ export const defaultHead = (siteUrl: string | null): string =>
       noindex: false,
       card: null,
       breadcrumbs: [],
-      summary: { heading: DEFAULT_TITLE, lines: [SITE_DESCRIPTION] },
+      heading: DEFAULT_TITLE,
     },
     siteUrl,
     null,

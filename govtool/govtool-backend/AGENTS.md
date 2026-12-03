@@ -101,8 +101,8 @@ not variables (D120, src/metadata/config.ts).
 
 ## SEO
 
-src/seo answers the frontend nginx's SSI includes (/seo/head and /seo/body,
-the page path in X-Seo-Path), the preview cards (/seo/image) and
+src/seo answers the frontend nginx's SSI include (/seo/head, the page path
+in X-Seo-Path), the preview cards (/seo/image) and
 /seo/sitemap.xml. It reads only cached snapshots and stored documents
 (ProposalService.storedDocument, DRepService.storedSeoDRep), never
 resolveDocument, because every page load waits on it; anything it cannot

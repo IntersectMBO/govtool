@@ -5957,3 +5957,16 @@ to completely render something for seo, rather serving index.html from nginx see
   IPFS.
 - Non-production sites send `X-Robots-Tag: noindex` when `SEO_NOINDEX` is set; robots.txt allows
   everything everywhere, since a blocked page's `noindex` is never read.
+
+## D181 — No text summary inside `#root`
+
+**Date:** 2026-12-03
+**Amends:** D180 (what nginx includes into `index.html`).
+**Evidence:** on gov.tools, the summary showed as an unstyled heading and paragraph until the
+app loaded: about 5 s on a first visit, while the 12 MB main bundle downloads. It repeated the
+page's `<title>` and meta description word for word.
+
+- `index.html` includes only the head tags; `#root` is empty until React mounts, as before D180.
+  The backend's `/seo/body` route goes.
+- Link previews, Google (which runs the app) and crawlers that read the head lose nothing: every
+  page keeps its own title, description, card, canonical URL and sitemap entry.

@@ -18,6 +18,7 @@ type NamespaceCache = Map<string, CacheEntry<unknown>>;
  * The shared snapshots are not here: the warmer refreshes those itself.
  */
 const WALLET_STATE_NAMESPACES = [
+  'accountDelegationHistory',
   'accountInfo',
   'adaHolderCurrentDelegation',
   'adaHolderVotingPower',

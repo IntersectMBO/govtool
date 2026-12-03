@@ -45,7 +45,8 @@ govtool-metadata-service, which is private to the backend.
 govtool-backend: the backend (D151). It serves the legacy routes and bodies plus
 /system/capabilities, /system/features, the /metadata routes, the governance
 action records under /governance-actions with their supporting routes under
-/misc (D162), and /survey/definition (D164). It takes the db-sync connection
+/misc (D162), /survey/definition (D164) and an account's delegation history at
+/account/{stakeKey}/delegation-history (D178). It takes the db-sync connection
 from GOVTOOL_DBSYNC_* (the password also from its _FILE path or Swarm secret),
 never from config.json.
 govtool-pdf-backend: the proposal discussion forum backend, NestJS + Prisma + its

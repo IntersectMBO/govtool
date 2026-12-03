@@ -86,10 +86,13 @@ export class AccountService {
   }
 
   /**
-   * The account's governance delegations, newest first, so the first row is
-   * the current one. An account delegates a handful of times, so the whole
-   * history is read and paged here: the contract fixes no order, and a
-   * provider may omit the total. 501 where the provider has no history.
+   * The account's governance delegation certificates, newest first. The
+   * newest is the latest certificate, which may no longer stand: deregistering
+   * the stake key or the DRep retiring ends a delegation without one, so the
+   * current delegation is AdaHolderService.getCurrentDelegation's answer.
+   * An account delegates a handful of times, so the whole history is read and
+   * paged here: the contract fixes no order, and a provider may omit the
+   * total. 501 where the provider has no history.
    */
   async getDelegationHistory(
     stakeKey: string,

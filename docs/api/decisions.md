@@ -5946,9 +5946,12 @@ the directory, though the registration form refuses one. On mainnet on 2026-11-0
 backend declared `account.delegationHistory` unavailable only because no route called it.
 
 - `GET /account/{stakeKey}/delegation-history?page=&pageSize=` lists the account's governance
-  delegations, newest first, so the first row is the current one: `{ elements, page, pageSize,
-  total }`, each row `{ target: { type: drep | abstain | noConfidence, dRepId }, at: { epoch,
-  time }, txHash }`. `dRepId` is the CIP-129 id and null for the predefined targets; `time` is
+  delegation certificates, newest first: `{ elements, page, pageSize, total }`, each row
+  `{ target: { type: drep | abstain | noConfidence, dRepId }, at: { epoch, time }, txHash }`.
+- The newest row is the latest certificate, not necessarily the delegation that stands: an
+  account that deregisters its stake key, or whose DRep retires (the ledger clears that
+  delegation from protocol 10), loses it without a new certificate. The current delegation is
+  `GET /ada-holder/get-current-delegation/{stakeKey}`, which checks both. `dRepId` is the CIP-129 id and null for the predefined targets; `time` is
   null where the provider does not date the event. `stakeKey` takes the forms the ada-holder
   routes take.
 - The backend reads the whole history (`readAll`, `kind: 'governance'`) and orders and pages it

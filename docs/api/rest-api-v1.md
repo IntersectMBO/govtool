@@ -88,6 +88,11 @@ Filters on `/governance-actions`: `type`, `status`, `voterId`, `voted`.
 | GET | `/api/v1/accounts/{stakeAddress}/delegation` | `GET /ada-holder/get-current-delegation/{stakeKey}` |
 | GET | `/api/v1/accounts/{stakeAddress}/delegation-history` | `GET /account/{stakeKey}/delegation-history` |
 
+> **The delegation history already pages from 1.** `GET /account/{stakeKey}/delegation-history`
+> answers the legacy lists' `{ elements, page, pageSize, total }` envelope, but counts pages
+> from 1 as v1 will, and refuses `page=0` or `pageSize=0` with 400; `/drep/list` and
+> `/proposal/list` count from 0.
+
 > **`/ada-holder` disappears.** It named an actor, not a resource, and split one
 > stake account across two prefixes — `/account/{k}` and
 > `/ada-holder/…/{k}` addressed the same thing.

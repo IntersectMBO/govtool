@@ -5951,7 +5951,11 @@ backend declared `account.delegationHistory` unavailable only because no route c
 - The newest row is the latest certificate, not necessarily the delegation that stands: an
   account that deregisters its stake key, or whose DRep retires (the ledger clears that
   delegation from protocol 10), loses it without a new certificate. The current delegation is
-  `GET /ada-holder/get-current-delegation/{stakeKey}`, which checks both. `dRepId` is the CIP-129 id and null for the predefined targets; `time` is
+  `GET /ada-holder/get-current-delegation/{stakeKey}`, which checks both.
+- Pages count from 1, as in the contract, with a default of page 1 of 10 and at most
+  `MAX_PAGE_SIZE` rows. `page=0` or `pageSize=0` answers 400 rather than being read as 1: the
+  legacy lists answer the same envelope from page 0, and a caller paging this route like them
+  would otherwise get the first page twice. `dRepId` is the CIP-129 id and null for the predefined targets; `time` is
   null where the provider does not date the event. `stakeKey` takes the forms the ada-holder
   routes take.
 - The backend reads the whole history (`readAll`, `kind: 'governance'`) and orders and pages it

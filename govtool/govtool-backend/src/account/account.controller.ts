@@ -1,8 +1,29 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  Param,
+  Query,
+} from '@nestjs/common';
 
 import { MAX_PAGE_SIZE, parsePageValue } from 'src/common/pagination';
 import { AccountService } from './account.service';
 import { AccountInfoResponse, DelegationHistoryResponse } from './account.type';
+
+/**
+ * Pages here start at 1, as in the contract. The legacy lists (/drep/list,
+ * /proposal/list) answer the same envelope but count from 0, so 0 is refused
+ * rather than read as the first page.
+ */
+function atLeastOne(value: number, name: string): number {
+  if (value < 1) {
+    throw new BadRequestException({
+      errorType: 'ValidationError',
+      message: `${name} must be at least 1`,
+    });
+  }
+  return value;
+}
 
 @Controller('account')
 export class AccountController {
@@ -16,8 +37,11 @@ export class AccountController {
   ): Promise<DelegationHistoryResponse> {
     return this.accountService.getDelegationHistory(
       stakeKey,
-      Math.max(1, parsePageValue(page, 1, 'page')),
-      Math.max(1, parsePageValue(pageSize, 10, 'pageSize', MAX_PAGE_SIZE)),
+      atLeastOne(parsePageValue(page, 1, 'page'), 'page'),
+      atLeastOne(
+        parsePageValue(pageSize, 10, 'pageSize', MAX_PAGE_SIZE),
+        'pageSize',
+      ),
     );
   }
 

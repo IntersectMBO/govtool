@@ -255,18 +255,20 @@ describe('GET /account/:stakeKey/delegation-history', () => {
     );
   });
 
-  it('reads page 0 as the first page', async () => {
+  it('says the pages start at 1, unlike the 0-based legacy lists', async () => {
+    // /drep/list and /proposal/list count from 0 in the same envelope, so a
+    // caller paging this route like them must hear it, not get page 1 twice.
     await request(app.getHttpServer())
       .get(`/account/${STAKE_KEY}/delegation-history?page=0`)
-      .expect(200);
-    expect(accounts.getDelegationHistory).toHaveBeenCalledWith(
-      STAKE_KEY,
-      1,
-      10,
-    );
+      .expect(400)
+      .expect({
+        errorType: 'ValidationError',
+        message: 'page must be at least 1',
+      });
+    expect(accounts.getDelegationHistory).not.toHaveBeenCalled();
   });
 
-  it.each([['pageSize=101'], ['page=abc'], ['pageSize=-1']])(
+  it.each([['pageSize=101'], ['page=abc'], ['pageSize=-1'], ['pageSize=0']])(
     'rejects %s',
     async (query) => {
       await request(app.getHttpServer())

@@ -92,7 +92,7 @@ function service(events: DelegationHistoryEvent[]) {
 }
 
 describe('AccountService.getDelegationHistory', () => {
-  it('answers newest first, so the first row is the current delegation', async () => {
+  it('answers the delegation certificates newest first', async () => {
     const { accounts, listDelegationHistory } = service([
       toDRep('a', 500, 'aa'.repeat(32)),
       {

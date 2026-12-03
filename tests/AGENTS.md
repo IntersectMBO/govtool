@@ -45,7 +45,8 @@ backend's mainnet capture, so run the suite against a db-sync-backed backend,
 never the fixture.
 
 Survey cases are skipped unless RUN_SURVEY_TESTS=1. Newer routes
-(/governance-actions, /system/*, /metadata/*) have no cases yet.
+(/governance-actions, /system/*, /metadata/*,
+/account/{stakeKey}/delegation-history) have no cases yet.
 
 ## tests/govtool-frontend/playwright
 

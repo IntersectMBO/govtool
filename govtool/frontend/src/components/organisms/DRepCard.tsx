@@ -14,6 +14,7 @@ import {
 } from "@models";
 import { Card } from "@molecules";
 import {
+  adaOrUnknown,
   correctDRepDirectoryFormat,
   ellipsizeText,
   encodeCIP129Identifier,
@@ -307,7 +308,7 @@ export const DRepCard = ({
                     data-testid={`${view}-voting-power`}
                     sx={{ whiteSpace: "nowrap" }}
                   >
-                    ₳ {correctDRepDirectoryFormat(votingPower)}
+                    ₳ {adaOrUnknown(votingPower, correctDRepDirectoryFormat)}
                   </Typography>
                 )}
               </Box>

@@ -24,12 +24,14 @@ vi.mock("@molecules", () => ({
     <p>{title}</p>
   ),
   SearchNotReady: () => <p>search not ready</p>,
+  LoadFailed: () => <p>load failed</p>,
 }));
 
 const query = (overrides: Record<string, unknown>) => ({
   govActions: undefined,
   isGovActionsLoading: false,
   isSearchNotReady: false,
+  isLoadFailed: false,
   fetchNextPage: vi.fn(),
   hasNextPage: false,
   isFetchingNextPage: false,
@@ -49,6 +51,16 @@ describe("GovernanceActionHistoryList", () => {
     renderList();
 
     expect(screen.getByText("search not ready")).toBeVisible();
+    expect(
+      screen.queryByText("governanceActionHistoryList.noResults.title"),
+    ).toBeNull();
+  });
+
+  it("says the list could not be loaded rather than that nothing matched", () => {
+    history.mockReturnValue(query({ isLoadFailed: true }));
+    renderList();
+
+    expect(screen.getByText("load failed")).toBeVisible();
     expect(
       screen.queryByText("governanceActionHistoryList.noResults.title"),
     ).toBeNull();

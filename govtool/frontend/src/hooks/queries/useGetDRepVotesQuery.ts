@@ -3,7 +3,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { QUERY_KEYS } from "@consts";
 import { useCardano } from "@context";
 import { getDRepVotes } from "@services";
-import { isSearchNotReady } from "@utils";
+import { hasLoadFailed, isSearchNotReady } from "@utils";
 import { VotedProposal } from "@/models";
 
 export const useGetDRepVotesQuery = (
@@ -59,6 +59,7 @@ export const useGetDRepVotesQuery = (
     }[],
     areDRepVotesLoading: isLoading,
     isSearchNotReady: isSearchNotReady(error),
+    isLoadFailed: hasLoadFailed(error, data),
     refetch,
     isFetching,
   };

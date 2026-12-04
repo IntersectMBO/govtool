@@ -14,6 +14,7 @@ import {
 } from "@hooks";
 import { CenteredBoxBottomButtons, CenteredBoxPageWrapper } from "@molecules";
 import {
+  adaOrUnknown,
   checkIsWalletConnected,
   correctVoteAdaFormat,
   openInNewTab,
@@ -122,7 +123,9 @@ export const RetireAsDirectVoter = () => {
       >
         <Trans
           i18nKey="directVoter.retirementDescription"
-          values={{ deposit: correctVoteAdaFormat(voter?.deposit) }}
+          values={{
+            deposit: adaOrUnknown(voter?.deposit, correctVoteAdaFormat),
+          }}
           components={[
             <Link
               onClick={() =>

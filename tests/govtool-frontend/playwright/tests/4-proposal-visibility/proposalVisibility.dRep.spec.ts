@@ -45,8 +45,9 @@ test.describe("Logged in DRep", () => {
     const res = await votingPowerPromise;
     const votingPower = await res.json();
 
+    // null: a DRep with no figure in the newest snapshot yet (D179).
     await expect(page.getByTestId("voting-power-chips-value")).toHaveText(
-      `₳ ${lovelaceToAda(votingPower)}`,
+      votingPower === null ? "₳ —" : `₳ ${lovelaceToAda(votingPower)}`,
       { timeout: 60_000 }
     );
   });

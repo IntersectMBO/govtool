@@ -78,6 +78,13 @@ At boot appContext.tsx reads /system/features; nothing reads
 /system/capabilities. Feature gates fail open: a misspelt id, a failed request
 or a loading state all show the feature.
 
+The API instance sends only a 500 to the error page, so a 501, 503 or timeout
+reaches the page. A list or page whose read failed with nothing loaded shows
+LoadFailed (hasLoadFailed in utils/loadFailed.ts) rather than its empty state,
+and a figure the backend could not read shows as "—" (adaOrUnknown in
+utils/adaFormat.ts), never as the 0 the ada formatters return for a missing
+value.
+
 ## Environment variables
 
 A new VITE_ variable goes in .env.example, src/config/env.ts, the window.__ENV__

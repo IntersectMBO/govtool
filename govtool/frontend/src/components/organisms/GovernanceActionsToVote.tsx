@@ -9,7 +9,7 @@ import {
   useScreenDimension,
   useTranslation,
 } from "@hooks";
-import { SearchNotReady } from "@molecules";
+import { LoadFailed, SearchNotReady } from "@molecules";
 import { removeDuplicatedProposals } from "@utils";
 import { ValidatedGovernanceActionCard } from "@organisms";
 import { useMemo, useRef } from "react";
@@ -32,6 +32,7 @@ export const GovernanceActionsToVote = ({
     isProposalsFetchingNextPage,
     isProposalsLoading,
     isSearchNotReady,
+    isLoadFailed,
     proposals,
     proposalsfetchNextPage,
     proposalsHaveNextPage,
@@ -62,6 +63,8 @@ export const GovernanceActionsToVote = ({
     <>
       {isSearchNotReady ? (
         <SearchNotReady />
+      ) : isLoadFailed ? (
+        <LoadFailed />
       ) : !mappedProposals || isEnableLoading || isProposalsLoading ? (
         <Box
           sx={{

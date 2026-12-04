@@ -55,7 +55,8 @@ Declared (`system.getCapabilities()`, `capabilities()`):
   Everything is then filtered, ordered and paged here, so `total` is exact.
 - **Stake distribution.** `totalActiveStake` from `/epoch_info`, the
   predefined targets from `/drep_info`, the SPO figure as the sum of
-  `/pool_voting_power_history` for the epoch, and the DRep figure as the stake
+  `/pool_voting_power_history` for the epoch (a null amount, a pool outside
+  the SPO voting distribution, counts as 0), and the DRep figure as the stake
   of every active registered DRep, the same definition the db-sync provider
   uses.
 - **Delegations** stand only while their target does, checked as the db-sync

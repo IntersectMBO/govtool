@@ -13,7 +13,12 @@ import {
   useWalletErrorModal,
 } from "@hooks";
 import { CenteredBoxBottomButtons, CenteredBoxPageWrapper } from "@molecules";
-import { checkIsWalletConnected, correctAdaFormat, openInNewTab } from "@utils";
+import {
+  adaOrUnknown,
+  checkIsWalletConnected,
+  correctAdaFormat,
+  openInNewTab,
+} from "@utils";
 import { WrongRouteInfo } from "@organisms";
 import { CertificatesBuilder } from "@emurgo/cardano-serialization-lib-asmjs";
 
@@ -151,8 +156,7 @@ export const RegisterAsDirectVoter = () => {
             />,
           ]}
           values={{
-            deposit:
-              correctAdaFormat(epochParams?.drep_deposit ?? undefined) ?? 500,
+            deposit: adaOrUnknown(epochParams?.drep_deposit, correctAdaFormat),
           }}
         />
       </Typography>

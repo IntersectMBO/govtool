@@ -4,7 +4,7 @@ import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-quer
 import { QUERY_KEYS } from "@consts";
 import { useCardano } from "@context";
 import { GetDRepListArguments, getDRepList } from "@services";
-import { isSearchNotReady } from "@utils";
+import { hasLoadFailed, isSearchNotReady } from "@utils";
 import { DRepData, Infinite } from "@/models";
 
 const makeStatusKey = (status?: string[] | undefined) =>
@@ -19,6 +19,8 @@ type PaginatedResult = {
   baselineTotalForStatus: number | undefined;
   /** The backend cannot run this name search yet; see `isSearchNotReady`. */
   isSearchNotReady: boolean;
+  /** The read failed with nothing loaded; see `hasLoadFailed`. */
+  isLoadFailed: boolean;
 };
 
 type Args = GetDRepListArguments & {
@@ -120,5 +122,6 @@ export function useGetDRepListPaginatedQuery(
     total: data?.total,
     baselineTotalForStatus: baselineResp?.total,
     isSearchNotReady: isSearchNotReady(error),
+    isLoadFailed: hasLoadFailed(error, data),
   };
 }

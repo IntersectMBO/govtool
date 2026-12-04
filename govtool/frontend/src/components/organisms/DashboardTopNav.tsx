@@ -30,7 +30,8 @@ export const DashboardTopNav = ({
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
   const { isEnableLoading } = useCardano();
   const { voter } = useGetVoterInfo();
-  const { dRepVotingPower } = useGetDRepVotingPowerQuery(voter);
+  const { dRepVotingPower, isDRepVotingPowerUnavailable } =
+    useGetDRepVotingPowerQuery(voter);
 
   const openDrawer = () => {
     setIsDrawerOpen(true);
@@ -96,7 +97,10 @@ export const DashboardTopNav = ({
           {!hideVotingPower && (
             <VotingPowerChips
               isLoading={
-                dRepVotingPower === undefined || !!isEnableLoading || !voter
+                (dRepVotingPower === undefined &&
+                  !isDRepVotingPowerUnavailable) ||
+                !!isEnableLoading ||
+                !voter
               }
               isShown={
                 voter?.isRegisteredAsDRep || voter?.isRegisteredAsSoleVoter

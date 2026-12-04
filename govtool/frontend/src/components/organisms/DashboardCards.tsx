@@ -7,6 +7,7 @@ import {
   useGetAdaHolderCurrentDelegationQuery,
   useGetVoterInfo,
 } from "@hooks";
+import { LoadFailed } from "@/components/molecules/LoadFailed";
 import { DelegateDashboardCard } from "./DashboardCards/DelegateDashboardCard";
 import { DRepDashboardCard } from "./DashboardCards/DRepDashboardCard";
 import { DirectVoterDashboardCard } from "./DashboardCards/DirectVoterDashboardCard";
@@ -30,13 +31,20 @@ export const DashboardCards = () => {
     "account.currentDelegation",
   );
 
-  const { currentDelegation } = useGetAdaHolderCurrentDelegationQuery(stakeKey);
-  const { votingPower } = useGetAdaHolderVotingPowerQuery(stakeKey);
-  const { voter } = useGetVoterInfo();
+  const { currentDelegation, isCurrentDelegationUnavailable } =
+    useGetAdaHolderCurrentDelegationQuery(stakeKey);
+  const { votingPower, isVotingPowerUnavailable } =
+    useGetAdaHolderVotingPowerQuery(stakeKey);
+  const { voter, isVoterInfoUnavailable } = useGetVoterInfo();
+
+  // Every card reads the voter info, so without it there is nothing to show.
+  if (isVoterInfoUnavailable) return <LoadFailed />;
 
   if (
-    currentDelegation === undefined ||
-    votingPower === undefined ||
+    (currentDelegation === undefined && !isCurrentDelegationUnavailable) ||
+    // A voting power the backend could not read shows as unknown on the card
+    // rather than keeping the whole dashboard waiting.
+    (votingPower === undefined && !isVotingPowerUnavailable) ||
     voter === undefined
   ) {
     return (
@@ -69,7 +77,10 @@ export const DashboardCards = () => {
         rowGap: 3,
       }}
     >
-      {isDelegationStateAvailable && (
+      {/* A delegation that could not be read (still undefined past the gate
+          above) is hidden, like an unavailable one: the card would otherwise
+          say the wallet has not delegated. */}
+      {isDelegationStateAvailable && currentDelegation !== undefined && (
         <DelegateDashboardCard
           currentDelegation={currentDelegation}
           delegateTx={pendingTransaction.delegate}

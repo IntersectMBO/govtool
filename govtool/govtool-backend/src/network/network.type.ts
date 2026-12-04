@@ -20,11 +20,12 @@ export type NetworkTotalStake = {
   always_no_confidence_voting_power: number | string;
 };
 
+/** Each figure is null when the chain-data provider does not have it. */
 export type GetNetworkTotalStakeResponse = {
-  totalStakeControlledByDReps: ApiInteger;
-  totalStakeControlledBySPOs: ApiInteger;
-  alwaysAbstainVotingPower: ApiInteger;
-  alwaysNoConfidenceVotingPower: ApiInteger;
+  totalStakeControlledByDReps: ApiInteger | null;
+  totalStakeControlledBySPOs: ApiInteger | null;
+  alwaysAbstainVotingPower: ApiInteger | null;
+  alwaysNoConfidenceVotingPower: ApiInteger | null;
 };
 
 export type NetworkMetrics = {
@@ -43,17 +44,18 @@ export type NetworkMetrics = {
   quorum_denominator: number | string;
 };
 
+/** Null for a counter this backend does not have, never 0 (D179). */
 export type GetNetworkMetricsResponse = {
-  uniqueDelegators: number;
-  totalDelegations: number;
-  totalGovernanceActions: number;
-  totalDRepVotes: number;
-  totalRegisteredDReps: number;
-  totalDRepDistr: ApiInteger;
-  totalActiveDReps: number;
-  totalInactiveDReps: number;
-  totalActiveCIP119CompliantDReps: number;
-  totalRegisteredDirectVoters: number;
+  uniqueDelegators: number | null;
+  totalDelegations: number | null;
+  totalGovernanceActions: number | null;
+  totalDRepVotes: number | null;
+  totalRegisteredDReps: number | null;
+  totalDRepDistr: ApiInteger | null;
+  totalActiveDReps: number | null;
+  totalInactiveDReps: number | null;
+  totalActiveCIP119CompliantDReps: number | null;
+  totalRegisteredDirectVoters: number | null;
   noOfCommitteeMembers: number;
   quorumNumerator: number;
   quorumDenominator: number;

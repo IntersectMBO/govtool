@@ -7,7 +7,7 @@ import {
   useScreenDimension,
   useTranslation,
 } from "@hooks";
-import { SearchNotReady } from "@molecules";
+import { LoadFailed, SearchNotReady } from "@molecules";
 import { ValidatedGovernanceVotedOnCard } from "@organisms";
 
 type DashboardGovernanceActionsVotedOnProps = {
@@ -27,6 +27,7 @@ export const DashboardGovernanceActionsVotedOn = ({
     data: votes,
     areDRepVotesLoading,
     isSearchNotReady,
+    isLoadFailed,
   } = useGetDRepVotesQuery(chosenFilters, chosenSorting, searchPhrase);
 
   const proposals = useMemo(() =>
@@ -39,6 +40,8 @@ export const DashboardGovernanceActionsVotedOn = ({
     </Box>
   ) : isSearchNotReady ? (
     <SearchNotReady />
+  ) : isLoadFailed ? (
+    <LoadFailed />
   ) : (
     <>
       {!votes.length ? (

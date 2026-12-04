@@ -5,7 +5,7 @@ import { Typography } from "@atoms";
 import { useScreenDimension, useTranslation } from "@hooks";
 import { CenteredBoxBottomButtons } from "@molecules";
 import { useAppContext } from "@context";
-import { correctVoteAdaFormat } from "@utils";
+import { adaOrUnknown, correctVoteAdaFormat } from "@utils";
 
 type WhatGovernanceActionIsAboutProps = {
   onClickCancel: () => void;
@@ -41,8 +41,9 @@ export const WhatGovernanceActionIsAbout = ({
         <Trans
           i18nKey="createGovernanceAction.creatingAGovernanceActionDescription"
           values={{
-            deposit: correctVoteAdaFormat(
-              epochParams?.gov_action_deposit ?? undefined,
+            deposit: adaOrUnknown(
+              epochParams?.gov_action_deposit,
+              correctVoteAdaFormat,
             ),
           }}
         />

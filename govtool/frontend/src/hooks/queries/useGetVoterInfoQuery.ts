@@ -27,7 +27,7 @@ export const useGetVoterInfo = (options?: { enabled?: boolean }) => {
     pendingTransaction?.registerAsDirectVoter ||
     pendingTransaction?.retireAsDrep ||
     pendingTransaction?.retireAsDirectVoter;
-  const { data } = useQuery({
+  const { data, error } = useQuery({
     queryKey: [
       QUERY_KEYS.useGetDRepInfoKey,
       voterTransaction?.transactionHash,
@@ -48,5 +48,9 @@ export const useGetVoterInfo = (options?: { enabled?: boolean }) => {
     },
   });
 
-  return { voter: data };
+  return {
+    voter: data,
+    // A read that failed, as opposed to one still loading.
+    isVoterInfoUnavailable: !!error && data === undefined,
+  };
 };

@@ -72,8 +72,7 @@ dependency on a sibling package; anything else it needs from the contract
 arrives published or vendored. FeatureId is typed as string there, so every id
 the frontend checks must match the union in
 govtool/govtool-backend/src/system/capabilities.ts by hand, and nothing checks
-it: dashboard.committeeThreshold (VotesSubmitted.tsx) already matches nothing,
-so that gate never fires.
+it: an id that matches nothing reads as available, so its gate never fires.
 
 VITE_NETWORK_FLAG (1 mainnet, 0 testnet) must match the network the backend
 serves (GOVTOOL_DBSYNC_NETWORK, GOVTOOL_KOIOS_NETWORK or
@@ -239,7 +238,8 @@ info.
 No aggregate counter for anything a filtered list's total answers. That is why
 there is no metrics resource; the backend's /network/metrics assembles its
 thirteen counters from the committee, DRep counts, proposal total and stake
-distribution, and reports 0 for the five nothing renders.
+distribution, and reports null for the five nothing renders and for any counter
+the provider omits (D179).
 
 Providers do no caching; the backend owns the cache and warmer. The db-sync
 provider owns its SQL; a changed statement needs a test pinning what the

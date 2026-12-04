@@ -2,12 +2,13 @@ import {
   BadRequestException,
   Inject,
   Injectable,
-  InternalServerErrorException,
   Logger,
+  ServiceUnavailableException,
 } from '@nestjs/common';
-import type {
-  ChainDataApiV1,
-  Delegation,
+import {
+  ChainDataError,
+  type ChainDataApiV1,
+  type Delegation,
 } from '@govtool/data-providers/chain-data';
 
 import { CacheService } from 'src/cache/cache.service';
@@ -25,10 +26,18 @@ const PREDEFINED_VIEW = {
 } as const;
 
 /**
- * A lookup that failed rather than found nothing; never cached. An
- * HttpException, so `asHttp` passes it through unchanged.
+ * A lookup that failed rather than found nothing; never cached. A 503, which
+ * the frontend shows as unavailable (a 500 would send it to the error page).
+ * An HttpException, so `asHttp` passes it through unchanged.
  */
-class VotingPowerUnavailableError extends InternalServerErrorException {}
+class VotingPowerUnavailableError extends ServiceUnavailableException {
+  constructor() {
+    super({
+      errorType: 'ProviderUnavailableError',
+      message: 'The voting power could not be read.',
+    });
+  }
+}
 
 @Injectable()
 export class AdaHolderService {
@@ -70,53 +79,49 @@ export class AdaHolderService {
   }
 
   /**
-   * Zero on any failure, which is what the legacy service did — including for
-   * a database outage. Preserved because the frontend renders this number
-   * directly and has no error path for it; the provider itself distinguishes
-   * "no rows" from "unavailable" for consumers that want the difference.
+   * Zero only for an account the provider has no record of. A failed read is
+   * a 503 and a provider that cannot read voting power a 501, never the 0 the
+   * legacy service answered (D179): the frontend shows either as unavailable.
    */
   async getVotingPower(stakeKey: string): Promise<ApiInteger> {
-    try {
-      return await this.cacheService.getOrSet(
-        'adaHolderVotingPower',
-        stakeKey,
-        () =>
-          asHttp(async () => {
-            // A malformed key is still a 400, as it was when the legacy route
-            // parsed it as hex. Failing to learn the served network (needed
-            // only for a bare key hash) is a failure like any other.
-            let stakeAddress: string;
-            try {
-              stakeAddress = await this.network.stakeAddress(stakeKey);
-            } catch (error) {
-              if (error instanceof BadRequestException) {
-                throw error;
-              }
-              throw this.unavailable(stakeKey, error);
-            }
-            let data: { amount: string | number } | null;
-            try {
-              const accounts = withMethod(
-                this.chain.accounts,
-                'getVotingPower',
-                'accounts.getVotingPower',
-              );
-              ({ data } = await accounts.getVotingPower(stakeAddress));
-            } catch (error) {
-              throw this.unavailable(stakeKey, error);
-            }
-            if (data === null) {
-              return 0;
-            }
-            const amount = Number(data.amount);
-            return Number.isFinite(amount) ? Math.floor(amount) : 0;
-          }),
-      );
-    } catch (error) {
-      // Rejecting inside the cache keeps the fallback 0 out of it.
-      if (error instanceof VotingPowerUnavailableError) return 0;
-      throw error;
-    }
+    return this.cacheService.getOrSet('adaHolderVotingPower', stakeKey, () =>
+      asHttp(async () => {
+        // A malformed key is still a 400, as it was when the legacy route
+        // parsed it as hex. Failing to learn the served network (needed
+        // only for a bare key hash) is a failure like any other.
+        let stakeAddress: string;
+        try {
+          stakeAddress = await this.network.stakeAddress(stakeKey);
+        } catch (error) {
+          if (error instanceof BadRequestException) {
+            throw error;
+          }
+          throw this.unavailable(stakeKey, error);
+        }
+        let data: { amount: string | number } | null;
+        try {
+          const accounts = withMethod(
+            this.chain.accounts,
+            'getVotingPower',
+            'accounts.getVotingPower',
+          );
+          ({ data } = await accounts.getVotingPower(stakeAddress));
+        } catch (error) {
+          if (
+            error instanceof ChainDataError &&
+            error.code === 'CAPABILITY_UNSUPPORTED'
+          ) {
+            throw error;
+          }
+          throw this.unavailable(stakeKey, error);
+        }
+        if (data === null) {
+          return 0;
+        }
+        const amount = Number(data.amount);
+        return Number.isFinite(amount) ? Math.floor(amount) : 0;
+      }),
+    );
   }
 
   private unavailable(

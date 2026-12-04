@@ -50,3 +50,15 @@ export const correctAdaFormatWithSuffix = (
     }
   }
 };
+
+/**
+ * A figure the backend could not read is shown as a dash, never as the 0 the
+ * formatters above return for a missing value.
+ */
+export const adaOrUnknown = (
+  lovelace: number | null | undefined,
+  format: (lovelace: number) => number | string,
+): string => {
+  if (lovelace === undefined || lovelace === null) return "—";
+  return String(format(lovelace));
+};

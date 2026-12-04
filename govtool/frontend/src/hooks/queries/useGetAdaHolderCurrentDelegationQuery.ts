@@ -7,7 +7,7 @@ import { useCardano } from "@context";
 export const useGetAdaHolderCurrentDelegationQuery = (stakeKey: string | undefined) => {
   const { pendingTransaction } = useCardano();
 
-  const { data, isLoading } = useQuery({
+  const { data, error, isLoading } = useQuery({
     queryKey: [
       QUERY_KEYS.getAdaHolderCurrentDelegationKey,
       pendingTransaction.delegate?.transactionHash,
@@ -16,5 +16,10 @@ export const useGetAdaHolderCurrentDelegationQuery = (stakeKey: string | undefin
     enabled: !!stakeKey,
   });
 
-  return { currentDelegation: data, isCurrentDelegationLoading: isLoading };
+  return {
+    currentDelegation: data,
+    isCurrentDelegationLoading: isLoading,
+    // A read that failed, as opposed to one still loading.
+    isCurrentDelegationUnavailable: !!error && data === undefined,
+  };
 };

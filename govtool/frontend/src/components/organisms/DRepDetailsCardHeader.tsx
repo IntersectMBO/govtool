@@ -11,7 +11,7 @@ import {
   useTranslation,
 } from "@hooks";
 import { DataMissingHeader } from "@molecules";
-import { correctDRepDirectoryFormat } from "@utils";
+import { adaOrUnknown, correctDRepDirectoryFormat } from "@utils";
 import { DRepData, MetadataValidationStatus } from "@/models";
 
 type DRepDetailsProps = {
@@ -33,11 +33,13 @@ export const DRepDetailsCardHeader = ({
   const navigate = useNavigate();
   const { screenWidth } = useScreenDimension();
   const { stakeKey } = useCardano();
-  const { votingPower } = useGetAdaHolderVotingPowerQuery(stakeKey);
+  const { votingPower, isVotingPowerUnavailable } =
+    useGetAdaHolderVotingPowerQuery(stakeKey);
 
   const { givenName, image } = dRepData;
   // A DRep's own page leaves out what it delegated to itself (#3082).
-  const showMyDelegation = isMyDrep && !isMe && votingPower !== undefined;
+  const showMyDelegation =
+    isMyDrep && !isMe && (votingPower !== undefined || isVotingPowerUnavailable);
 
   const navigateToEditDRep = () => {
     navigate(PATHS.editDrepMetadata, {
@@ -68,7 +70,9 @@ export const DRepDetailsCardHeader = ({
               label={
                 <Trans
                   i18nKey="dRepDirectory.myDRep"
-                  values={{ ada: correctDRepDirectoryFormat(votingPower) }}
+                  values={{
+                    ada: adaOrUnknown(votingPower, correctDRepDirectoryFormat),
+                  }}
                 />
               }
               sx={{

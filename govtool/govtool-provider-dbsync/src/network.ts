@@ -381,9 +381,12 @@ export interface StakeDistributionRow {
 /**
  * Omitted versus zero, per SPEC.md §3.2: a DRep field is present only when
  * `drep_distr` has been computed for the epoch, and then a target nobody
- * delegates to is a known `"0"`. The SPO total is present only when every pool
- * row for the epoch carries a voting power. `totalLiveStake` is never served:
- * it needs the live UTxO of every delegated address, which is a full scan.
+ * delegates to is a known `"0"`. db-sync writes a `pool_stat` row for every
+ * pool it counted blocks for and leaves `voting_power` NULL for a pool outside
+ * the SPO voting distribution (`mkPoolStats`), such as one that retired during
+ * the epoch, so a NULL counts as 0. The SPO total is omitted only when no row
+ * has a voting power, as before Conway. `totalLiveStake` is never served: it
+ * needs the live UTxO of every delegated address, which is a full scan.
  */
 export function mapStakeDistribution(row: StakeDistributionRow): StakeDistribution {
   if (row.epoch_no === null) throw staleData('db-sync has no blocks');
@@ -397,9 +400,9 @@ export function mapStakeDistribution(row: StakeDistributionRow): StakeDistributi
     out.alwaysNoConfidenceVotingPower = toLovelace(row.always_no_confidence ?? 0);
   }
   const pools = toInt(row.pool_rows);
-  if (pools > 0 && toInt(row.pool_rows_with_vp) === pools && row.pool_voting_power !== null) {
+  if (pools > 0 && toInt(row.pool_rows_with_vp) > 0 && row.pool_voting_power !== null) {
     out.totalStakeControlledBySPOs = toLovelace(row.pool_voting_power);
-    // Known zeros once every pool is counted, like the DRep targets above.
+    // Known zeros once the pools are counted, like the DRep targets above.
     out.spoAlwaysAbstainVotingPower = toLovelace(row.spo_always_abstain ?? 0);
     out.spoAlwaysNoConfidenceVotingPower = toLovelace(row.spo_always_no_confidence ?? 0);
   }

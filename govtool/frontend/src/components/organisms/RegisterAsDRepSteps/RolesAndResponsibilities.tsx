@@ -6,7 +6,7 @@ import { Typography } from "@atoms";
 import { useScreenDimension, useTranslation } from "@hooks";
 import { CenteredBoxBottomButtons } from "@molecules";
 import { useAppContext } from "@context";
-import { correctVoteAdaFormat, openInNewTab } from "@utils";
+import { adaOrUnknown, correctVoteAdaFormat, openInNewTab } from "@utils";
 import { LINKS } from "@/consts/links";
 
 export const RolesAndResponsibilities = ({
@@ -48,8 +48,9 @@ export const RolesAndResponsibilities = ({
           ]}
           i18nKey="registration.rolesAndResponsibilitiesDescription"
           values={{
-            deposit: correctVoteAdaFormat(
-              epochParams?.drep_deposit ?? undefined,
+            deposit: adaOrUnknown(
+              epochParams?.drep_deposit,
+              correctVoteAdaFormat,
             ),
           }}
         />

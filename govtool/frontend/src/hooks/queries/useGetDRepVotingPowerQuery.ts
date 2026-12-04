@@ -8,7 +8,7 @@ import { VoterInfo } from "@/models";
 export const useGetDRepVotingPowerQuery = (voter?: VoterInfo) => {
   const { dRepID } = useCardano();
 
-  const { data, isLoading } = useQuery({
+  const { data, error, isLoading } = useQuery({
     queryKey: [
       QUERY_KEYS.useGetDRepVotingPowerKey,
       dRepID,
@@ -21,5 +21,11 @@ export const useGetDRepVotingPowerQuery = (voter?: VoterInfo) => {
       (!!voter?.isRegisteredAsDRep || !!voter?.isRegisteredAsSoleVoter),
   });
 
-  return { dRepVotingPower: data, isDRepVotingPowerLoading: isLoading };
+  return {
+    dRepVotingPower: data,
+    isDRepVotingPowerLoading: isLoading,
+    // A read that failed, as opposed to one still loading: show the figure as
+    // unknown rather than waiting for it.
+    isDRepVotingPowerUnavailable: !!error && data === undefined,
+  };
 };

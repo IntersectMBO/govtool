@@ -92,7 +92,7 @@ const cip129GovActionId = encodeCIP129Identifier({
   bech32Prefix: "gov_action",
 });
 
-// The story's dates are today; in November "Nov" also matches /no/i.
+// The story's dates are today.
 const todayDate = formatDisplayDate(new Date());
 
 async function assertTooltip(tooltip: HTMLElement, expectedText: RegExp) {
@@ -163,13 +163,15 @@ export const GovernanceActionDetailsCardComponent: Story = {
 
     await expect(canvas.getAllByText(/yes/i)).toHaveLength(2);
     await expect(canvas.getAllByText(/abstain/i)).toHaveLength(3);
-    await expect(
-      canvas
-        .getAllByText(/no/i)
-        .filter((element) => element.textContent !== todayDate),
-    ).toHaveLength(4);
+    await expect(canvas.getAllByText(/^no$/i)).toHaveLength(2);
     await expect(canvas.getAllByText(/constitutional/i)).toHaveLength(3);
-    await expect(canvas.getAllByText(/not voted/i)).toHaveLength(2);
+    // No backend here, so no totals load: every group shows its amounts with
+    // no percentages and no "not voted" row. The note that says why comes
+    // only once the retried requests fail; VotesSubmitted.test.tsx covers it.
+    await expect(
+      canvas.queryAllByTestId(/^submitted-votes-.+-percentage$/),
+    ).toHaveLength(0);
+    await expect(canvas.queryAllByText(/not voted/i)).toHaveLength(0);
   },
 };
 

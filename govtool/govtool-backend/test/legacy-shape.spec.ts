@@ -241,19 +241,33 @@ describe('GET /ada-holder/get-voting-power/:stakeKey', () => {
     ).resolves.toBe(900000000);
   });
 
-  it('returns 0 for no record and 0 for a provider failure, as the legacy service did', async () => {
+  it('returns 0 for an account with no record', async () => {
     await expect(
       service(() => Promise.resolve(env(null))).getVotingPower(STAKE_KEY),
     ).resolves.toBe(0);
+  });
 
+  it('answers 503, never 0, when the provider fails', async () => {
+    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     await expect(
       service(() =>
         Promise.reject(new ChainDataError('PROVIDER_UNAVAILABLE', 'down')),
       ).getVotingPower(STAKE_KEY),
-    ).resolves.toBe(0);
+    ).rejects.toMatchObject({ status: 503 });
+    jest.restoreAllMocks();
   });
 
-  it('does not cache the 0 from a provider failure', async () => {
+  it('answers 501 when the provider cannot read voting power', async () => {
+    const service = new AdaHolderService(
+      chain({ accounts: {} }),
+      passthroughCache(),
+    );
+    await expect(service.getVotingPower(STAKE_KEY)).rejects.toMatchObject({
+      status: 501,
+    });
+  });
+
+  it('does not cache a provider failure', async () => {
     jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     const getVotingPower = jest
       .fn()
@@ -270,7 +284,9 @@ describe('GET /ada-holder/get-voting-power/:stakeKey', () => {
       } as unknown as ConfigService),
     );
 
-    await expect(service.getVotingPower(STAKE_KEY)).resolves.toBe(0);
+    await expect(service.getVotingPower(STAKE_KEY)).rejects.toMatchObject({
+      status: 503,
+    });
     await expect(service.getVotingPower(STAKE_KEY)).resolves.toBe(900000000);
     jest.restoreAllMocks();
   });
@@ -345,7 +361,35 @@ describe('GET /network/*', () => {
     });
   });
 
-  it('answers 501 rather than 0 when the provider has no DRep breakdown', async () => {
+  it('serves the DRep figures when the provider has no SPO total yet', async () => {
+    // db-sync and Koios leave the SPO total out when no pool has a voting
+    // power for the epoch yet; any provider may lack it.
+    const service = new NetworkService(
+      chain({
+        network: {
+          getStakeDistribution: () =>
+            Promise.resolve(
+              env({
+                totalActiveStake: '53000000000000000',
+                totalStakeControlledByDReps: '31000000000000000',
+                alwaysAbstainVotingPower: '4000000000000',
+                alwaysNoConfidenceVotingPower: '900000000',
+              }),
+            ),
+        },
+      }),
+      passthroughCache(),
+    );
+
+    await expect(service.getNetworkTotalStake()).resolves.toEqual({
+      totalStakeControlledByDReps: 31000000900000000n,
+      totalStakeControlledBySPOs: null,
+      alwaysAbstainVotingPower: 4000000000000,
+      alwaysNoConfidenceVotingPower: 900000000,
+    });
+  });
+
+  it('answers null, never 0, for a breakdown the provider does not have', async () => {
     const service = new NetworkService(
       chain({
         network: {
@@ -356,8 +400,34 @@ describe('GET /network/*', () => {
       passthroughCache(),
     );
 
-    await expect(service.getNetworkTotalStake()).rejects.toMatchObject({
-      status: 501,
+    await expect(service.getNetworkTotalStake()).resolves.toEqual({
+      totalStakeControlledByDReps: null,
+      totalStakeControlledBySPOs: null,
+      alwaysAbstainVotingPower: null,
+      alwaysNoConfidenceVotingPower: null,
+    });
+  });
+
+  it('has no DRep total without the always-no-confidence stake it includes', async () => {
+    const service = new NetworkService(
+      chain({
+        network: {
+          getStakeDistribution: () =>
+            Promise.resolve(
+              env({
+                totalActiveStake: '53000000000000000',
+                totalStakeControlledByDReps: '31000000000000000',
+                totalStakeControlledBySPOs: '22000000000000000',
+              }),
+            ),
+        },
+      }),
+      passthroughCache(),
+    );
+
+    await expect(service.getNetworkTotalStake()).resolves.toMatchObject({
+      totalStakeControlledByDReps: null,
+      totalStakeControlledBySPOs: 22000000000000000n,
     });
   });
 
@@ -404,13 +474,13 @@ describe('GET /network/*', () => {
     );
 
     await expect(service.getNetworkMetrics()).resolves.toEqual({
-      // The five nothing owns any more. Reported as 0 rather than failing the
-      // response: no screen renders them.
-      uniqueDelegators: 0,
-      totalDelegations: 0,
-      totalDRepVotes: 0,
-      totalActiveCIP119CompliantDReps: 0,
-      totalRegisteredDirectVoters: 0,
+      // The five nothing owns any more: null, never 0 (D179), rather than
+      // failing the response, since no screen renders them.
+      uniqueDelegators: null,
+      totalDelegations: null,
+      totalDRepVotes: null,
+      totalActiveCIP119CompliantDReps: null,
+      totalRegisteredDirectVoters: null,
       // The eight that moved to the resource that owns them.
       totalGovernanceActions: 50,
       totalRegisteredDReps: 700,
@@ -420,6 +490,39 @@ describe('GET /network/*', () => {
       noOfCommitteeMembers: 7,
       quorumNumerator: 2,
       quorumDenominator: 3,
+    });
+  });
+
+  it('metrics reports a figure the provider does not have as null, not 0', async () => {
+    // No DRep counts method, no proposal total, no DRep stake total.
+    const service = new NetworkService(
+      chain({
+        network: {
+          getStakeDistribution: () =>
+            Promise.resolve(env({ totalActiveStake: '53000000000000000' })),
+        },
+        governance: {
+          dreps: {},
+          proposals: { list: () => Promise.resolve(env({ elements: [] })) },
+          committee: {
+            getCommittee: () =>
+              Promise.resolve(
+                env({ members: [], quorum: QUORUM, enactedBy: null }),
+              ),
+          },
+        },
+      }),
+      passthroughCache(),
+    );
+
+    await expect(service.getNetworkMetrics()).resolves.toMatchObject({
+      totalGovernanceActions: null,
+      totalRegisteredDReps: null,
+      totalActiveDReps: null,
+      totalInactiveDReps: null,
+      totalDRepDistr: null,
+      // A dissolved committee is a real 0.
+      noOfCommitteeMembers: 0,
     });
   });
 });
@@ -1399,7 +1502,8 @@ describe('GET /drep/voting-power-list and /drep/get-voting-power/:drepId', () =>
       {
         view: drepIdToCip105(scriptId),
         hashRaw: 'b'.repeat(56),
-        votingPower: 0,
+        // No figure in the snapshot (registered since): null, never 0 (D179).
+        votingPower: null,
         givenName: null,
       },
     ]);
@@ -1445,7 +1549,28 @@ describe('GET /drep/voting-power-list and /drep/get-voting-power/:drepId', () =>
     ]);
   });
 
-  it('returns a bare number, and 0 for a credential the provider does not know', async () => {
+  it('answers null, never 0, for a predefined option the provider has no figure for', async () => {
+    const service = drepService({
+      network: {
+        getStakeDistribution: () =>
+          Promise.resolve(env({ totalActiveStake: '53000000000000000' })),
+      },
+      governance: { dreps: {} },
+    });
+
+    await expect(
+      service.getVotingPowerList(['drep_always_abstain']),
+    ).resolves.toEqual([
+      {
+        view: 'drep_always_abstain',
+        hashRaw: null,
+        votingPower: null,
+        givenName: null,
+      },
+    ]);
+  });
+
+  it('returns a bare number, and null for a DRep with no figure or no record', async () => {
     const withPower = drepService({
       governance: {
         dreps: {
@@ -1467,7 +1592,17 @@ describe('GET /drep/voting-power-list and /drep/get-voting-power/:drepId', () =>
         },
       },
     });
-    await expect(none.getVotingPower(DREP_ID)).resolves.toBe(0);
+    await expect(none.getVotingPower(DREP_ID)).resolves.toBeNull();
+
+    // db-sync sends null for a DRep registered since the newest snapshot.
+    const unsnapshotted = drepService({
+      governance: {
+        dreps: {
+          get: () => Promise.resolve(env(fullDRep({ votingPower: null }))),
+        },
+      },
+    });
+    await expect(unsnapshotted.getVotingPower(DREP_ID)).resolves.toBeNull();
   });
 });
 

@@ -19,6 +19,7 @@ import {
 } from "@consts";
 import { useCardano, useModal, useAppContext, QuorumThreshold } from "@context";
 import {
+  adaOrUnknown,
   correctVoteAdaFormat,
   downloadJson,
   generateJsonld,
@@ -410,8 +411,9 @@ export const useCreateGovernanceActionForm = (
           openWalletErrorModal({
             error: isInsufficientBalance
               ? t("errors.insufficientBalanceDescription", {
-                  ada: correctVoteAdaFormat(
-                    epochParams?.gov_action_deposit ?? undefined,
+                  ada: adaOrUnknown(
+                    epochParams?.gov_action_deposit,
+                    correctVoteAdaFormat,
                   ),
                 })
               : error,

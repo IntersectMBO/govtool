@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useLocation, useParams } from "react-router";
 import { Box, CircularProgress, Link } from "@mui/material";
-import { AxiosError } from "axios";
 
 import { Background, Typography } from "@atoms";
 import { ICONS, GOV_ACTION_HISTORY_PATHS, PATHS } from "@consts";
@@ -15,9 +14,10 @@ import {
   getFullGovActionId,
   getGovActionsTypePath,
   getShortenedGovActionId,
+  isProposalNotFound,
   parseGovActionCIP129Id,
 } from "@utils";
-import { Breadcrumbs } from "@molecules";
+import { Breadcrumbs, LoadFailed } from "@molecules";
 import {
   MetadataIssue,
   MetadataStandard,
@@ -113,10 +113,7 @@ export const GovernanceActionDetails = () => {
   }, [extendedProposal?.url, validationRevision]);
 
   useEffect(() => {
-    const isProposalNotFound =
-      error instanceof AxiosError &&
-      error.response?.data.message.match(/Proposal with id: .* not found/);
-    if (isProposalNotFound && fullProposalId) {
+    if (isProposalNotFound(error) && fullProposalId) {
       navigate(
         GOV_ACTION_HISTORY_PATHS.governanceActionHistoryDetail.replace(
           ":id",
@@ -208,6 +205,9 @@ export const GovernanceActionDetails = () => {
                   proposal={extendedProposal}
                 />
               </Box>
+            ) : error && !isProposalNotFound(error) ? (
+              // A failed read, not an action that does not exist.
+              <LoadFailed />
             ) : (
               <Box display="flex" flexWrap="wrap" mt={4}>
                 <Typography fontWeight={300}>

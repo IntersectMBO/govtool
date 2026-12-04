@@ -136,7 +136,8 @@ export const DRepDirectoryContent: FC<DRepDirectoryContentProps> = ({
 
   const { votingPower, isVotingPowerUnavailable } =
     useGetAdaHolderVotingPowerQuery(stakeKey);
-  const { currentDelegation } = useGetAdaHolderCurrentDelegationQuery(stakeKey);
+  const { currentDelegation, isCurrentDelegationUnavailable } =
+    useGetAdaHolderCurrentDelegationQuery(stakeKey);
   const inProgressDelegation = pendingTransaction.delegate?.resourceId;
   const prevInProgressDelegation = usePrevious(inProgressDelegation);
 
@@ -181,7 +182,11 @@ export const DRepDirectoryContent: FC<DRepDirectoryContentProps> = ({
     (stakeKey && votingPower === undefined && !isVotingPowerUnavailable) ||
     // A failed read shows its message below rather than an endless loader.
     (!dRepList && !isSearchNotReady && !isLoadFailed) ||
-    (isConnected && currentDelegation === undefined)
+    // Without the wallet's delegation the directory still lists the DReps; it
+    // only cannot mark the one this wallet delegates to.
+    (isConnected &&
+      currentDelegation === undefined &&
+      !isCurrentDelegationUnavailable)
   ) {
     return <Loader />;
   }

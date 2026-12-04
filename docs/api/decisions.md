@@ -6001,7 +6001,10 @@ Not voted ₳ -2,575,505,526.93 (328.99%). Every live action showed the same.
 - A list or page whose read failed, with nothing loaded before, said nothing existed: "You haven't
   voted", "No results", "Governance actions with category X don't exist", "No DReps found", "No
   governance actions found", or, for an action opened by its URL, that it does not exist. The DRep
-  directory showed a loader forever. Each now says it could not be loaded, except the 404 the
+  directory showed a loader forever, as did the dashboard when the wallet's delegation or voter
+  info could not be read: the directory now lists the DReps without marking the wallet's own, and
+  the dashboard hides the delegation card rather than say "not delegated", or says it could not
+  be loaded without the voter info. Each now says it could not be loaded, except the 404 the
   detail pages already turn into the action's outcome. A failed refresh after a successful load
   keeps what loaded.
 - Not changed: the outcomes route (`/misc/network/metrics`) still requires every figure for the

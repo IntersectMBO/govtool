@@ -121,7 +121,8 @@ export type NetworkMetrics = {
 export type VoterInfo = {
   dRepRegisterTxHash: string | null;
   dRepRetireTxHash: string | null;
-  deposit: number;
+  /** null when the provider does not know it; shown as "—", never 0. */
+  deposit: number | null;
   givenName: string | null;
   imageHash: string | null;
   imageUrl: string | null;

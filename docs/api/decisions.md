@@ -5989,6 +5989,9 @@ Not voted ₳ -2,575,505,526.93 (328.99%). Every live action showed the same.
   predefined option the stake distribution has no figure for. The directory card, a DRep's page
   and the dashboard's voting power chip show "—". Read failures still reach the client as
   errors.
+- A deposit the backend does not know (`drep_deposit` or `gov_action_deposit` in the epoch
+  parameters, or a DRep's own deposit) is shown as "—" in the texts that name it, instead of 0
+  ada. The transactions already refuse to build without it; only the text was wrong.
 - A list or page whose read failed, with nothing loaded before, said nothing existed: "You haven't
   voted", "No results", "Governance actions with category X don't exist", "No DReps found", "No
   governance actions found", or, for an action opened by its URL, that it does not exist. The DRep

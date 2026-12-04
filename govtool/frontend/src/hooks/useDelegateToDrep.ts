@@ -24,14 +24,17 @@ export const useDelegateTodRep = () => {
       if (!dRepId) return;
       setIsDelegating(dRepId);
       try {
-        if (voter?.isRegisteredAsSoleVoter && !voter?.deposit) {
+        // Null when the provider does not know it; the refund cannot be built
+        // without it.
+        const deposit = voter?.deposit;
+        if (voter?.isRegisteredAsSoleVoter && !deposit) {
           throw new Error(t("errors.appCannotGetDeposit"));
         }
         const certBuilder = CertificatesBuilder.new();
 
-        if (voter?.isRegisteredAsSoleVoter) {
+        if (voter?.isRegisteredAsSoleVoter && deposit) {
           const retirementCert = await buildDRepRetirementCert(
-            voter?.deposit?.toString(),
+            deposit.toString(),
           );
           certBuilder.add(retirementCert);
         }

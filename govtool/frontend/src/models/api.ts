@@ -102,17 +102,18 @@ export type NetworkTotalStake = {
   alwaysNoConfidenceVotingPower: number | null;
 };
 
+/** A counter the backend does not have is null, never 0 (D179). */
 export type NetworkMetrics = {
-  uniqueDelegators: number;
-  totalDelegations: number;
-  totalGovernanceActions: number;
-  totalDRepVotes: number;
-  totalRegisteredDReps: number;
-  totalDRepDistr: number;
-  totalActiveDReps: number;
-  totalInactiveDReps: number;
-  totalActiveCIP119CompliantDReps: number;
-  totalRegisteredDirectVoters: number;
+  uniqueDelegators: number | null;
+  totalDelegations: number | null;
+  totalGovernanceActions: number | null;
+  totalDRepVotes: number | null;
+  totalRegisteredDReps: number | null;
+  totalDRepDistr: number | null;
+  totalActiveDReps: number | null;
+  totalInactiveDReps: number | null;
+  totalActiveCIP119CompliantDReps: number | null;
+  totalRegisteredDirectVoters: number | null;
   noOfCommitteeMembers: number;
   quorumNumerator: number;
   quorumDenominator: number;

@@ -129,26 +129,27 @@ class TxStatus(TypedDict):
     transactionConfirmed: bool
 
 
+# A figure the backend does not have is null, never 0 (D179).
 class NetworkMetrics(TypedDict):
-    uniqueDelegators: int
-    totalDelegations: int
-    totalGovernanceActions: int
-    totalDRepVotes: int
-    totalRegisteredDReps: int
-    totalDRepDistr: int
-    totalActiveDReps: int
-    totalInactiveDReps: int
-    totalActiveCIP119CompliantDReps: int
-    totalRegisteredDirectVoters: int
+    uniqueDelegators: Optional[int]
+    totalDelegations: Optional[int]
+    totalGovernanceActions: Optional[int]
+    totalDRepVotes: Optional[int]
+    totalRegisteredDReps: Optional[int]
+    totalDRepDistr: Optional[int]
+    totalActiveDReps: Optional[int]
+    totalInactiveDReps: Optional[int]
+    totalActiveCIP119CompliantDReps: Optional[int]
+    totalRegisteredDirectVoters: Optional[int]
     noOfCommitteeMembers: int
     quorumNumerator: int
     quorumDenominator: int
 
 class NetworkTotalStake(TypedDict):
-    totalStakeControlledByDReps: int
-    totalStakeControlledBySPOs: int
-    alwaysAbstainVotingPower: int
-    alwaysNoConfidenceVotingPower: int
+    totalStakeControlledByDReps: Optional[int]
+    totalStakeControlledBySPOs: Optional[int]
+    alwaysAbstainVotingPower: Optional[int]
+    alwaysNoConfidenceVotingPower: Optional[int]
 
 class NetworkInfo(TypedDict):
     currentTime: str

@@ -44,17 +44,18 @@ export type NetworkMetrics = {
   quorum_denominator: number | string;
 };
 
+/** Null for a counter this backend does not have, never 0 (D179). */
 export type GetNetworkMetricsResponse = {
-  uniqueDelegators: number;
-  totalDelegations: number;
-  totalGovernanceActions: number;
-  totalDRepVotes: number;
-  totalRegisteredDReps: number;
-  totalDRepDistr: ApiInteger;
-  totalActiveDReps: number;
-  totalInactiveDReps: number;
-  totalActiveCIP119CompliantDReps: number;
-  totalRegisteredDirectVoters: number;
+  uniqueDelegators: number | null;
+  totalDelegations: number | null;
+  totalGovernanceActions: number | null;
+  totalDRepVotes: number | null;
+  totalRegisteredDReps: number | null;
+  totalDRepDistr: ApiInteger | null;
+  totalActiveDReps: number | null;
+  totalInactiveDReps: number | null;
+  totalActiveCIP119CompliantDReps: number | null;
+  totalRegisteredDirectVoters: number | null;
   noOfCommitteeMembers: number;
   quorumNumerator: number;
   quorumDenominator: number;

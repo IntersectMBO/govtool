@@ -71,9 +71,10 @@ export class NetworkService {
    * There is no metrics resource any more: the committee's size and quorum are
    * committee state, the DRep counts are the DRep directory's, and the stake
    * total is the network's. Five of the thirteen had no owner to move to —
-   * they counted rows nothing reads — and those are reported as 0 rather than
-   * failing the whole response, which would take the dashboard down for
-   * numbers no screen renders.
+   * they counted rows nothing reads — and those are null rather than failing
+   * the whole response, which would take the dashboard down for numbers no
+   * screen renders. So is any counter the provider omits: null, never 0, which
+   * would read as a count (D179).
    */
   async getNetworkMetrics(): Promise<GetNetworkMetricsResponse> {
     return this.cacheService.getOrSet('networkMetrics', 'default', () =>
@@ -89,23 +90,21 @@ export class NetworkService {
         ]);
 
         return {
-          uniqueDelegators: 0,
-          totalDelegations: 0,
-          totalGovernanceActions: actions.data.total ?? 0,
-          totalDRepVotes: 0,
-          totalRegisteredDReps: counts?.data.totalRegistered ?? 0,
-          totalDRepDistr: this.toInteger(
-            stake.data.totalStakeControlledByDReps ?? '0',
-          ),
-          totalActiveDReps: counts?.data.totalActive ?? 0,
-          totalInactiveDReps: counts?.data.totalInactive ?? 0,
+          uniqueDelegators: null,
+          totalDelegations: null,
+          totalGovernanceActions: actions.data.total ?? null,
+          totalDRepVotes: null,
+          totalRegisteredDReps: counts?.data.totalRegistered ?? null,
+          totalDRepDistr: this.optional(stake.data.totalStakeControlledByDReps),
+          totalActiveDReps: counts?.data.totalActive ?? null,
+          totalInactiveDReps: counts?.data.totalInactive ?? null,
           // Was "registered with a valid CIP-119 document". Compliance is a
           // property of the document, which chain data no longer resolves.
-          totalActiveCIP119CompliantDReps: 0,
+          totalActiveCIP119CompliantDReps: null,
           // Direct voters are not a ledger concept and are gone from the
           // contract; the nearest fact, a DRep registered with no anchor, is
           // `anonymous` and is a different set.
-          totalRegisteredDirectVoters: 0,
+          totalRegisteredDirectVoters: null,
           noOfCommitteeMembers: committee.data.members.length,
           quorumNumerator: committee.data.quorum.numerator,
           quorumDenominator: committee.data.quorum.denominator,

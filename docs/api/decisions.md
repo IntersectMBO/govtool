@@ -5992,6 +5992,11 @@ Not voted ₳ -2,575,505,526.93 (328.99%). Every live action showed the same.
 - A deposit the backend does not know (`drep_deposit` or `gov_action_deposit` in the epoch
   parameters, or a DRep's own deposit) is shown as "—" in the texts that name it, instead of 0
   ada. The transactions already refuse to build without it; only the text was wrong.
+- `/network/metrics` follows the same rule: a counter it does not have is `null`. That is the five
+  no resource owns any more (delegators, delegations, DRep votes, CIP-119 compliant DReps, direct
+  voters), the DRep counts and the governance action total when the provider omits them, and
+  `totalDRepDistr` when the DRep stake total is missing. No screen renders them; the committee
+  size and quorum the votes panel reads are always present.
 - A list or page whose read failed, with nothing loaded before, said nothing existed: "You haven't
   voted", "No results", "Governance actions with category X don't exist", "No DReps found", "No
   governance actions found", or, for an action opened by its URL, that it does not exist. The DRep

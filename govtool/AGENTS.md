@@ -238,7 +238,8 @@ info.
 No aggregate counter for anything a filtered list's total answers. That is why
 there is no metrics resource; the backend's /network/metrics assembles its
 thirteen counters from the committee, DRep counts, proposal total and stake
-distribution, and reports 0 for the five nothing renders.
+distribution, and reports null for the five nothing renders and for any counter
+the provider omits (D179).
 
 Providers do no caching; the backend owns the cache and warmer. The db-sync
 provider owns its SQL; a changed statement needs a test pinning what the

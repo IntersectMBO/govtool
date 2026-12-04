@@ -474,13 +474,13 @@ describe('GET /network/*', () => {
     );
 
     await expect(service.getNetworkMetrics()).resolves.toEqual({
-      // The five nothing owns any more. Reported as 0 rather than failing the
-      // response: no screen renders them.
-      uniqueDelegators: 0,
-      totalDelegations: 0,
-      totalDRepVotes: 0,
-      totalActiveCIP119CompliantDReps: 0,
-      totalRegisteredDirectVoters: 0,
+      // The five nothing owns any more: null, never 0 (D179), rather than
+      // failing the response, since no screen renders them.
+      uniqueDelegators: null,
+      totalDelegations: null,
+      totalDRepVotes: null,
+      totalActiveCIP119CompliantDReps: null,
+      totalRegisteredDirectVoters: null,
       // The eight that moved to the resource that owns them.
       totalGovernanceActions: 50,
       totalRegisteredDReps: 700,
@@ -490,6 +490,39 @@ describe('GET /network/*', () => {
       noOfCommitteeMembers: 7,
       quorumNumerator: 2,
       quorumDenominator: 3,
+    });
+  });
+
+  it('metrics reports a figure the provider does not have as null, not 0', async () => {
+    // No DRep counts method, no proposal total, no DRep stake total.
+    const service = new NetworkService(
+      chain({
+        network: {
+          getStakeDistribution: () =>
+            Promise.resolve(env({ totalActiveStake: '53000000000000000' })),
+        },
+        governance: {
+          dreps: {},
+          proposals: { list: () => Promise.resolve(env({ elements: [] })) },
+          committee: {
+            getCommittee: () =>
+              Promise.resolve(
+                env({ members: [], quorum: QUORUM, enactedBy: null }),
+              ),
+          },
+        },
+      }),
+      passthroughCache(),
+    );
+
+    await expect(service.getNetworkMetrics()).resolves.toMatchObject({
+      totalGovernanceActions: null,
+      totalRegisteredDReps: null,
+      totalActiveDReps: null,
+      totalInactiveDReps: null,
+      totalDRepDistr: null,
+      // A dissolved committee is a real 0.
+      noOfCommitteeMembers: 0,
     });
   });
 });

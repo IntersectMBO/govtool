@@ -206,8 +206,9 @@ const BACKEND_CAVEATS: readonly Caveat[] = [
       'assembles the counters from the DRep counts, the proposal total, the ' +
       'committee and the stake distribution. The five no resource owns — ' +
       'delegator and delegation counts, DRep vote count, CIP-119 compliance ' +
-      'and direct voters — are reported as 0, and so is the DRep stake total ' +
-      'under a provider that cannot aggregate it.',
+      'and direct voters — are null, and so is any counter the provider ' +
+      'omits, such as the DRep stake total under a provider that cannot ' +
+      'aggregate it (D179).',
   },
   {
     feature: 'drep.directory',

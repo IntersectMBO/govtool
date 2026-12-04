@@ -210,8 +210,8 @@ underneath:
 - `GET /network/metrics` still answers its thirteen counters. The contract has
   no metrics resource, so [network.service.ts](src/network/network.service.ts)
   assembles them from the committee, the DRep counts, the proposal total and
-  the stake distribution, and reports `0` for the five that count rows no
-  screen renders.
+  the stake distribution. It reports `null` for the five that count rows no
+  screen renders, and for any counter the provider omits (D179).
 
 ## Known limitations
 

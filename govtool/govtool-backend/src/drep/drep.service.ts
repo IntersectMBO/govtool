@@ -247,15 +247,10 @@ export class DRepService {
   }
 
   /**
-   * The legacy endpoint answered 0 for a credential with no distribution row.
-   * Voting power is a field on the DRep now rather than a lookup of its own,
-   * so an unknown credential is a `NOT_FOUND` and becomes the same 0.
-   */
-  /**
    * The DRep's figure in the newest snapshot, or null when there is none: a
    * DRep registered since the snapshot (db-sync), one whose amount the
-   * provider did not report (Koios), or an id that names no DRep. Null, never
-   * 0 (D179).
+   * provider did not report (Koios), or an id that names no DRep (a
+   * `NOT_FOUND`). Null, never 0 (D179); the legacy endpoint answered 0.
    */
   async getVotingPower(drepId: string): Promise<ApiInteger | null> {
     return this.cacheService.getOrSet('drepVotingPower', drepId, () =>

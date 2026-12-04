@@ -5981,7 +5981,8 @@ Not voted ₳ -2,575,505,526.93 (328.99%). Every live action showed the same.
   for an account the provider has no record of, 503 for a failed read and 501 for a provider
   without account voting power, such as the fixture, which used to show every wallet as ₳0 (amends
   the fixture note in D133). The frontend shows either as "—" and no longer waits for the figure,
-  so the caveat is gone.
+  so the caveat is gone. It does not retry a 501, which a retry cannot change, so the "—" shows at
+  once rather than after react-query's three retries.
 - A DRep's voting power is `null` when the newest snapshot has no figure for it: db-sync sends
   that for a DRep registered since the snapshot, and Koios also when it reports no amount. Its
   one meaning is "no figure", never 0. `/drep/get-voting-power` answers JSON `null` for it, and

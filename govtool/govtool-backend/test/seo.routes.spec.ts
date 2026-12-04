@@ -130,16 +130,6 @@ describe('SEO routes', () => {
     );
   });
 
-  it('writes the body summary', async () => {
-    const res = await request(server.getHttpServer())
-      .get('/seo/body')
-      .set('X-Seo-Path', `/governance_actions/${ACTION}`)
-      .expect(200);
-    expect(res.text).toBe(
-      '<main data-seo><h1>Fund the tooling</h1><p>Info action · voting open until 30 Nov 2026. A plan.</p></main>',
-    );
-  });
-
   it.each([
     ['no header', undefined],
     ['an over-long header', `/${'a'.repeat(3000)}`],

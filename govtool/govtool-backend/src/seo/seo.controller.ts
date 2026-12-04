@@ -15,8 +15,8 @@ import { SeoService } from './seo.service';
 const CARD_FILE = /^([0-9a-f]{12})\.png$/;
 
 /**
- * The SEO surface. The frontend's nginx includes /seo/head and /seo/body
- * into every page (passing the page path in X-Seo-Path), and proxies its
+ * The SEO surface. The frontend's nginx includes /seo/head into every
+ * page (passing the page path in X-Seo-Path), and proxies its
  * /og/ and /sitemap.xml locations to /seo/image and /seo/sitemap.xml.
  */
 @Controller('seo')
@@ -32,16 +32,6 @@ export class SeoController {
     response.type('text/html; charset=utf-8');
     response.setHeader('Cache-Control', 'no-store');
     return this.seo.head(path);
-  }
-
-  @Get('body')
-  body(
-    @Headers('x-seo-path') path: string | undefined,
-    @Res({ passthrough: true }) response: Response,
-  ): Promise<string> {
-    response.type('text/html; charset=utf-8');
-    response.setHeader('Cache-Control', 'no-store');
-    return this.seo.body(path);
   }
 
   @Get('sitemap.xml')

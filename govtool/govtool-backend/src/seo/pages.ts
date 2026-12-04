@@ -42,7 +42,7 @@ export type PageInfo = {
   noindex: boolean;
   card: CardInput | null;
   breadcrumbs: Breadcrumb[];
-  summary: { heading: string; lines: string[] };
+  heading: string;
   drepName?: string;
 };
 
@@ -149,7 +149,7 @@ const defaults = (kind: PageKind): PageInfo => ({
   noindex: true,
   card: null,
   breadcrumbs: [],
-  summary: { heading: DEFAULT_TITLE, lines: [SITE_DESCRIPTION] },
+  heading: DEFAULT_TITLE,
 });
 
 type Parts = {
@@ -181,11 +181,7 @@ const assemble = (kind: PageKind, parts: Parts): PageInfo => {
     noindex: parts.noindex ?? false,
     card: parts.card ?? null,
     breadcrumbs,
-    summary: {
-      heading:
-        kind === 'home' ? HOME_TITLE : truncate(parts.heading, TITLE_MAX),
-      lines: [parts.description],
-    },
+    heading: kind === 'home' ? HOME_TITLE : truncate(parts.heading, TITLE_MAX),
   };
   if (parts.drepName !== undefined) info.drepName = parts.drepName;
   return info;

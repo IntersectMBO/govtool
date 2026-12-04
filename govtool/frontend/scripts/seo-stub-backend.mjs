@@ -28,9 +28,6 @@ http
       if (req.url === "/seo/head") {
         return send(200, "text/html; charset=utf-8", `<title data-seo>Stub ${escape(path)}</title>`);
       }
-      if (req.url === "/seo/body") {
-        return send(200, "text/html; charset=utf-8", "<main data-seo><h1>Stub body</h1></main>");
-      }
       if (req.url === "/seo/sitemap.xml") {
         return send(200, "application/xml", "<urlset>stub</urlset>");
       }

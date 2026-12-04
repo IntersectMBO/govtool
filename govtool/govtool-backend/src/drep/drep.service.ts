@@ -251,12 +251,18 @@ export class DRepService {
    * Voting power is a field on the DRep now rather than a lookup of its own,
    * so an unknown credential is a `NOT_FOUND` and becomes the same 0.
    */
-  async getVotingPower(drepId: string): Promise<ApiInteger> {
+  /**
+   * The DRep's figure in the newest snapshot, or null when there is none: a
+   * DRep registered since the snapshot (db-sync), one whose amount the
+   * provider did not report (Koios), or an id that names no DRep. Null, never
+   * 0 (D179).
+   */
+  async getVotingPower(drepId: string): Promise<ApiInteger | null> {
     return this.cacheService.getOrSet('drepVotingPower', drepId, () =>
       asHttp(async () => {
         const drep = await this.findDRep(legacyDRepCandidates(drepId));
         return drep?.votingPower === null || drep?.votingPower === undefined
-          ? 0
+          ? null
           : dbInteger(drep.votingPower.amount);
       }),
     );
@@ -327,9 +333,10 @@ export class DRepService {
                   // directory, whose search takes CIP-105.
                   view: drepIdToCip105(drep.id),
                   hashRaw: drepIdToHex(drep.id),
+                  // Null, never 0, for a DRep with no snapshot figure (D179).
                   votingPower:
                     drep.votingPower == null
-                      ? 0
+                      ? null
                       : dbInteger(drep.votingPower.amount),
                   // The DRep's CIP-119 name, through the metadata service.
                   givenName:

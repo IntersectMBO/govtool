@@ -190,6 +190,9 @@ underneath:
   account voting power (the fixture) a 501, which the frontend shows as "—"
   (D179). A failure is logged and never cached, so the next request asks
   again.
+- `GET /drep/get-voting-power/:drepId` and `GET /drep/voting-power-list`
+  answer `null` for a DRep the newest snapshot has no figure for (registered
+  since, or no amount from Koios), never 0 (D179).
 - With a `drepId`, `GET /proposal/list` leaves out the actions that DRep has
   voted on and `GET /proposal/get` returns its vote. A `drepId` that names no
   DRep, such as the text `undefined` a disconnected frontend sends, is

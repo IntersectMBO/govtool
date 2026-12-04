@@ -503,7 +503,7 @@ describe('LOWER: laundering an absence into a number', () => {
     await expect(service.getVotingPower(STAKE_KEY)).resolves.toBe(0);
   });
 
-  it('turns an unknown DRep voting power into 0 on the batch route', async () => {
+  it('answers null for a DRep with no voting power figure on the batch route', async () => {
     const cache = passthroughCache();
     const api = chain({
       governance: {
@@ -520,7 +520,7 @@ describe('LOWER: laundering an absence into a number', () => {
       {
         view: drepIdToCip105(DREP_ID),
         hashRaw: HASH,
-        votingPower: 0,
+        votingPower: null,
         givenName: null,
       },
     ]);

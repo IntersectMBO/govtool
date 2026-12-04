@@ -5982,10 +5982,13 @@ Not voted ₳ -2,575,505,526.93 (328.99%). Every live action showed the same.
   without account voting power, such as the fixture, which used to show every wallet as ₳0 (amends
   the fixture note in D133). The frontend shows either as "—" and no longer waits for the figure,
   so the caveat is gone.
-- `/drep/voting-power-list` answers `null` rather than 0 for a predefined option the stake
-  distribution has no figure for. `/drep/get-voting-power` is unchanged: its 0 is for a DRep with
-  no record or no snapshot row, which the ledger counts as 0, and read failures already reach the
-  client as errors.
+- A DRep's voting power is `null` when the newest snapshot has no figure for it: db-sync sends
+  that for a DRep registered since the snapshot, and Koios also when it reports no amount. Its
+  one meaning is "no figure", never 0. `/drep/get-voting-power` answers JSON `null` for it, and
+  for an id that names no DRep; `/drep/voting-power-list` answers `null` for it, and for a
+  predefined option the stake distribution has no figure for. The directory card, a DRep's page
+  and the dashboard's voting power chip show "—". Read failures still reach the client as
+  errors.
 - A list or page whose read failed, with nothing loaded before, said nothing existed: "You haven't
   voted", "No results", "Governance actions with category X don't exist", "No DReps found", "No
   governance actions found", or, for an action opened by its URL, that it does not exist. The DRep

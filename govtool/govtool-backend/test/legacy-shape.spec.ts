@@ -1469,7 +1469,8 @@ describe('GET /drep/voting-power-list and /drep/get-voting-power/:drepId', () =>
       {
         view: drepIdToCip105(scriptId),
         hashRaw: 'b'.repeat(56),
-        votingPower: 0,
+        // No figure in the snapshot (registered since): null, never 0 (D179).
+        votingPower: null,
         givenName: null,
       },
     ]);
@@ -1536,7 +1537,7 @@ describe('GET /drep/voting-power-list and /drep/get-voting-power/:drepId', () =>
     ]);
   });
 
-  it('returns a bare number, and 0 for a credential the provider does not know', async () => {
+  it('returns a bare number, and null for a DRep with no figure or no record', async () => {
     const withPower = drepService({
       governance: {
         dreps: {
@@ -1558,7 +1559,17 @@ describe('GET /drep/voting-power-list and /drep/get-voting-power/:drepId', () =>
         },
       },
     });
-    await expect(none.getVotingPower(DREP_ID)).resolves.toBe(0);
+    await expect(none.getVotingPower(DREP_ID)).resolves.toBeNull();
+
+    // db-sync sends null for a DRep registered since the newest snapshot.
+    const unsnapshotted = drepService({
+      governance: {
+        dreps: {
+          get: () => Promise.resolve(env(fullDRep({ votingPower: null }))),
+        },
+      },
+    });
+    await expect(unsnapshotted.getVotingPower(DREP_ID)).resolves.toBeNull();
   });
 });
 

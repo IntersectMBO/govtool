@@ -171,7 +171,10 @@ export type DrepDataDTO = {
   type: "DRep" | "SoleVoter";
   url?: string;
   view: string;
-  /** null when the DRep has no figure in the epoch's snapshot (D179). */
+  /**
+   * null when there is no figure in the newest snapshot: the DRep registered
+   * since, or the provider reported no amount. Shown as "—", never 0 (D179).
+   */
   votingPower: number | null;
   imageUrl: string | null;
   identityReferences: Reference[];

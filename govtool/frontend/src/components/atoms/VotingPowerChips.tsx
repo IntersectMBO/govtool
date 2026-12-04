@@ -6,7 +6,8 @@ import { useScreenDimension, useTranslation } from "@hooks";
 import { adaOrUnknown, correctVoteAdaFormat } from "@utils";
 
 type VotingPowerChipsProps = {
-  votingPower?: number;
+  /** null or undefined shows "—": no figure, never 0 (D179). */
+  votingPower?: number | null;
   isLoading?: boolean;
   isShown?: boolean;
 };

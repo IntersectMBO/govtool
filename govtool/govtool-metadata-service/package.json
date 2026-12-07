@@ -43,7 +43,8 @@
   "resolutions": {
     "deepmerge-ts": "^8.0.2",
     "lodash": "^4.18.1",
-    "mysql2": "^3.24.3"
+    "mysql2": "^3.24.3",
+    "effect": "^3.22.1"
   },
   "engines": {
     "node": ">=20.19.0"

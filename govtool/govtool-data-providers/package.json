@@ -1,7 +1,7 @@
 {
   "name": "@govtool/data-providers",
   "version": "0.3.0",
-  "description": "Provider-agnostic TypeScript contracts for GovTool chain data, off-chain metadata and pinning. Interfaces only \u2014 no implementation, no transport.",
+  "description": "Provider-agnostic TypeScript contracts for GovTool chain data, off-chain metadata and pinning. Interfaces only — no implementation, no transport.",
   "license": "Apache-2.0",
   "private": true,
   "sideEffects": false,
@@ -90,5 +90,10 @@
     "prettier": "^3.4.2",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.20.0"
+  },
+  "overrides": {
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "^11.0.8"
+    }
   }
 }

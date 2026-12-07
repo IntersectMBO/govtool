@@ -263,9 +263,12 @@ ${SEO_PROXY_COMMON}
     proxy_read_timeout 15s;
   }"
 else
+  # The includes fall back to their stubs. An error status, not an empty
+  # answer: an include whose location returns an empty body itself prints
+  # its stub twice.
   SEO_LOCATIONS_CONFIG="  location /__seo/ {
     internal;
-    return 204;
+    return 404;
   }
 
   location = /sitemap.xml {

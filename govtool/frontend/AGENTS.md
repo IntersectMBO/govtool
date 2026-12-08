@@ -143,8 +143,11 @@ Only route names are renamed: a renamed first segment goes in
 LEGACY_PATH_SEGMENTS and a renamed second one in LEGACY_CHILD_SEGMENTS, both in
 src/consts/paths.ts.
 
-Wallet-only pages are top-level routes that redirect from a useEffect when no
-wallet is connected; copy CreateGovernanceAction.tsx.
+Wallet flows (creating an action, registering, retiring, editing DRep info,
+choosing a stake key) are top-level routes that redirect from a useEffect when
+no wallet is connected; copy CreateGovernanceAction.tsx. The dashboard pages
+(/dashboard and the notification pages) sit inside the Dashboard route
+instead, whose layout does that redirect for them.
 
 A new page touches src/consts/paths.ts, src/pages/index.ts, App.tsx
 (walletOptionalRoutes when it has both layouts), utils/getPageTitle.ts and
@@ -236,14 +239,16 @@ and WalletOption replaces them once enable settles with the walletConnection
 modal (organisms/WalletConnect: checking then a summary, or the failure read
 from the error text by utils/walletConnect.ts). Its close button keeps
 confirm-modal-button, which the E2E login clicks (with several stake keys it
-waits for /stake_keys instead, then dismisses the modal Continue opens); Disconnect opens the
+waits for /my/stake-key instead, then dismisses the modal Continue opens); Disconnect opens the
 disconnectWallet modal (confirm-disconnect-button). The avatar opens the profile
 popup (organisms/ProfileMenu) and the wallet pill the wallet popup
 (organisms/ConnectedWalletCard, also in the phone drawer); there is no /profile
 page. View Profile and the connection summary open the profile popup through
 utils/profileMenu.ts, or go to the dashboard where no avatar is shown (phones).
-Switch wallet disconnects without the reload and opens the wallet chooser,
-because enable does nothing while a wallet is enabled.
+Switch wallet disconnects, reloads and then reopens the wallet chooser
+(hooks/useConnectedWallet.ts): several queries are keyed without the stake key,
+so only a reload drops the old wallet's data, and enable does nothing while a
+wallet is enabled.
 
 Each page has one main landmark, which TopNav's skip link focuses: public page
 shells pass component="main" to PageContainer (or a Box), while the Dashboard
@@ -263,7 +268,8 @@ exposes them as theme.palette.ds, and the older palette keys keep their names
 with the new values. The type scale is src/consts/typography.ts, used by the
 Typography atom: the Figma names (paragraphSM, tagline...) plus the old names
 mapped to the nearest size. Geist and Geist Mono are self-hosted through
-src/fonts.ts; nothing loads Google Fonts. Icons come from lucide-react, pinned to
+src/fonts.ts; the app loads nothing from Google Fonts. The standalone
+maintenance page (maintenance-page/index.html) still loads Poppins from there. Icons come from lucide-react, pinned to
 an exact version. Rebuilt pages sit in the PageContainer atom (1180px). The
 governance action lists share GovernanceActionsHeader (title, Create Governance
 Action, tabs) and a search, sort and filter-sidebar frame:

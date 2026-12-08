@@ -36,21 +36,6 @@ const Dot = ({ color }: { color: string }) => (
   <Box component="span" sx={{ backgroundColor: color, borderRadius: "2px", display: "inline-block", height: 8, width: 8 }} />
 );
 
-const voteCount = (proposal: ProposalData) => {
-  const p = proposal as ProposalData & Record<string, number | undefined>;
-  return [
-    "dRepYesVotes",
-    "dRepNoVotes",
-    "dRepAbstainVotes",
-    "poolYesVotes",
-    "poolNoVotes",
-    "poolAbstainVotes",
-    "ccYesVotes",
-    "ccNoVotes",
-    "ccAbstainVotes",
-  ].reduce((sum, key) => sum + (typeof p[key] === "number" ? (p[key] as number) : 0), 0);
-};
-
 const PulseRow = ({
   proposal,
   record,
@@ -121,10 +106,8 @@ const PulseRow = ({
           />
         ))}
         <Box sx={{ ...mono, alignItems: "center", color: ds.gray["600"], display: "flex", flexWrap: "wrap", gap: 1 }}>
-          <Box component="span" sx={{ color: ds.gray["900"], fontWeight: 500 }}>
-            {t("landing.pulse.votes", { count: voteCount(proposal) })}
-          </Box>
-          <span>·</span>
+          {/* No count of votes cast is known: the DRep and SPO tallies are
+              stake and the committee's are members, so they do not add up. */}
           <Dot color={ds.success["600"]} />
           {t("landing.pulse.yes")}
           <Dot color={ds.error["600"]} />

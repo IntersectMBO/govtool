@@ -1449,8 +1449,6 @@
       "eyebrow": "Proposed actions",
       "title": "The pulse of Cardano governance.",
       "seeAll": "See all governance proposals",
-      "votes_one": "{{count}} vote",
-      "votes_other": "{{count}} votes",
       "yes": "Yes",
       "no": "No",
       "threshold": "Threshold",

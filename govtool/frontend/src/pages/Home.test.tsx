@@ -78,8 +78,11 @@ const proposal = (n: number, over: Record<string, unknown> = {}) => ({
   expiryDate: new Date(NOW.getTime() + 2 * 86400000).toISOString(),
   expiryEpochNo: 664,
   details: { data: { tag: "InfoAction" } },
-  dRepYesVotes: 2,
+  // Tally fields are lovelace for DReps and SPOs and members for the
+  // committee: 3.6B ada of DRep yes is not 3.6 quadrillion votes.
+  dRepYesVotes: 3_600_000_000_000_000,
   dRepNoVotes: 1,
+  ccYesVotes: 2,
   ...over,
 });
 
@@ -182,7 +185,8 @@ describe("Home", () => {
     renderHome();
     expect(screen.getAllByTestId("pulse-row")).toHaveLength(3);
     expect(screen.getByText("₳ 103.00k")).toBeInTheDocument();
-    expect(screen.getAllByText("3 votes")).toHaveLength(3);
+    // No vote count is known from the tallies, so none is printed.
+    expect(screen.queryByText(/\d votes?$/)).toBeNull();
   });
 
   it("leaves DReps who asked not to be listed off the leaderboard", () => {

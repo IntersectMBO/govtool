@@ -92,7 +92,8 @@ export class AccountService {
    * current delegation is AdaHolderService.getCurrentDelegation's answer.
    * An account delegates a handful of times, so the whole history is read and
    * paged here: the contract fixes no order, and a provider may omit the
-   * total. 501 where the provider has no history.
+   * total. A malformed key is a 400 under every provider; 501 where the
+   * provider has no history.
    */
   async getDelegationHistory(
     stakeKey: string,
@@ -104,12 +105,15 @@ export class AccountService {
       stakeKey,
       () =>
         asHttp(async () => {
+          // The key first, so a malformed one is a 400 under every provider,
+          // as on the other account routes, not the 501 of a provider
+          // without the history.
+          const stakeAddress = await this.network.stakeAddress(stakeKey);
           const accounts = withMethod(
             this.chain.accounts,
             'listDelegationHistory',
             'accounts.listDelegationHistory',
           );
-          const stakeAddress = await this.network.stakeAddress(stakeKey);
           const events = await readAll(
             (q) =>
               accounts.listDelegationHistory(stakeAddress, {

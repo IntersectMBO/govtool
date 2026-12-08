@@ -5955,9 +5955,10 @@ backend declared `account.delegationHistory` unavailable only because no route c
 - Pages count from 1, as in the contract, with a default of page 1 of 10 and at most
   `MAX_PAGE_SIZE` rows. `page=0` or `pageSize=0` answers 400 rather than being read as 1: the
   legacy lists answer the same envelope from page 0, and a caller paging this route like them
-  would otherwise get the first page twice. `dRepId` is the CIP-129 id and null for the predefined targets; `time` is
-  null where the provider does not date the event. `stakeKey` takes the forms the ada-holder
-  routes take.
+  would otherwise get the first page twice. `dRepId` is the CIP-129 id and null for the
+  predefined targets; `time` is null where the provider does not date the event. `stakeKey`
+  takes the forms the ada-holder routes take, and is checked before anything else: a malformed
+  one answers 400 under every provider.
 - The backend reads the whole history (`readAll`, `kind: 'governance'`) and orders and pages it
   itself: the contract fixes no order, and a provider may omit `total`. An account delegates a
   handful of times, so the read stays small. Pool delegations are left out even if a provider
@@ -5965,7 +5966,7 @@ backend declared `account.delegationHistory` unavailable only because no route c
 - The feature follows the provider, as `survey.linkedVoting` does: `ProviderSurface` reads
   `chain.accounts.listDelegationHistory`, so db-sync serves it and Koios, Blockfrost and the
   fixture, which do not implement the method, declare it unavailable with cause `noSource`. The
-  route answers 501 there.
+  route answers 501 there for a well-formed key.
 - The cache namespace is wallet state: a new block clears it with the current delegation, so
   the wallet's own delegation shows on its next read.
 

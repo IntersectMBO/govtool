@@ -201,6 +201,29 @@ describe('AccountService.getDelegationHistory', () => {
       accounts.getDelegationHistory(STAKE_KEY, 1, 10),
     ).rejects.toMatchObject({ status: 501 });
   });
+
+  it.each([['not-a-stake-key'], [`e0${'a'.repeat(55)}`], ['stake_test1abc']])(
+    'refuses the malformed key %s with 400 before asking the provider',
+    async (stakeKey) => {
+      const { accounts, listDelegationHistory } = service([]);
+      await expect(
+        accounts.getDelegationHistory(stakeKey, 1, 10),
+      ).rejects.toMatchObject({ status: 400 });
+      expect(listDelegationHistory).not.toHaveBeenCalled();
+    },
+  );
+
+  it('refuses a malformed key with 400 where the provider has no history', async () => {
+    // As on the other account routes: the key is checked first, so a bad one
+    // is the caller's error under every provider, not a 501.
+    const accounts = new AccountService(
+      chain({ accounts: {} }),
+      passthroughCache(),
+    );
+    await expect(
+      accounts.getDelegationHistory('not-a-stake-key', 1, 10),
+    ).rejects.toMatchObject({ status: 400 });
+  });
 });
 
 describe('GET /account/:stakeKey/delegation-history', () => {

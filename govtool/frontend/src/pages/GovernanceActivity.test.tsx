@@ -172,15 +172,15 @@ describe("GovernanceActivity", () => {
     expect(value).toHaveAccessibleName(/more than 50 actions/);
   });
 
-  it("does not claim exact ratification counts from a full, recent decided list", () => {
+  it("counts every recent ratification, since the decided list is whole", () => {
+    // It used to hold only the 20 newest submissions, so 20 recent decisions
+    // meant the count was unknown; it now holds every decided action.
     mocks.decidedActions = Array.from({ length: 20 }, (_, n) =>
       decided(n + 10, { ratified_time: daysAgo(1), enacted_time: daysAgo(0.5) }),
     );
     renderPage();
-    const value = screen.getByTestId("activity-stat-ratified-value");
-    expect(value).toHaveTextContent("—");
-    expect(value).toHaveAccessibleName(/more decisions/);
-    expect(screen.getByTestId("activity-stat-enacted-value")).toHaveTextContent("—");
+    expect(screen.getByTestId("activity-stat-ratified-value")).toHaveTextContent("20");
+    expect(screen.getByTestId("activity-stat-enacted-value")).toHaveTextContent("20");
   });
 
   it("lists openings and decisions in the feed, newest first", () => {

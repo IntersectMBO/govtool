@@ -10,7 +10,6 @@ import {
   useTranslation,
 } from "@hooks";
 import { LINKS } from "@/consts/links";
-import { DECIDED_ACTIONS_LIMIT } from "@/hooks/queries/useGetDecidedActionsQuery";
 import { ds, RADIUS } from "@/consts/designTokens";
 import { activityCounts, formatUtc } from "@/utils/governanceActivity";
 
@@ -85,9 +84,9 @@ export const ActivityOverview = () => {
   const counts = activityCounts(
     liveProposals,
     liveProposalsTotal,
+    // The whole decided list, so nothing in the 30-day window is missing.
     decidedActions,
     new Date(),
-    DECIDED_ACTIONS_LIMIT,
   );
   const cappedLabel = (value: number | undefined) =>
     (!areDecidedActionsLoading && value === undefined

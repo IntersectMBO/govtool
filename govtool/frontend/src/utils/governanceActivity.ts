@@ -24,12 +24,30 @@ const within = (time: string | null | undefined, from: number, to: number) => {
   return at > from && at <= to;
 };
 
-const latestTime = ({ status_times: times }: ActivityDecided) =>
+const latestTime = ({ status_times: times }: Pick<ActivityDecided, "status_times">) =>
   Math.max(
     ...[times.ratified_time, times.enacted_time, times.expired_time, times.dropped_time]
       .filter((time): time is string => !!time)
       .map((time) => new Date(time).getTime()),
   );
+
+/**
+ * The ratified, enacted and expired actions among `actions`, most recently
+ * decided first. /governance-actions sorts only by submission, so the newest
+ * decisions are not its first page: an action submitted long ago can be the
+ * latest one decided.
+ */
+export const decidedByLatest = <
+  T extends Pick<GovernanceActionRecord, "status" | "status_times">,
+>(actions: T[]): T[] =>
+  actions
+    .filter(
+      ({ status }) =>
+        status.ratified_epoch !== null ||
+        status.enacted_epoch !== null ||
+        status.expired_epoch !== null,
+    )
+    .sort((a, b) => latestTime(b) - latestTime(a));
 
 /**
  * The overview figures. A figure is undefined when the list it counts is only

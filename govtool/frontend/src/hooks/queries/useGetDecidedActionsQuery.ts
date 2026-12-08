@@ -1,23 +1,24 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 
-import { QUERY_KEYS } from "@consts";
-import { getGovernanceActionHistory } from "@services";
+import { useDRepDashboardActions } from "@/hooks/queries/useDRepDashboard";
+import { decidedByLatest } from "@/utils/governanceActivity";
 
-const DECIDED_STATUSES = ["ratified", "enacted", "expired"];
-
-/** How many decided actions the shared query loads. */
-export const DECIDED_ACTIONS_LIMIT = 20;
-
-/** The most recently concluded governance actions: ratified, enacted or expired. */
-export const useGetDecidedActionsQuery = (limit = DECIDED_ACTIONS_LIMIT) => {
-  const { data, isLoading } = useQuery({
-    queryKey: [QUERY_KEYS.useGetDecidedActionsKey, limit],
-    queryFn: () =>
-      getGovernanceActionHistory("", DECIDED_STATUSES, "newestFirst", 1, limit),
-  });
+/**
+ * Every ratified, enacted or expired governance action, most recently decided
+ * first. It reads the whole action list the governance pages already share,
+ * since the backend sorts only by submission: a page of the newest
+ * submissions would leave out an older action decided last.
+ */
+export const useGetDecidedActionsQuery = () => {
+  const { actions, isLoading, isError } = useDRepDashboardActions();
+  const decidedActions = useMemo(
+    () => (actions ? decidedByLatest(actions) : []),
+    [actions],
+  );
 
   return {
-    decidedActions: data ?? [],
+    decidedActions,
     areDecidedActionsLoading: isLoading,
+    isDecidedActionsError: isError,
   };
 };

@@ -7,6 +7,7 @@ import { getGovActionCIP129Id } from "../getGovActionId";
 import {
   activityCounts,
   activityEvents,
+  decidedByLatest,
   daysLeft,
   formatUtc,
   groupByUtcDay,
@@ -46,6 +47,42 @@ const decided = (
   tx_hash: "bb".repeat(32),
   type: "ParameterChange",
   ...over,
+});
+
+describe("decidedByLatest", () => {
+  const record = (
+    id: string,
+    submitted: string,
+    epochs: { ratified?: number; expired?: number; dropped?: number },
+    times: { ratified?: string; enacted?: string; expired?: string; dropped?: string },
+  ) => ({
+    id,
+    time: submitted,
+    status: {
+      ratified_epoch: epochs.ratified ?? null,
+      enacted_epoch: times.enacted ? (epochs.ratified ?? 0) + 1 : null,
+      dropped_epoch: epochs.dropped ?? null,
+      expired_epoch: epochs.expired ?? null,
+    },
+    status_times: {
+      ratified_time: times.ratified ?? null,
+      enacted_time: times.enacted ?? null,
+      dropped_time: times.dropped ?? null,
+      expired_time: times.expired ?? null,
+    },
+  });
+
+  it("orders ratified, enacted and expired actions by when they were decided", () => {
+    const ordered = decidedByLatest([
+      // Submitted last, decided first.
+      record("new-submission", ago(5 * DAY), { expired: 600 }, { expired: ago(4 * DAY) }),
+      // Submitted long ago, ratified yesterday.
+      record("old-submission", ago(90 * DAY), { ratified: 601 }, { ratified: ago(1 * DAY) }),
+      record("live", ago(2 * DAY), {}, {}),
+      record("dropped", ago(3 * DAY), { dropped: 602 }, { dropped: ago(0.5 * DAY) }),
+    ]);
+    expect(ordered.map(({ id }) => id)).toEqual(["old-submission", "new-submission"]);
+  });
 });
 
 describe("activityCounts", () => {

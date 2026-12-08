@@ -16,6 +16,7 @@ import type {
 import { AccountController } from '../src/account/account.controller';
 import { AccountService } from '../src/account/account.service';
 import { CacheService } from '../src/cache/cache.service';
+import { legacyStakeAddress } from '../src/common/legacy-ids';
 import { ConfigService } from '../src/config/config.service';
 import { drepId } from './ids';
 
@@ -27,16 +28,20 @@ function env<T>(data: T): Envelope<T> {
   return { data, meta: { ...META } };
 }
 
-/** A cache that never caches, so each test sees the stub it set up. */
-function passthroughCache(): CacheService {
+function cacheFor(seconds: number): CacheService {
   const config = {
     get: () => ({
-      cacheDurationSeconds: 0,
-      drepListCacheDurationSeconds: 0,
+      cacheDurationSeconds: seconds,
+      drepListCacheDurationSeconds: seconds,
       cacheMaxEntries: 1_000,
     }),
   } as unknown as ConfigService;
   return new CacheService(config);
+}
+
+/** A cache that never caches, so each test sees the stub it set up. */
+function passthroughCache(): CacheService {
+  return cacheFor(0);
 }
 
 /** Typed per namespace, so a stub cannot return an invalid page. */
@@ -212,6 +217,25 @@ describe('AccountService.getDelegationHistory', () => {
       expect(listDelegationHistory).not.toHaveBeenCalled();
     },
   );
+
+  it('reads one account once, however its key is spelled', async () => {
+    const listDelegationHistory = history([toDRep('a', 510, 'aa'.repeat(32))]);
+    const accounts = new AccountService(
+      chain({ accounts: { listDelegationHistory } }),
+      cacheFor(60),
+    );
+    const bech32 = legacyStakeAddress(STAKE_KEY);
+    for (const spelling of [
+      STAKE_KEY,
+      STAKE_KEY.toUpperCase(),
+      bech32,
+      bech32.toUpperCase(),
+    ]) {
+      const { total } = await accounts.getDelegationHistory(spelling, 1, 10);
+      expect(total).toBe(1);
+    }
+    expect(listDelegationHistory).toHaveBeenCalledTimes(1);
+  });
 
   it('refuses a malformed key with 400 where the provider has no history', async () => {
     // As on the other account routes: the key is checked first, so a bad one

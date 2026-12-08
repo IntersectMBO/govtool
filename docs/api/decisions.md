@@ -5968,7 +5968,8 @@ backend declared `account.delegationHistory` unavailable only because no route c
   fixture, which do not implement the method, declare it unavailable with cause `noSource`. The
   route answers 501 there for a well-formed key.
 - The cache namespace is wallet state: a new block clears it with the current delegation, so
-  the wallet's own delegation shows on its next read.
+  the wallet's own delegation shows on its next read. It is keyed by the stake address the key
+  names, so every spelling of one account (hex in either case, bech32) shares one entry.
 
 ## D179 — `/network/total-stake` reports a missing figure as null
 

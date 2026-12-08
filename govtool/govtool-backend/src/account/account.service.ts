@@ -100,37 +100,18 @@ export class AccountService {
     page: number,
     pageSize: number,
   ): Promise<DelegationHistoryResponse> {
-    const rows = await this.cacheService.getOrSet(
-      'accountDelegationHistory',
-      stakeKey,
-      () =>
-        asHttp(async () => {
-          // The key first, so a malformed one is a 400 under every provider,
-          // as on the other account routes, not the 501 of a provider
-          // without the history.
-          const stakeAddress = await this.network.stakeAddress(stakeKey);
-          const accounts = withMethod(
-            this.chain.accounts,
-            'listDelegationHistory',
-            'accounts.listDelegationHistory',
-          );
-          const events = await readAll(
-            (q) =>
-              accounts.listDelegationHistory(stakeAddress, {
-                ...q,
-                kind: 'governance',
-              }),
-            { label: 'delegation history' },
-          );
-          return events
-            .filter(
-              (event): event is GovernanceDelegation =>
-                event.kind === 'governance' && event.target !== undefined,
-            )
-            .sort(newestFirst)
-            .map(toHistoryRow);
-        }),
-    );
+    const rows = await asHttp(async () => {
+      // The key first, so a malformed one is a 400 under every provider, as
+      // on the other account routes, not the 501 of a provider without the
+      // history. The cache keys on the address it names, so every spelling
+      // of one account (hex in either case, bech32) shares one entry.
+      const stakeAddress = await this.network.stakeAddress(stakeKey);
+      return this.cacheService.getOrSet(
+        'accountDelegationHistory',
+        stakeAddress,
+        () => this.readDelegationHistory(stakeAddress),
+      );
+    });
 
     const start = (page - 1) * pageSize;
     return {
@@ -139,5 +120,30 @@ export class AccountService {
       pageSize,
       total: rows.length,
     };
+  }
+
+  private async readDelegationHistory(
+    stakeAddress: string,
+  ): Promise<DelegationHistoryRow[]> {
+    const accounts = withMethod(
+      this.chain.accounts,
+      'listDelegationHistory',
+      'accounts.listDelegationHistory',
+    );
+    const events = await readAll(
+      (q) =>
+        accounts.listDelegationHistory(stakeAddress, {
+          ...q,
+          kind: 'governance',
+        }),
+      { label: 'delegation history' },
+    );
+    return events
+      .filter(
+        (event): event is GovernanceDelegation =>
+          event.kind === 'governance' && event.target !== undefined,
+      )
+      .sort(newestFirst)
+      .map(toHistoryRow);
   }
 }

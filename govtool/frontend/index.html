@@ -115,10 +115,21 @@
         }
       }
     </style>
+    <!-- Without JavaScript the app never loads, so show no spinner. -->
+    <noscript>
+      <style>
+        #root > main[data-seo]::after {
+          display: none;
+        }
+      </style>
+    </noscript>
   </head>
   <body>
-    <!--# block name="seo_body_default" --><main data-seo></main><!--# endblock -->
-    <div id="root"><!--# include virtual="/__seo/body" stub="seo_body_default" --></div>
+    <!--
+      The block sits inside #root: nginx prints only the include, and without
+      SSI the block's empty main stays inside #root, where React replaces it.
+    -->
+    <div id="root"><!--# block name="seo_body_default" --><main data-seo></main><!--# endblock --><!--# include virtual="/__seo/body" stub="seo_body_default" --></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -93,6 +93,7 @@ check "exactly one <title>" '[ "$(grep -o "<title" <<<"$body" | wc -l | tr -d " 
 check "body summary inside #root" \
   '[[ "$body" == *"<div id=\"root\"><main data-seo><h1>Stub body</h1></main></div>"* ]]'
 check "the loading screen's styles are in the page" '[[ "$body" == *"#root > main[data-seo] {"* ]]'
+check "without JavaScript the spinner is hidden" '[[ "$body" == *"<noscript>"*"#root > main[data-seo]::after {"*"display: none;"*"</noscript>"* ]]'
 check "the loading screen's logo and spinner are served" \
   'headers "$A/images/CardanoLogo.svg" | grep -qi "^content-type: image/svg+xml" && headers "$A/icons/Loader.svg" | grep -qi "^content-type: image/svg+xml"'
 check "the page is sent with Cache-Control: no-cache" \

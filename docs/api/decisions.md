@@ -5960,9 +5960,13 @@ backend declared `account.delegationHistory` unavailable only because no route c
   takes the forms the ada-holder routes take, and is checked before anything else: a malformed
   one answers 400 under every provider.
 - The backend reads the whole history (`readAll`, `kind: 'governance'`) and orders and pages it
-  itself: the contract fixes no order, and a provider may omit `total`. An account delegates a
-  handful of times, so the read stays small. Pool delegations are left out even if a provider
-  returns them.
+  itself: the contract fixes no order, and a provider may omit `total`. Pool delegations are
+  left out even if a provider returns them.
+- One read stops at `MAX_DELEGATION_CERTIFICATES`, 1,000 certificates (two provider pages);
+  re-delegating every mainnet epoch takes over thirteen years to pass it. An account with more
+  answers 422 `LimitExceededError`, found from the provider's `total` on the first page, or,
+  without one, once 1,001 rows are read. The refusal is cached like an answer, so such an
+  account costs one provider page per cache entry, not one per request.
 - The feature follows the provider, as `survey.linkedVoting` does: `ProviderSurface` reads
   `chain.accounts.listDelegationHistory`, so db-sync serves it and Koios, Blockfrost and the
   fixture, which do not implement the method, declare it unavailable with cause `noSource`. The

@@ -67,8 +67,14 @@ function toDRep(
   };
 }
 
-/** A provider that honours the page it is asked for and reports a total. */
-function history(events: DelegationHistoryEvent[]) {
+/**
+ * A provider that honours the page it is asked for and reports a total,
+ * unless told to leave it out.
+ */
+function history(
+  events: DelegationHistoryEvent[],
+  options: { total?: boolean } = {},
+) {
   return jest.fn(
     (
       _stakeAddress: string,
@@ -78,15 +84,25 @@ function history(events: DelegationHistoryEvent[]) {
       return Promise.resolve(
         env({
           elements: events.slice(start, start + q.size),
-          total: events.length,
+          ...(options.total === false ? {} : { total: events.length }),
         }),
       );
     },
   );
 }
 
-function service(events: DelegationHistoryEvent[]) {
-  const listDelegationHistory = history(events);
+/** `count` certificates, each in its own transaction. */
+function certificates(count: number): DelegationHistoryEvent[] {
+  return Array.from({ length: count }, (_, i) =>
+    toDRep('a', 500 + Math.floor(i / 10), i.toString(16).padStart(64, '0')),
+  );
+}
+
+function service(
+  events: DelegationHistoryEvent[],
+  options: { total?: boolean } = {},
+) {
+  const listDelegationHistory = history(events, options);
   return {
     listDelegationHistory,
     accounts: new AccountService(
@@ -235,6 +251,58 @@ describe('AccountService.getDelegationHistory', () => {
       expect(total).toBe(1);
     }
     expect(listDelegationHistory).toHaveBeenCalledTimes(1);
+  });
+
+  describe('a history longer than one request reads', () => {
+    const LIMIT = 1_000;
+
+    it('serves 1,000 certificates', async () => {
+      const { accounts } = service(certificates(LIMIT));
+      await expect(
+        accounts.getDelegationHistory(STAKE_KEY, 1, 10),
+      ).resolves.toMatchObject({ total: LIMIT });
+    });
+
+    it('refuses 1,001 with 422 after one provider page', async () => {
+      // The provider's total says so on the first page; nothing more is read.
+      const { accounts, listDelegationHistory } = service(
+        certificates(LIMIT + 1),
+      );
+      await expect(
+        accounts.getDelegationHistory(STAKE_KEY, 1, 10),
+      ).rejects.toMatchObject({
+        status: 422,
+        response: expect.objectContaining({
+          errorType: 'LimitExceededError',
+        }) as unknown,
+      });
+      expect(listDelegationHistory).toHaveBeenCalledTimes(1);
+    });
+
+    it('counts the rows read where the provider omits the total', async () => {
+      const { accounts, listDelegationHistory } = service(
+        certificates(LIMIT + 1),
+        { total: false },
+      );
+      await expect(
+        accounts.getDelegationHistory(STAKE_KEY, 1, 10),
+      ).rejects.toMatchObject({ status: 422 });
+      expect(listDelegationHistory).toHaveBeenCalledTimes(3);
+    });
+
+    it('remembers the refusal as it would an answer', async () => {
+      const listDelegationHistory = history(certificates(LIMIT + 1));
+      const accounts = new AccountService(
+        chain({ accounts: { listDelegationHistory } }),
+        cacheFor(60),
+      );
+      for (const page of [1, 2]) {
+        await expect(
+          accounts.getDelegationHistory(STAKE_KEY, page, 10),
+        ).rejects.toMatchObject({ status: 422 });
+      }
+      expect(listDelegationHistory).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('refuses a malformed key with 400 where the provider has no history', async () => {

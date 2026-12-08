@@ -1,4 +1,8 @@
-import { Inject, Injectable } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import type {
   ChainDataApiV1,
   DelegationHistoryEvent,
@@ -8,13 +12,20 @@ import type {
 import { CacheService } from 'src/cache/cache.service';
 import { asHttp, withMethod } from 'src/common/errors';
 import { LegacyNetwork } from 'src/common/legacy-network';
-import { readAll } from 'src/common/snapshot';
+import { readAll, RowLimitError } from 'src/common/snapshot';
 import { CHAIN_DATA } from 'src/providers/providers.module';
 import {
   AccountInfoResponse,
   DelegationHistoryResponse,
   DelegationHistoryRow,
 } from './account.type';
+
+/**
+ * The most delegation certificates one request reads from the provider: two
+ * pages of SNAPSHOT_PAGE_SIZE. Re-delegating every mainnet epoch (73 a year)
+ * takes over thirteen years to pass it.
+ */
+export const MAX_DELEGATION_CERTIFICATES = 1_000;
 
 /** A governance delegation, which always names its target. */
 type GovernanceDelegation = DelegationHistoryEvent & {
@@ -90,10 +101,10 @@ export class AccountService {
    * newest is the latest certificate, which may no longer stand: deregistering
    * the stake key or the DRep retiring ends a delegation without one, so the
    * current delegation is AdaHolderService.getCurrentDelegation's answer.
-   * An account delegates a handful of times, so the whole history is read and
-   * paged here: the contract fixes no order, and a provider may omit the
-   * total. A malformed key is a 400 under every provider; 501 where the
-   * provider has no history.
+   * The whole history is read and paged here, since the contract fixes no
+   * order and a provider may omit the total, so one read is capped at
+   * MAX_DELEGATION_CERTIFICATES: a longer history is a 422. A malformed key
+   * is a 400 under every provider; 501 where the provider has no history.
    */
   async getDelegationHistory(
     stakeKey: string,
@@ -113,6 +124,13 @@ export class AccountService {
       );
     });
 
+    if (rows === null) {
+      throw new UnprocessableEntityException({
+        errorType: 'LimitExceededError',
+        message: `The account has more than ${MAX_DELEGATION_CERTIFICATES} delegation certificates, more than this route reads.`,
+      });
+    }
+
     const start = (page - 1) * pageSize;
     return {
       elements: rows.slice(start, start + pageSize),
@@ -122,22 +140,38 @@ export class AccountService {
     };
   }
 
+  /**
+   * `null` for a history longer than MAX_DELEGATION_CERTIFICATES. It is
+   * cached like an answer, so such an account costs one provider page per
+   * cache entry, not one per request.
+   */
   private async readDelegationHistory(
     stakeAddress: string,
-  ): Promise<DelegationHistoryRow[]> {
+  ): Promise<DelegationHistoryRow[] | null> {
     const accounts = withMethod(
       this.chain.accounts,
       'listDelegationHistory',
       'accounts.listDelegationHistory',
     );
-    const events = await readAll(
-      (q) =>
-        accounts.listDelegationHistory(stakeAddress, {
-          ...q,
-          kind: 'governance',
-        }),
-      { label: 'delegation history' },
-    );
+    let events: DelegationHistoryEvent[];
+    try {
+      events = await readAll(
+        (q) =>
+          accounts.listDelegationHistory(stakeAddress, {
+            ...q,
+            kind: 'governance',
+          }),
+        {
+          label: 'delegation history',
+          maxRows: MAX_DELEGATION_CERTIFICATES,
+        },
+      );
+    } catch (error) {
+      if (error instanceof RowLimitError) {
+        return null;
+      }
+      throw error;
+    }
     return events
       .filter(
         (event): event is GovernanceDelegation =>

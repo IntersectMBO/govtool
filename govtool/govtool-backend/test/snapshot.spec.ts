@@ -1,6 +1,10 @@
 import type { Page, PageRequest } from '@govtool/data-providers/chain-data';
 
-import { readAll, SNAPSHOT_PAGE_SIZE } from '../src/common/snapshot';
+import {
+  readAll,
+  RowLimitError,
+  SNAPSHOT_PAGE_SIZE,
+} from '../src/common/snapshot';
 
 /** A provider that honours `size` and reports `total`, as the contract asks. */
 function pagedProvider(total: number, options: { total?: boolean } = {}) {
@@ -91,5 +95,38 @@ describe('readAll (snapshot paging)', () => {
     await expect(
       readAll(fetchPage, { maxPages: 5, size: 2, label: 'drep list snapshot' }),
     ).rejects.toThrow(/did not finish paging after 5 pages/);
+  });
+
+  describe('maxRows', () => {
+    it('stops at the first page whose total is over the limit', async () => {
+      const { calls, fetchPage } = pagedProvider(25);
+      const read = readAll(fetchPage, { size: 10, maxRows: 20 });
+      await expect(read).rejects.toBeInstanceOf(RowLimitError);
+      await expect(read).rejects.toMatchObject({ maxRows: 20 });
+      expect(calls).toHaveLength(1);
+    });
+
+    it('reads a collection of exactly the limit', async () => {
+      const { calls, fetchPage } = pagedProvider(20);
+      await expect(
+        readAll(fetchPage, { size: 10, maxRows: 20 }),
+      ).resolves.toHaveLength(20);
+      expect(calls).toHaveLength(2);
+    });
+
+    it('counts the rows read when there is no total', async () => {
+      const { calls, fetchPage } = pagedProvider(21, { total: false });
+      await expect(
+        readAll(fetchPage, { size: 10, maxRows: 20 }),
+      ).rejects.toBeInstanceOf(RowLimitError);
+      expect(calls).toHaveLength(3);
+    });
+
+    it('reads to the end within the limit when there is no total', async () => {
+      const { fetchPage } = pagedProvider(20, { total: false });
+      await expect(
+        readAll(fetchPage, { size: 10, maxRows: 20 }),
+      ).resolves.toHaveLength(20);
+    });
   });
 });

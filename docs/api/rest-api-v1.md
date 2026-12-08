@@ -91,7 +91,8 @@ Filters on `/governance-actions`: `type`, `status`, `voterId`, `voted`.
 > **The delegation history already pages from 1.** `GET /account/{stakeKey}/delegation-history`
 > answers the legacy lists' `{ elements, page, pageSize, total }` envelope, but counts pages
 > from 1 as v1 will, and refuses `page=0` or `pageSize=0` with 400; `/drep/list` and
-> `/proposal/list` count from 0.
+> `/proposal/list` count from 0. An account with more than 1,000 delegation certificates
+> answers 422, since one request reads at most that many (D178).
 
 > **`/ada-holder` disappears.** It named an actor, not a resource, and split one
 > stake account across two prefixes — `/account/{k}` and

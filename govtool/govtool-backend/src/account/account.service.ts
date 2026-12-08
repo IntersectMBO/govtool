@@ -142,8 +142,9 @@ export class AccountService {
 
   /**
    * `null` for a history longer than MAX_DELEGATION_CERTIFICATES. It is
-   * cached like an answer, so such an account costs one provider page per
-   * cache entry, not one per request.
+   * cached like an answer, so such an account costs one read per cache
+   * entry, not one per request: one provider page when the provider reports
+   * a total, three without.
    */
   private async readDelegationHistory(
     stakeAddress: string,

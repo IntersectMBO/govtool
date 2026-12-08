@@ -5966,7 +5966,8 @@ backend declared `account.delegationHistory` unavailable only because no route c
   re-delegating every mainnet epoch takes over thirteen years to pass it. An account with more
   answers 422 `LimitExceededError`, found from the provider's `total` on the first page, or,
   without one, once 1,001 rows are read. The refusal is cached like an answer, so such an
-  account costs one provider page per cache entry, not one per request.
+  account costs one read per cache entry, not one per request: one provider page when the
+  provider reports `total`, three without.
 - The feature follows the provider, as `survey.linkedVoting` does: `ProviderSurface` reads
   `chain.accounts.listDelegationHistory`, so db-sync serves it and Koios, Blockfrost and the
   fixture, which do not implement the method, declare it unavailable with cause `noSource`. The

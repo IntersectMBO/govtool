@@ -19,8 +19,8 @@ import { GovernanceActionsAPI } from "../GovernanceActionsAPI";
 const ACTIONS_PAGE = 100;
 const ACTIONS_MAX_PAGES = 30;
 
-/** Every governance action record, newest first, read page by page. */
-export const getAllGovernanceActions = async () => {
+/** One filter's governance action records, read page by page. */
+const readGovernanceActions = (filters: string) => {
   const read = async (
     page: number,
     acc: GovernanceActionRecord[],
@@ -28,7 +28,7 @@ export const getAllGovernanceActions = async () => {
     const { data } = await GovernanceActionsAPI.get<GovernanceActionRecord[]>(
       "/governance-actions",
       {
-        params: { search: "", filters: "", sort: "newestFirst", page, limit: ACTIONS_PAGE },
+        params: { search: "", filters, sort: "newestFirst", page, limit: ACTIONS_PAGE },
       },
     );
     const rows = Array.isArray(data) ? data : [];
@@ -38,6 +38,24 @@ export const getAllGovernanceActions = async () => {
       : read(page + 1, all);
   };
   return read(1, []);
+};
+
+/**
+ * Every governance action record, live ones included, newest submission
+ * first. Unfiltered, /governance-actions answers concluded actions only
+ * (dropped ones included, which no status filter returns), so the live ones
+ * are a second read.
+ */
+export const getAllGovernanceActions = async () => {
+  const [concluded, live] = await Promise.all([
+    readGovernanceActions(""),
+    readGovernanceActions("live"),
+  ]);
+  const byId = new Map(
+    [...concluded, ...live].map((record) => [record.id, record]),
+  );
+  return [...byId.values()].sort((a, b) =>
+    (b.time ?? "").localeCompare(a.time ?? ""));
 };
 
 const path = (value: string) => encodeURIComponent(value);

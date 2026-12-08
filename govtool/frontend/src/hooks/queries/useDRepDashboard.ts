@@ -34,7 +34,7 @@ export const useIsFeatureServed = (feature: FeatureId) => {
   );
 };
 
-/** Every governance action record, for outcomes and participation. */
+/** Every governance action record, live ones included, for outcomes and participation. */
 export const useDRepDashboardActions = () => {
   const { data, isLoading, isError, refetch, dataUpdatedAt } = useQuery({
     queryKey: [QUERY_KEYS.drepDashboardActionsKey],

@@ -6,10 +6,24 @@ import "@/i18n";
 
 import { GovernanceActionHistorySearchFiltersSortBar } from "./GovernanceActionHistorySearchFiltersSortBar";
 
-const record = (type: string) => ({ type });
+const record = (type: string, live = false) => ({
+  type,
+  status: {
+    ratified_epoch: null,
+    enacted_epoch: null,
+    dropped_epoch: null,
+    expired_epoch: live ? null : 600,
+  },
+});
 vi.mock("@/hooks/queries/useDRepDashboard", () => ({
   useDRepDashboardActions: () => ({
-    actions: [record("InfoAction"), record("InfoAction"), record("TreasuryWithdrawals")],
+    actions: [
+      record("InfoAction"),
+      record("InfoAction"),
+      record("TreasuryWithdrawals"),
+      // A live action is not an outcome, so the counts leave it out.
+      record("InfoAction", true),
+    ],
   }),
 }));
 

@@ -15,6 +15,7 @@ import { FilterSidebar, SearchField, SortSelect } from "@molecules";
 import { useScreenDimension, useTranslation } from "@hooks";
 import { getCurrentSearchParams } from "@utils";
 import { useDRepDashboardActions } from "@/hooks/queries/useDRepDashboard";
+import { actionOutcome } from "@/utils/drepDashboard";
 import { ds, RADIUS } from "@/consts/designTokens";
 
 // The Outcomes frame's status card: concluded statuses only, in its order and
@@ -82,8 +83,10 @@ export const GovernanceActionHistorySearchFiltersSortBar = ({
   const currentSort = searchParams.get("sort") ?? "";
   const typeFilters = typeParam.split(",").filter(Boolean);
   const statusFilters = statusParam.split(",").filter(Boolean);
-  // Every concluded action, cached with the governance action figures.
-  const { actions } = useDRepDashboardActions();
+  // Every action, cached with the governance action figures; the outcomes
+  // counts take the concluded ones.
+  const { actions: allActions } = useDRepDashboardActions();
+  const actions = allActions?.filter((action) => actionOutcome(action) !== "active");
   const typeCounts = actions?.reduce<Record<string, number>>((counts, action) => {
     counts[action.type] = (counts[action.type] ?? 0) + 1;
     return counts;

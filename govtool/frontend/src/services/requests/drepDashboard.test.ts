@@ -14,29 +14,52 @@ describe("getAllGovernanceActions", () => {
     get.mockReset();
   });
 
+  type Params = { params: { filters: string; page: number } };
+
   it("walks pages of 100 until a short page", async () => {
     const page = (n: number, size: number) =>
-      Array.from({ length: size }, (_, i) => ({ id: `${n}-${i}` }));
-    get
-      .mockResolvedValueOnce({ data: page(1, 100) })
-      .mockResolvedValueOnce({ data: page(2, 100) })
-      .mockResolvedValueOnce({ data: page(3, 7) });
+      Array.from({ length: size }, (_, i) => ({ id: `${n}-${i}`, time: "" }));
+    get.mockImplementation((_url: string, { params }: Params) => {
+      if (params.filters === "live") return Promise.resolve({ data: [] });
+      return Promise.resolve({ data: page(params.page, params.page < 3 ? 100 : 7) });
+    });
 
     const actions = await getAllGovernanceActions();
 
     expect(actions).toHaveLength(207);
-    expect(get).toHaveBeenCalledTimes(3);
-    expect(get).toHaveBeenLastCalledWith("/governance-actions", {
+    expect(get).toHaveBeenCalledWith("/governance-actions", {
       params: { search: "", filters: "", sort: "newestFirst", page: 3, limit: 100 },
+    });
+  });
+
+  it("reads the live actions too, which the unfiltered read leaves out", async () => {
+    // Without a filter /governance-actions answers concluded actions only.
+    get.mockImplementation((_url: string, { params }: Params) =>
+      Promise.resolve({
+        data:
+          params.filters === "live"
+            ? [{ id: "live", time: "2026-11-20T00:00:00Z" }]
+            : [
+              { id: "decided", time: "2026-11-25T00:00:00Z" },
+              { id: "older", time: "2026-10-01T00:00:00Z" },
+            ],
+      }));
+
+    const actions = await getAllGovernanceActions();
+
+    expect(actions.map(({ id }) => id)).toEqual(["decided", "live", "older"]);
+    expect(get).toHaveBeenCalledWith("/governance-actions", {
+      params: { search: "", filters: "live", sort: "newestFirst", page: 1, limit: 100 },
     });
   });
 
   it("stops at the page cap", async () => {
     get.mockResolvedValue({
-      data: Array.from({ length: 100 }, (_, i) => ({ id: String(i) })),
+      data: Array.from({ length: 100 }, (_, i) => ({ id: String(i), time: "" })),
     });
     await getAllGovernanceActions();
-    expect(get).toHaveBeenCalledTimes(30);
+    // 30 pages each for the concluded and the live read.
+    expect(get).toHaveBeenCalledTimes(60);
   });
 });
 

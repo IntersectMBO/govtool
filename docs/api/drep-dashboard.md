@@ -1,6 +1,7 @@
-# DRep dashboard reads (planned)
+# DRep dashboard reads
 
-Status: planned. A registered DRep's dashboard (`/dashboard`, tabs Overview,
+Status: planned, except the delegation history, which PR 4320 builds
+(`GET /account/{stakeKey}/delegation-history`, D178). A registered DRep's dashboard (`/dashboard`, tabs Overview,
 Governance, Discussions, Activity Report, History Log) already calls these
 routes, but only once `GET /system/features` stops listing their feature as
 unavailable. Until then each block says the data is not available yet, or shows
@@ -81,8 +82,11 @@ record and says the full history is not available yet.
 
 ## GET /account/{stakeAddress}/delegation-history?page=1&pageSize=100
 
-Feature `account.delegationHistory`. The wallet's governance delegations,
-newest first; the first row is the current one.
+Feature `account.delegationHistory`, built in PR 4320 (D178). The wallet's
+governance delegation certificates, newest first. The newest row is the latest
+certificate, not necessarily the delegation that stands: deregistering the
+stake key or the DRep retiring ends it without one. The current delegation is
+`GET /ada-holder/get-current-delegation/{stakeKey}`.
 
 ```json
 {
@@ -100,8 +104,11 @@ newest first; the first row is the current one.
 ```
 
 `target.type` is `drep`, `abstain` or `noConfidence`; `dRepId` is null for the
-last two. The stake address is the hex the ada-holder routes take. Without the
-route, My Delegations shows the current delegation only.
+last two, and `at.time` is null where the provider does not date the event.
+The stake address is the hex the ada-holder routes take. Pages count from 1
+(`page=0` answers 400), and an account with more than 1,000 certificates
+answers 422; D178 has the details. Without the route, My Delegations shows the
+current delegation only.
 
 ## GET /drep/{drepId}/voting-power-history
 

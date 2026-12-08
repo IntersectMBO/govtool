@@ -18,12 +18,15 @@ const proposalsList = (sort: string, extra = '') =>
   `filters[$and][0][gov_action_type_id]=${TYPE_ID}&filters[$and][1][prop_name][$containsi]=${SEARCH}${extra}&pagination[page]=1&pagination[pageSize]=25&${sort}&populate[0]=proposal_links&populate[1]=proposal_withdrawals&populate[2]=proposal_constitution_content&populate[3]=proposal`;
 
 // The redesigned list: one request across the chosen types (pdf-ui
-// lib/proposalList.js), the search URL-encoded.
+// lib/proposalList.js), the search URL-encoded. Its type counts send the same
+// query with pageSize=1, once with no type and once per type, and read the
+// total.
 const POPULATE_ALL =
   'populate[0]=proposal_links&populate[1]=proposal_withdrawals&populate[2]=proposal_constitution_content&populate[3]=proposal';
-const proposalsFeed = (search: string, extra = '') =>
-  `filters[$and][0][prop_name][$containsi]=${search}${extra}&pagination[page]=1&pagination[pageSize]=10&sort[createdAt]=DESC&${POPULATE_ALL}`;
-const TYPES_IN = '&filters[$and][1][gov_action_type_id][$in][0]=1&filters[$and][1][gov_action_type_id][$in][1]=2';
+const proposalsFeed = (search: string, extra = '', pageSize = 10) =>
+  `filters[$and][0][prop_name][$containsi]=${search}${extra}&pagination[page]=1&pagination[pageSize]=${pageSize}&sort[createdAt]=DESC&${POPULATE_ALL}`;
+const TYPES_IN =
+  '&filters[$and][1][gov_action_type_id][$in][0]=1&filters[$and][1][gov_action_type_id][$in][1]=2';
 
 export const PROPOSAL_SORTS = [
   'sort[createdAt]=DESC',
@@ -54,8 +57,25 @@ export const CORPUS: CorpusEntry[] = [
   },
   { route: 'proposals', query: proposalsFeed('') },
   { route: 'proposals', query: proposalsFeed(SEARCH, TYPES_IN) },
-  { route: 'proposals', query: proposalsFeed('Demo%20%26%5Bx%5D', `${TYPES_IN}&filters[$and][2][prop_submitted]=false`) },
+  {
+    route: 'proposals',
+    query: proposalsFeed('Demo%20%26%5Bx%5D', `${TYPES_IN}&filters[$and][2][prop_submitted]=false`),
+  },
   { route: 'proposals', query: proposalsFeed(SEARCH, '&filters[$and][2][prop_submitted]=true') },
+  // The type counts (countProposalsByType).
+  { route: 'proposals', query: proposalsFeed(SEARCH, '', 1) },
+  {
+    route: 'proposals',
+    query: proposalsFeed(SEARCH, `&filters[$and][1][gov_action_type_id][$in][0]=${TYPE_ID}`, 1),
+  },
+  {
+    route: 'proposals',
+    query: proposalsFeed(
+      SEARCH,
+      `&filters[$and][1][gov_action_type_id][$in][0]=${TYPE_ID}&filters[$and][2][prop_submitted]=false`,
+      1,
+    ),
+  },
   {
     route: 'proposals',
     query:

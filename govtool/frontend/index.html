@@ -40,8 +40,9 @@
         Loading screen. nginx fills #root with the page's title and summary
         from the backend's /seo/body (an empty main without one), so crawlers
         that do not run JavaScript can read the page; React replaces it when
-        it mounts, and these rules stop applying. It fades in late, so a fast
-        load never shows it.
+        it mounts, and these rules stop applying. It appears only after 0.2 s
+        (at once rather than fading in, for reduced motion), so a fast load
+        never shows it.
       */
       #root > main[data-seo] {
         box-sizing: border-box;
@@ -106,7 +107,9 @@
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        #root > main[data-seo],
+        #root > main[data-seo] {
+          animation-duration: 0s;
+        }
         #root > main[data-seo]::after {
           animation: none;
         }

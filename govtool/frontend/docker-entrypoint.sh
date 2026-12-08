@@ -263,9 +263,9 @@ ${SEO_PROXY_COMMON}
     proxy_read_timeout 15s;
   }"
 else
-  # The includes fall back to their stubs. An error status, not an empty
-  # answer: an include whose location returns an empty body itself prints
-  # its stub twice.
+  # The includes fall back to their stubs. 404, not 204: with return 204
+  # here, nginx printed the #root include's stub twice (the head include's
+  # once); with 404 each prints once.
   SEO_LOCATIONS_CONFIG="  location /__seo/ {
     internal;
     return 404;

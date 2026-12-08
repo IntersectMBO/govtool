@@ -1855,18 +1855,18 @@
     "points": {
       "voting": {
         "title": "Voting rights removed",
-        "body": "Retiring your DRep removes your ability to vote on Governance Actions. Voting Power delegated to your DRep ID remains associated with it."
+        "body": "Retiring your DRep removes your ability to vote on Governance Actions."
       },
       "delegation": {
-        "title": "Delegation remains",
-        "body": "ADA Holders who delegated to you can see that your DRep is retired and may re-delegate their Voting Power to another DRep."
+        "title": "Delegations are cleared",
+        "body": "When your retirement takes effect, the ledger clears every delegation to your DRep ID. ADA Holders who delegated to you will need to delegate again, to another DRep or to you if you come back."
       },
       "id": {
         "title": "DRep ID remains",
-        "body": "You can come out of retirement and resume your role as a DRep using the same DRep ID. Your Voting Power will include your own ADA balance and any Voting Power still delegated to your DRep ID."
+        "body": "You can come out of retirement and resume your role as a DRep using the same DRep ID. Your Voting Power will then be what is delegated to it after you register again, your own ADA included if you delegate to yourself."
       }
     },
-    "ackVoting": "I understand that retiring will remove my voting rights as a DRep. Voting Power delegated to my DRep ID will remain associated with it until redelegated.",
+    "ackVoting": "I understand that retiring will remove my voting rights as a DRep, and that every delegation to my DRep ID will be cleared, so ADA Holders who delegated to me will need to delegate again.",
     "ackDeposit": "I understand that my ₳{{deposit}} DRep deposit will be refunded to my wallet upon retirement.",
     "ackDepositNoAmount": "I understand that my DRep deposit will be refunded to my wallet upon retirement.",
     "progress": {

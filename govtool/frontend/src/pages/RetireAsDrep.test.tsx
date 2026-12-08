@@ -46,6 +46,15 @@ describe("RetireAsDrep", () => {
     mocks.submit.mockReset().mockResolvedValue("tx1");
   });
 
+  it("says the ledger clears the DRep's delegations, never that they remain", () => {
+    // From protocol 10 a retirement clears every delegation to the DRep.
+    render(<RetireAsDrep />);
+    expect(screen.queryByText(/remain(s)? associated|Delegation remains/i)).toBeNull();
+    expect(
+      screen.getByText(/every delegation to my DRep ID will be cleared/),
+    ).toBeInTheDocument();
+  });
+
   it("keeps the progress dialog while the voter reloads, then goes to the dashboard", async () => {
     const { rerender } = render(<RetireAsDrep />);
     fireEvent.click(screen.getByTestId("retirement-ack-voting"));

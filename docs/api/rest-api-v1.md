@@ -206,6 +206,6 @@ Filters on `/governance-actions`: `type`, `status`, `voterId`, `voted`.
 - **Two endpoints disappear rather than move** — the batch voting-power read is
   a filtered collection, and `/network/metrics` splits across the resources that
   own its counters.
-- **Nine capabilities become reachable** that the current surface has no path
+- **Eight capabilities become reachable** that the current surface has no path
   for: committee, constitution, pools, pool votes, per-action votes and
-  aggregates, DRep delegators, registration history, and delegation history.
+  aggregates, DRep delegators, and registration history.

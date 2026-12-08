@@ -135,6 +135,8 @@ export const ActiveActionsList = () => {
   const { liveProposals, liveProposalsTotal } = useGetLiveProposalsQuery();
   const { proposals, proposalsTotal, isProposalsLoading, isSearchNotReady } =
     useGetProposalsPageQuery({
+      // Every live action, voted on or not: this is not a to-vote list.
+      forDRep: false,
       filters: type ? [type] : [],
       page,
       pageSize: PAGE_SIZE,

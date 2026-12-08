@@ -93,6 +93,11 @@ describe("GovernanceActionHistoryCard", () => {
   it("labels the ratification date of an enacted action as ratified", () => {
     renderCard(action({}));
     expect(screen.getByText("Ratified")).toBeInTheDocument();
+    // The E2E page object reads each date by `<id>-<label>-date`.
+    expect(screen.getByTestId(/-Ratified-date$/)).toHaveTextContent(
+      "Jul 20, 2026 · Epoch 644",
+    );
+    expect(screen.getByTestId(/-Submitted-date$/)).toBeInTheDocument();
     expect(screen.getByText("Jul 20, 2026 · Epoch 644")).toBeInTheDocument();
     expect(screen.getByText("Enacted")).toBeInTheDocument();
   });

@@ -31,12 +31,18 @@ const OUTCOME_STYLE = {
 
 const mono = { fontFamily: FONT_FAMILY.mono, fontSize: 11, letterSpacing: "0.2px", lineHeight: "16px" };
 
-type DateItemProps = { label: string; date: string | null; epoch: number | null };
+type DateItemProps = {
+  label: string;
+  date: string | null;
+  epoch: number | null;
+  /** `<id>-<label>-date`, which the E2E page objects read. */
+  testId: string;
+};
 
-const DateItem = ({ label, date, epoch }: DateItemProps) => {
+const DateItem = ({ label, date, epoch, testId }: DateItemProps) => {
   const { t } = useTranslation();
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 0.25 }}>
+    <Box data-testid={testId} sx={{ display: "flex", flexDirection: "column", gap: 0.25 }}>
       <Box component="span" sx={{ color: ds.gray["500"], fontSize: 11, fontWeight: 500, lineHeight: "16px", textTransform: "uppercase" }}>
         {label}
       </Box>
@@ -169,16 +175,27 @@ export const GovernanceActionHistoryCard = ({ action }: GovernanceActionHistoryC
       <Box sx={{ borderTop: `1px dashed ${ds.gray["200"]}` }} />
 
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: { xxs: 2, sm: 3 } }}>
-        <DateItem date={action.time} epoch={action.epoch_no} label={t("govActions.card.submitted")} />
+        <DateItem
+          date={action.time}
+          epoch={action.epoch_no}
+          label={t("govActions.card.submitted")}
+          testId={`${idCIP129}-Submitted-date`}
+        />
         <Box aria-hidden sx={{ alignSelf: "center", borderLeft: `1px solid ${ds.gray["200"]}`, height: 24 }} />
         {voteEnd ? (
           <DateItem
             date={voteEnd.time}
             epoch={voteEnd.epoch}
             label={t(`governanceActionHistoryList.outcome.${voteEndLabel}`)}
+            testId={`${idCIP129}-${voteEndLabel}-date`}
           />
         ) : (
-          <DateItem date={action.expiry_date} epoch={action.expiration} label={t("govActions.card.expires")} />
+          <DateItem
+            date={action.expiry_date}
+            epoch={action.expiration}
+            label={t("govActions.card.expires")}
+            testId={`${idCIP129}-Expires-date`}
+          />
         )}
       </Box>
     </Box>

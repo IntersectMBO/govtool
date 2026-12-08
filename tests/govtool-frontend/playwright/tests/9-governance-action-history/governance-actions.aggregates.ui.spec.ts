@@ -242,16 +242,24 @@ for (const sample of samples) {
             "inconsistent voting breakdown"
           );
         }
-        // No verdict without a usable tally: neither Pass nor Fail.
-        await expect(
-          page.getByTestId(`${prefix}-voting-results-indicator`)
-        ).not.toContainText(/Pass|Fail/);
+        // No verdict without a usable tally: the row names the case instead
+        // of Pass or Fail. A role that does not vote on this type is "No
+        // vote"; an info action has no threshold either way.
+        const indicator = page.getByTestId(`${prefix}-voting-results-indicator`);
+        const doesNotVote = (
+          await section.getByRole("status").innerText()
+        ).includes("do not vote");
+        let expected = "Not counted";
+        if (doesNotVote) expected = "No vote";
+        else if (type === "InfoAction") expected = "No threshold";
+        await expect(indicator).toContainText(expected);
+        await expect(indicator).not.toContainText(/Pass|Fail/);
       }
       if (type === "InfoAction") {
         // Info actions have no threshold, so no pass or fail.
-        await expect(
-          page.getByTestId(`${prefix}-voting-results-indicator`)
-        ).not.toContainText(/Pass|Fail/);
+        const indicator = page.getByTestId(`${prefix}-voting-results-indicator`);
+        await expect(indicator).toContainText("No threshold");
+        await expect(indicator).not.toContainText(/Pass|Fail/);
       }
       if (aggregate?.passing === false && type !== "InfoAction") {
         const indicator = page.getByTestId(

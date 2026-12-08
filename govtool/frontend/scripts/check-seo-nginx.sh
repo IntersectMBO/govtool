@@ -92,6 +92,10 @@ check "the gateway's proxy headers never reach the backend" \
 check "exactly one <title>" '[ "$(grep -o "<title" <<<"$body" | wc -l | tr -d " ")" = 1 ]'
 check "body summary inside #root" \
   '[[ "$body" == *"<div id=\"root\"><main data-seo><h1>Stub body</h1></main></div>"* ]]'
+check "the loading screen's styles are in the page" '[[ "$body" == *"#root > main[data-seo] {"* ]]'
+check "without JavaScript the spinner is hidden" '[[ "$body" == *"<noscript>"*"#root > main[data-seo]::after {"*"display: none;"*"</noscript>"* ]]'
+check "the loading screen's logo and spinner are served" \
+  'headers "$A/images/CardanoLogo.svg" | grep -qi "^content-type: image/svg+xml" && headers "$A/icons/Loader.svg" | grep -qi "^content-type: image/svg+xml"'
 check "the page is sent with Cache-Control: no-cache" \
   'headers "$A/actions/x" | grep -qi "^cache-control: no-cache"'
 asset="$(grep -o '/assets/index-[^"]*\.js' <<<"$body" | head -1)"
@@ -106,6 +110,8 @@ for mode in error empty slow; do
   check "backend $mode: default og:image on SITE_URL" \
     '[[ "$body" == *"content=\"https://example.test/images/og-default.png\""* ]]'
   check "backend $mode: nothing from the backend leaks in" '[[ "$body" != *"STUB ERROR"* ]]'
+  check "backend $mode: the loading screen without text" \
+    '[[ "$body" == *"<div id=\"root\"><main data-seo></main></div>"* ]]'
   check "backend $mode: answered within 1 s of the timeout" '[ "$took" -le 2 ]'
 done
 
@@ -190,6 +196,7 @@ echo "Without a backend or SITE_URL"
 C="$(start c)"
 body="$(page "$C/actions/x")"
 check "default title" '[[ "$body" == *"<title data-seo>Cardano GovTool</title>"* ]]'
+check "the loading screen without text" '[[ "$body" == *"<div id=\"root\"><main data-seo></main></div>"* ]]'
 check "no og:image without SITE_URL, and no placeholder left" \
   '[[ "$body" != *"og:image\" content"* && "$body" != *"__SITE_URL__"* ]]'
 check "/sitemap.xml is 404" '[ "$(curl -s -o /dev/null -w "%{http_code}" "$C/sitemap.xml")" = 404 ]'

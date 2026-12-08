@@ -263,9 +263,12 @@ ${SEO_PROXY_COMMON}
     proxy_read_timeout 15s;
   }"
 else
+  # The includes fall back to their stubs. 404, not 204: with return 204
+  # here, nginx printed the #root include's stub twice (the head include's
+  # once); with 404 each prints once.
   SEO_LOCATIONS_CONFIG="  location /__seo/ {
     internal;
-    return 204;
+    return 404;
   }
 
   location = /sitemap.xml {

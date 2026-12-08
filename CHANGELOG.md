@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- While the app loads, a page shows the GovTool logo, its title and summary, and a spinner instead of unstyled text; a fast load never shows it ([#1410](https://github.com/IntersectMBO/govtool/issues/1410))
 - docs.gov.tools page URLs end with a slash, as GitHub Pages serves them, so its sitemap, canonical and internal links no longer redirect; pages carry a preview image, titles read "Cardano GovTool Docs", the key guides have search descriptions, and links into gov.tools use its current URLs
 - Frontend URLs name resources and are the same with or without a wallet: /dreps/:id, /actions/:id (the CIP-129 gov_action1… id), /actions?type=…, /actions/history/:id, /actions/new, /proposals, /proposals/new, /budget and /my/... for the wallet's own role (/my/drep/register, /my/votes); /connected is gone, and every old URL redirects to its new one
 - The frontend and docs images use nginx 1.30 instead of 1.28; the devnet's prebuilt frontend image follows

@@ -4,7 +4,7 @@ import { convertDRep, fetchFirstActiveDRepDetails } from "@helpers/dRep";
 import { functionWaitedAssert } from "@helpers/waitedLoop";
 import DRepDetailsPage from "@pages/dRepDetailsPage";
 import DRepDirectoryPage from "@pages/dRepDirectoryPage";
-import { expect, Locator } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { test } from "@fixtures/walletExtension";
 import { DRepStatus, IDRep, PaginatedDRepResponse } from "@types";
 
@@ -93,8 +93,8 @@ test("2O. Should load more DReps on show more (Deprecated)", async ({ page }) =>
   const dRepDirectory = new DRepDirectoryPage(page);
   await dRepDirectory.goto();
 
-  let dRepIdsBefore: Locator[];
-  let dRepIdsAfter: Locator[];
+  let dRepIdsBefore: string[];
+  let dRepIdsAfter: string[];
 
   await functionWaitedAssert(
     async () => {
@@ -202,7 +202,9 @@ test.describe("DRep dependent tests", () => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 
     await dRepDirectoryPage.searchInput.fill(dRepId);
-    await page.getByTestId(`${dRepId}-copy-id-button`).click();
+    // The copy items are in the card's menu; this one copies the CIP-105 id.
+    await dRepDirectoryPage.openDRepMenu(dRepId);
+    await page.getByTestId(`${dRepId}-copy-legacy-id-button`).click();
     await expect(page.getByText("Copied to clipboard")).toBeVisible({
       timeout: 60_000,
     });

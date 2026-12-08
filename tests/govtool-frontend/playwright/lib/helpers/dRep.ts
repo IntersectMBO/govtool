@@ -52,7 +52,8 @@ export async function fetchFirstActiveDRepDetails(page: Page) {
 
       await dRepDirectoryPage.searchInput.click();
       await dRepDirectoryPage.searchInput.fill(dRepId);
-      await expect(page.getByTestId(`${dRepId}-copy-id-button`)).toBeVisible({
+      // Every card variant (delegate, delegated, in progress) has its menu.
+      await expect(page.getByTestId(`${dRepId}-menu-button`)).toBeVisible({
         timeout: 20_000,
       });
     },

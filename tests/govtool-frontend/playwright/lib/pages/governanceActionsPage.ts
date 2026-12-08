@@ -221,8 +221,15 @@ export default class GovernanceActionsPage {
         );
         expect(await cards.count()).toBeGreaterThanOrEqual(proposals.length);
 
+        // A card does not print its tx hash; its details link's test id
+        // carries the action id, `govaction-<txHash#index>-view-detail`.
         for (let i = 0; i <= proposals.length - 1; i++) {
-          await expect(cards.nth(i)).toContainText(`${proposals[i].txHash}`);
+          await expect(
+            cards.nth(i).locator('[data-testid$="-view-detail"]')
+          ).toHaveAttribute(
+            "data-testid",
+            `govaction-${proposals[i].txHash}#${proposals[i].index}-view-detail`
+          );
         }
       },
       {
@@ -235,10 +242,10 @@ export default class GovernanceActionsPage {
     proposalCard: Locator,
     filters: string[]
   ): Promise<boolean> {
-    const govActionTypeTextContent = await proposalCard
-      .locator('[data-testid$="-type"]')
-      .textContent();
-    const govActionType = govActionTypeTextContent.split(":")[1];
+    // The type pill holds only the type's label, which the filters use.
+    const govActionType = (
+      (await proposalCard.locator('[data-testid$="-type"]').textContent()) ?? ""
+    ).trim();
 
     return filters.includes(govActionType);
   }

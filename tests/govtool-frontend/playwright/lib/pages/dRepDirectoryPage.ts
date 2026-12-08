@@ -152,26 +152,18 @@ export default class DRepDirectoryPage {
 
     await functionWaitedAssert(
       async () => {
-        // Frontend validation
+        // Frontend validation: the cards are in the API's order. Both id
+        // forms come from the same hash, so the CIP-105 id settles it.
         const cip105DRepListFE = await this.getAllListedCIP105DRepIds();
-        const cip129DRepListFE = await this.getAllListedCIP129DRepIds();
-
-        const cip129DRepListApi = dRepList.map(
-          (dRep) => convertDRep(dRep.drepId, dRep.isScriptBased).cip129
-        );
-
         const cip105DRepListApi = dRepList.map(
           (dRep) => convertDRep(dRep.drepId, dRep.isScriptBased).cip105
         );
-
-        for (let i = 0; i <= cip105DRepListFE.length - 1; i++) {
-          await expect(cip129DRepListFE[i], {
-            message: `Cip129 dRep Id from Api:${cip129DRepListApi[i]} is not equal to ${await cip129DRepListFE[i].textContent()} on sort ${option}`,
-          }).toHaveText(cip129DRepListApi[i]);
-          await expect(cip105DRepListFE[i], {
-            message: `Cip105 dRep Id from Api:${cip105DRepListApi} is not equal to ${await cip105DRepListFE[i].textContent()}  on sort ${option}`,
-          }).toHaveText(`(CIP-105) ${cip105DRepListApi[i]}`);
-        }
+        const shown = Math.min(cip105DRepListFE.length, cip105DRepListApi.length);
+        expect(shown, `no DRep cards on sort ${option}`).toBeGreaterThan(0);
+        expect(
+          cip105DRepListFE.slice(0, shown),
+          `DRep cards out of the API's order on sort ${option}`
+        ).toEqual(cip105DRepListApi.slice(0, shown));
       },
       { name: `frontend sort validation of ${option}` }
     );
@@ -180,20 +172,26 @@ export default class DRepDirectoryPage {
     return this.page.getByTestId(`${dRepId}-drep-card`);
   }
 
-  async getAllListedCIP105DRepIds() {
+  /**
+   * The listed DReps' CIP-105 ids, in order. A card's test id carries it
+   * (`<id>-drep-card`); the ids themselves are only in the card's menu.
+   */
+  async getAllListedCIP105DRepIds(): Promise<string[]> {
     const dRepCards = await this.getAllListedDReps();
 
-    return dRepCards.map((dRep) =>
-      dRep.locator('[data-testid$="-copy-id-button"]').last()
+    return Promise.all(
+      dRepCards.map(async (dRep) =>
+        ((await dRep.getAttribute("data-testid")) ?? "").replace(
+          /-drep-card$/,
+          ""
+        )
+      )
     );
   }
 
-  async getAllListedCIP129DRepIds() {
-    const dRepCards = await this.getAllListedDReps();
-
-    return dRepCards.map((dRep) =>
-      dRep.locator('[data-testid$="-copy-id-button"]').first()
-    );
+  /** Opens a card's menu, which holds Delegate, the profile links and the copy-id items. */
+  async openDRepMenu(dRepId: string) {
+    await this.page.getByTestId(`${dRepId}-menu-button`).click();
   }
 
   async getAllListedDReps() {

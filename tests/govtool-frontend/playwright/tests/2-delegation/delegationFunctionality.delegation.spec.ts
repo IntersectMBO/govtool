@@ -58,10 +58,11 @@ test.describe("Delegate to others", () => {
     );
 
     await expect(page.getByTestId(`${dRepId}-delegated-card`)).toBeVisible();
+    // The card's test id names the DRep; its menu is that DRep's.
     await expect(
       page
         .getByTestId(`${dRepId}-delegated-card`)
-        .getByTestId(`${dRepId}-copy-id-button`)
+        .getByTestId(`${dRepId}-menu-button`)
     ).toHaveCount(1, {
       timeout: 60_000,
     });
@@ -103,8 +104,8 @@ test.describe("Change delegation", () => {
     await expect(
       page
         .getByTestId(`${dRepIdFirst}-delegated-card`)
-        .getByTestId(`${dRepIdFirst}-copy-id-button`)
-    ).toHaveText(`(CIP-105) ${dRepIdFirst}`, { timeout: 60_000 });
+        .getByTestId(`${dRepIdFirst}-menu-button`)
+    ).toHaveCount(1, { timeout: 60_000 });
 
     // verify delegation
     await dRepDirectoryPage.delegateToDRep(dRepIdSecond);
@@ -114,8 +115,8 @@ test.describe("Change delegation", () => {
     await expect(
       page
         .getByTestId(`${dRepIdSecond}-delegated-card`)
-        .getByTestId(`${dRepIdSecond}-copy-id-button`)
-    ).toHaveText(`(CIP-105) ${dRepIdSecond}`, { timeout: 60_000 });
+        .getByTestId(`${dRepIdSecond}-menu-button`)
+    ).toHaveCount(1, { timeout: 60_000 });
   });
 });
 
@@ -206,8 +207,8 @@ test("2G. Should delegate to myself", async ({ browser }, testInfo) => {
     dRepDirectoryPage.currentPage.getByTestId(`${dRepId}-delegate-button`)
   ).not.toBeVisible({ timeout: 60_000 });
   await expect(
-    dRepDirectoryPage.currentPage.getByTestId(`${dRepId}-copy-id-button`)
-  ).toHaveCount(1, {
+    dRepDirectoryPage.currentPage.getByTestId(`${dRepId}-delegated-card`)
+  ).toBeVisible({
     timeout: 60_000,
   });
 });
@@ -215,7 +216,7 @@ test("2G. Should delegate to myself", async ({ browser }, testInfo) => {
 test.describe("Multiple delegations", () => {
   test.use({ walletName: "adaHolder05", singleUseWallet: true });
 
-  test("2R. Should display a modal indicating waiting for previous transaction when delegating if the previous transaction is not completed", async ({
+  test("2R. Should not let a second delegation start while the previous one is pending", async ({
     page,
   }) => {
     const dRepDirectoryPage = new DRepDirectoryPage(page);
@@ -233,13 +234,12 @@ test.describe("Multiple delegations", () => {
       timeout: 60_000,
     });
 
+    // The directory disables Delegate while a delegation is pending, rather
+    // than let the user sign a second one and then say it must wait.
     await dRepDirectoryPage.searchInput.fill(dRepIdSecond);
-    await page.getByTestId(`${dRepIdSecond}-delegate-button`).click();
-    await page.getByTestId("continue-to-wallet-button").click();
-
-    await expect(page.getByTestId("transaction-inprogress-modal")).toBeVisible({
-      timeout: 60_000,
-    });
+    await expect(
+      page.getByTestId(`${dRepIdSecond}-delegate-button`)
+    ).toBeDisabled({ timeout: 60_000 });
   });
 });
 

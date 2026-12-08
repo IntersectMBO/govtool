@@ -56,18 +56,26 @@ export default class GovernanceActionHistoryPage {
     await this.page.goto(url.toString());
   }
 
-  async getAllListedCIP105GovernanceIds(): Promise<string[]> {
-    const dRepCards = await this.getAllGovernanceActionHistory();
-    const dRepIds = [];
+  /**
+   * A card's CIP-105 id (`txHash#index`). The card does not print it; its
+   * title link's test id carries it, as `<txHash#index>-view-details`.
+   */
+  async _cardCIP105Id(card: Locator): Promise<string> {
+    const testId = await card
+      .locator('[data-testid$="-view-details"]')
+      .getAttribute("data-testid", { timeout: CARD_READ_TIMEOUT });
+    return (testId ?? "").replace(/-view-details$/, "");
+  }
 
-    for (const dRep of dRepCards) {
-      const dRepIdTextContent = await dRep
-        .locator('[data-testid$="-CIP-105-id"]')
-        .textContent({ timeout: CARD_READ_TIMEOUT });
-      dRepIds.push(dRepIdTextContent.replace(/^.*ID/, ""));
+  async getAllListedCIP105GovernanceIds(): Promise<string[]> {
+    const actionCards = await this.getAllGovernanceActionHistory();
+    const ids: string[] = [];
+
+    for (const card of actionCards) {
+      ids.push(await this._cardCIP105Id(card));
     }
 
-    return dRepIds;
+    return ids;
   }
 
   async viewFirstGovernanceActionHistory(): Promise<GovernanceActionHistoryDetailsPage> {
@@ -224,18 +232,14 @@ export default class GovernanceActionHistoryPage {
             .textContent({ timeout: CARD_READ_TIMEOUT });
           const proposalTypeFromApi = actionRecordType[actionRecordProposalFromAPI.type];
 
-          const cip105IdFromUI = await actionRecordCard
-            .locator('[data-testid$="-CIP-105-id"]')
-            .textContent({ timeout: CARD_READ_TIMEOUT });
+          const cip105IdFromUI = await this._cardCIP105Id(actionRecordCard);
           const cip105IdFromApi = `${actionRecordProposalFromAPI.tx_hash}#${actionRecordProposalFromAPI.index}`;
 
           expect(proposalTypeFromUI.replace(/^.*Type/, "")).toContain(
             proposalTypeFromApi
           );
 
-          expect(cip105IdFromUI.replace(/^.*ID/, "")).toContain(
-            cip105IdFromApi
-          );
+          expect(cip105IdFromUI).toEqual(cip105IdFromApi);
         }
       },
       {
@@ -513,10 +517,8 @@ export default class GovernanceActionHistoryPage {
             idSearchGovernanceActionHistoryCards.length == 0 && "No governance actions found",
         }).toBeGreaterThan(0);
         for (const actionRecordCard of idSearchGovernanceActionHistoryCards) {
-          const id = await actionRecordCard
-            .locator('[data-testid$="-CIP-105-id"]')
-            .textContent({ timeout: CARD_READ_TIMEOUT });
-          expect(id.replace(/^.*ID/, "")).toContain(governanceActionId);
+          const id = await this._cardCIP105Id(actionRecordCard);
+          expect(id).toContain(governanceActionId);
         }
       },
       { name: "search by id" }
@@ -558,10 +560,10 @@ export default class GovernanceActionHistoryPage {
   async shouldCopyGovernanceActionId(governanceActionId: string) {
     await this.searchInput.fill(governanceActionId);
 
-    await this.page
-      .getByTestId(`${governanceActionId}-CIP-105-id`)
-      .getByTestId("copy-button")
-      .click();
+    // The card has no copy control; the outcome page's More menu copies the id.
+    await this.page.getByTestId(`${governanceActionId}-view-details`).click();
+    await this.page.getByTestId("outcome-more-button").click();
+    await this.page.getByTestId("outcome-copy-id").click();
     await expect(this.page.getByText("Copied to clipboard")).toBeVisible({
       timeout: 60_000,
     });

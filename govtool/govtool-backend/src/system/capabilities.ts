@@ -41,7 +41,7 @@ export const BACKEND_VERSION = '3.0.0';
  * When this was last reviewed against `src/`. A constant rather than
  * `new Date()`, so the digest a consumer compares does not change on restart.
  */
-export const BACKEND_CAPABILITIES_REVIEWED_AT = '2026-10-02T00:00:00Z';
+export const BACKEND_CAPABILITIES_REVIEWED_AT = '2026-12-01T00:00:00Z';
 
 /* ------------------------------------------------------------------------- */
 /* Vocabulary                                                                 */
@@ -131,7 +131,6 @@ const NO_ROUTE: Readonly<Partial<Record<FeatureId, Unavailable>>> = {
   ),
   'drep.delegatorList': notExposed('no /drep/{id}/delegators route'),
   'drep.registrationHistory': notExposed('no /drep/{id}/history route'),
-  'account.delegationHistory': notExposed('no delegation history route'),
   'account.stakeEvents': notExposed('no stake certificate route'),
   'committee.browse': notExposed(
     'this backend has no /committee/* routes; /network/metrics reads the ' +
@@ -275,6 +274,11 @@ function providerControls(
 export interface ProviderSurface {
   /** `chain.surveys`: CIP-179 survey definitions (SPEC.md §5.6). */
   surveys: boolean;
+  /**
+   * `chain.accounts.listDelegationHistory`, behind
+   * /account/{stakeKey}/delegation-history. Absent means not served.
+   */
+  delegationHistory?: boolean;
 }
 
 export function backendFeatures(
@@ -305,6 +309,14 @@ export function backendFeatures(
     Unavailable,
   ][]) {
     unavailable[feature] = why;
+  }
+  if (!surface.delegationHistory) {
+    unavailable['account.delegationHistory'] = {
+      cause: 'noSource',
+      reason:
+        'The configured chain-data provider does not serve delegation ' +
+        'history (accounts.listDelegationHistory).',
+    };
   }
   if (!surface.surveys) {
     unavailable['survey.linkedVoting'] = {

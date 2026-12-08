@@ -4,14 +4,22 @@ import { MemoryRouter } from "react-router";
 
 import "@/i18n";
 import type { GovernanceActionRecord } from "@/models";
+import { MetadataValidationStatus } from "@/models/metadataValidation";
+import { getMetadataDataMissingStatusTranslation } from "@/utils/getMetadataDataMissingStatusTranslation";
 
 import { GovernanceActionHistoryCard } from "./GovernanceActionHistoryCard";
+
+const meta = vi.hoisted(() => ({
+  current: {
+    metadata: { data: { title: "An action" } } as Record<string, unknown>,
+    metadataValid: true,
+  },
+}));
 
 vi.mock("@hooks", async () => ({
   useTranslation: (await import("react-i18next")).useTranslation,
   useGetGovernanceActionMetadata: () => ({
-    metadata: { data: { title: "An action" } },
-    metadataValid: true,
+    ...meta.current,
     isMetadataLoading: false,
   }),
 }));
@@ -61,6 +69,27 @@ const renderCard = (record: GovernanceActionRecord) =>
   );
 
 describe("GovernanceActionHistoryCard", () => {
+  it("shows why the document failed, not the title it carries", () => {
+    // The metadata route returns the body even when its hash check failed.
+    meta.current = {
+      metadata: {
+        data: { title: "Swapped title" },
+        metadataStatus: MetadataValidationStatus.INVALID_HASH,
+      },
+      metadataValid: false,
+    };
+    renderCard(action({ title: "Swapped title" }));
+    const title = screen.getByTestId(/-card-title$/);
+    expect(title).not.toHaveTextContent("Swapped title");
+    expect(title).toHaveTextContent(
+      getMetadataDataMissingStatusTranslation(MetadataValidationStatus.INVALID_HASH),
+    );
+    meta.current = {
+      metadata: { data: { title: "An action" } },
+      metadataValid: true,
+    };
+  });
+
   it("labels the ratification date of an enacted action as ratified", () => {
     renderCard(action({}));
     expect(screen.getByText("Ratified")).toBeInTheDocument();

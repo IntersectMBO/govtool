@@ -14,6 +14,8 @@ import {
 } from "@utils";
 import { ds, FONT_FAMILY, PILL_TONES, RADIUS, SHADOWS } from "@/consts/designTokens";
 import { voteBar } from "@/utils/governanceActionFormat";
+import { getMetadataDataMissingStatusTranslation } from "@/utils/getMetadataDataMissingStatusTranslation";
+import { trustedDocumentText } from "@/utils/outcomeDetails";
 
 type GovernanceActionHistoryCardProps = {
   action: GovernanceActionRecord;
@@ -57,8 +59,11 @@ export const GovernanceActionHistoryCard = ({ action }: GovernanceActionHistoryC
   const voteEnd = getGovernanceActionVoteEnd(action);
   const style = OUTCOME_STYLE[outcome];
 
-  const title = action.title || metadata?.data?.title;
   const isDataMissing = metadata?.metadataStatus;
+  // A document that failed its check says why instead of its own title.
+  const title = isDataMissing
+    ? getMetadataDataMissingStatusTranslation(isDataMissing)
+    : trustedDocumentText(metadata, action.title, metadata?.data?.title);
   const typeLabel =
     GOV_ACTION_HISTORY_TYPE_FILTERS.find((filter) => filter.value === action.type)
       ?.label || action.type;

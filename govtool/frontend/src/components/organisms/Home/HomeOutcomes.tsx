@@ -24,6 +24,7 @@ import {
 import { ds, FONT_FAMILY, PILL_TONES, RADIUS } from "@/consts/designTokens";
 
 import { decidedStatus } from "@/utils/governanceActionFormat";
+import { trustedDocumentText } from "@/utils/outcomeDetails";
 import { DisplayHeading, Eyebrow, HomeColumn, Lead } from "./homeParts";
 
 const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
@@ -110,8 +111,13 @@ const OutcomeCard = ({
   const decided = decidedStatus(action);
   const { metadata } = useGetGovernanceActionMetadata(record ?? action);
   const title =
-    record?.title ?? metadata?.data?.title ?? getProposalTypeLabel(action.type);
-  const abstract = record?.abstract ?? metadata?.data?.abstract;
+    trustedDocumentText(metadata, record?.title, metadata?.data?.title) ??
+    getProposalTypeLabel(action.type);
+  const abstract = trustedDocumentText(
+    metadata,
+    record?.abstract,
+    metadata?.data?.abstract,
+  );
   const ratified = decided?.ratified ?? false;
   const detailPath = `${GOV_ACTION_HISTORY_PATHS.governanceActionHistory}/${action.id}`;
 

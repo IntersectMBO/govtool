@@ -19,6 +19,7 @@ import {
   type ActivityEvent,
   type ActivityKind,
 } from "@/utils/governanceActivity";
+import { trustedDocumentText } from "@/utils/outcomeDetails";
 
 import {
   ActivityBand,
@@ -75,7 +76,8 @@ const EventRow = ({
   const { metadata } = useGetGovernanceActionMetadata(record);
   const style = KIND_STYLE[event.kind];
   const typeLabel = getProposalTypeLabel(event.type);
-  const title = event.title ?? metadata?.data?.title ?? typeLabel;
+  const title =
+    trustedDocumentText(metadata, event.title, metadata?.data?.title) ?? typeLabel;
 
   return (
     <Box

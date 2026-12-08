@@ -14,6 +14,7 @@ import { getProposalTypeLabel } from "@utils";
 import { ds, RADIUS } from "@/consts/designTokens";
 
 import { decidedStatus } from "@/utils/governanceActionFormat";
+import { trustedDocumentText } from "@/utils/outcomeDetails";
 
 const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
 
@@ -120,8 +121,7 @@ export const GovernanceSnapshot = () => {
   const latestStatus = latest ? decidedStatus(latest) : undefined;
   const { metadata } = useGetGovernanceActionMetadata(latest);
   const latestTitle =
-    latest?.title ??
-    metadata?.data?.title ??
+    trustedDocumentText(metadata, latest?.title, metadata?.data?.title) ??
     (latest ? getProposalTypeLabel(latest.type) : undefined);
 
   const votingOn = liveProposals[0];

@@ -17,6 +17,7 @@ import {
 import { ds } from "@/consts/designTokens";
 import { voteBar } from "@/utils/governanceActionFormat";
 import { formatUtc } from "@/utils/governanceActivity";
+import { trustedDocumentText } from "@/utils/outcomeDetails";
 
 import {
   ActivityBand,
@@ -60,7 +61,9 @@ const RatifiedRow = ({
   const { t } = useTranslation();
   const { metadata } = useGetGovernanceActionMetadata(record ?? action);
   const typeLabel = getProposalTypeLabel(action.type);
-  const title = record?.title ?? action.title ?? metadata?.data?.title ?? typeLabel;
+  const title =
+    trustedDocumentText(metadata, record?.title, action.title, metadata?.data?.title) ??
+    typeLabel;
 
   return (
     <Box

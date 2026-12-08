@@ -52,6 +52,20 @@ export const outcomeContent = (
   };
 };
 
+/**
+ * A title or abstract to show for an action outside its outcome page: the
+ * first non-empty text given, and none from a document that failed its check,
+ * which the metadata route returns all the same (see outcomeContent). The row's
+ * own title came from the same document, so it is dropped too.
+ */
+export const trustedDocumentText = (
+  metadata: Pick<GovernanceActionMetadata, "metadataStatus"> | undefined,
+  ...candidates: (string | null | undefined)[]
+): string | undefined =>
+  (metadata?.metadataStatus
+    ? undefined
+    : candidates.find((text): text is string => !!text));
+
 export type TreasuryWithdrawal = { receivingAddress: string; amount: number };
 
 /** A treasury withdrawal's payouts; empty for every other type. */

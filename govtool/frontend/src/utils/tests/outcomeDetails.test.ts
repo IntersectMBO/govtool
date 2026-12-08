@@ -10,6 +10,7 @@ import {
   outcomeKey,
   roleSummary,
   treasuryWithdrawals,
+  trustedDocumentText,
   voterGroups,
 } from "../outcomeDetails";
 
@@ -164,6 +165,24 @@ describe("treasuryWithdrawals", () => {
       { receivingAddress: "stake1a", amount: 5000000 },
     ]);
     expect(treasuryWithdrawals(action({ type: "InfoAction", description }))).toEqual([]);
+  });
+});
+
+describe("trustedDocumentText", () => {
+  it("takes the first text given", () => {
+    expect(trustedDocumentText(undefined, null, "", "From the document")).toBe(
+      "From the document",
+    );
+  });
+
+  it("takes none from a document that failed its check", () => {
+    expect(
+      trustedDocumentText(
+        { metadataStatus: MetadataValidationStatus.INVALID_HASH },
+        "Row title",
+        "Document title",
+      ),
+    ).toBeUndefined();
   });
 });
 

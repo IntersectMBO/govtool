@@ -20,6 +20,7 @@ import { getGovernanceActionCIP129Id } from "@/utils/governanceActions";
 import { decidedStatus } from "@/utils/governanceActionFormat";
 import { formatUtc } from "@/utils/governanceActivity";
 import { shortId, stakeAddressOf } from "@/utils/globalSearch";
+import { trustedDocumentText } from "@/utils/outcomeDetails";
 
 import type { ResultBadge } from "./searchParts";
 
@@ -52,7 +53,12 @@ const STATUS_TONES: Record<string, ResultBadge["tone"]> = {
 /** An outcome's title, from its metadata when the list row has none. */
 const OutcomeTitle = ({ record }: { record: GovernanceActionRecord }) => {
   const { metadata } = useGetGovernanceActionMetadata(record);
-  return <>{record.title ?? metadata?.data?.title ?? getProposalTypeLabel(record.type)}</>;
+  return (
+    <>
+      {trustedDocumentText(metadata, record.title, metadata?.data?.title) ??
+        getProposalTypeLabel(record.type)}
+    </>
+  );
 };
 
 const action = (proposal: ProposalData, { t }: Context): SearchResult => {

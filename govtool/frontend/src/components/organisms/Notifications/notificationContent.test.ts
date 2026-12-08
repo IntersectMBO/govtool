@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import i18n from "@/i18n";
 import type { GovToolNotification } from "@/models";
 
-import { describeNotification, safeHref } from "./notificationContent";
+import { describeNotification, safeHref, secureHref } from "./notificationContent";
 
 const t = i18n.t.bind(i18n);
 const TX = "a".repeat(64);
@@ -60,5 +60,12 @@ describe("describeNotification", () => {
       t,
     );
     expect(content.actions).toEqual([]);
+  });
+
+  it("takes only https for the email setup page, as the contract says", () => {
+    // That page asks for an email address, so it never opens over plain http.
+    expect(secureHref("https://gov.tools/email")).toBe("https://gov.tools/email");
+    expect(secureHref("http://gov.tools/email")).toBeUndefined();
+    expect(secureHref(SCRIPT_URL)).toBeUndefined();
   });
 });

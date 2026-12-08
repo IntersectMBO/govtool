@@ -49,6 +49,13 @@ export type NotificationContent = {
 export const safeHref = (url: string | null | undefined) =>
   (url && /^https?:\/\//i.test(url) ? url : undefined);
 
+/**
+ * A link that must open over https only: the email setup page, where the
+ * user enters an address (docs/api/notifications.md, `emailSetupUrl`).
+ */
+export const secureHref = (url: string | null | undefined) =>
+  (url && /^https:\/\//i.test(url) ? url : undefined);
+
 const dRepPath = (id: string) => PATHS.dRepDirectoryDRep.replace(":dRepId", id);
 
 const historyPath = (actionId: string) => {

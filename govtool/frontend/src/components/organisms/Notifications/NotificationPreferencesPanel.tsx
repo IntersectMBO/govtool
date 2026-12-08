@@ -25,7 +25,7 @@ import type { NotificationEvent, NotificationPreferences } from "@/models";
 import { DEFAULT_PREFERENCES, NOTIFICATION_EVENTS, ON_FREQUENCY } from "@/utils/notifications";
 
 import { IconTile, SignInPanel } from "./notificationParts";
-import { safeHref, type Tone } from "./notificationContent";
+import { secureHref, type Tone } from "./notificationContent";
 
 const EVENT_ICONS: Record<NotificationEvent, { icon: LucideIcon; tone: Tone }> = {
   drepChange: { icon: UserRoundX, tone: "warning" },
@@ -138,7 +138,7 @@ export const NotificationPreferencesPanel = () => {
     }));
 
   const { address, status: emailStatus } = draft.channels.email;
-  const setupUrl = safeHref(capabilities.emailSetupUrl);
+  const setupUrl = secureHref(capabilities.emailSetupUrl);
   let emailBody: ReactNode = t("notifications.preferences.emailUnavailable");
   if (capabilities.email) {
     if (address) {

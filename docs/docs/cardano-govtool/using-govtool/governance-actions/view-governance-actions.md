@@ -21,7 +21,7 @@ The Live Voting tab lists the actions open for voting:
 5. "View details" Click on this to see detailed info.
 6. Page numbers below the list.
 
-<figure><img src="/img/gitbook/a.webp" alt=""><figcaption><p>Governance Actions page</p></figcaption></figure>
+<figure><img src="/img/gitbook/governance-actions-live-voting.webp" alt="The Live Voting tab: search, the action type sidebar, the sort control and the action rows with their DRep, SPO and Constitutional Committee tallies"><figcaption><p>Governance Actions page, Live Voting tab</p></figcaption></figure>
 
 ## The Governance Action detail page
 

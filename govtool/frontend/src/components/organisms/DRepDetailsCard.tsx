@@ -31,6 +31,7 @@ import {
   getMetadataDataMissingStatusTranslation,
   testIdFromLabel,
 } from "@utils";
+import { registrationDateOf } from "@/utils/drepDashboard";
 import { LINKS } from "@/consts/links";
 import {
   DRepData,
@@ -96,8 +97,9 @@ export const DRepDetailsCard = ({
     votingPower,
     isScriptBased,
     metadataHash,
-    latestRegistrationDate,
   } = dRepData;
+  // The registration certificate's date, not the latest update's.
+  const latestRegistrationDate = registrationDateOf(dRepData);
 
   const [isValidating, setIsValidating] = useState(false);
   const [metadataStatus, setMetadataStatus] = useState<

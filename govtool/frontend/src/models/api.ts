@@ -163,7 +163,15 @@ export type DrepDataDTO = {
   deposit: number;
   drepId: string;
   isScriptBased: boolean;
+  /** The newest registration or update certificate's date. */
   latestRegistrationDate: string;
+  /**
+   * The latest registration certificate's date and transaction, without the
+   * updates after it. Absent from backends that predate them; read through
+   * registrationDateOf (utils/drepDashboard.ts).
+   */
+  registrationDate?: string | null;
+  registrationTxHash?: string | null;
   latestTxHash?: string;
   metadataHash?: string;
   status: DRepStatus;

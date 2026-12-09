@@ -27,6 +27,7 @@ import {
   getBase64ImageDetails,
   getMetadataDataMissingStatusTranslation,
 } from "@utils";
+import { registrationDateOf } from "@/utils/drepDashboard";
 import { useValidateMutation } from "@/hooks/mutations";
 import { useDRepCardStats } from "@/hooks/queries/useDRepDashboard";
 import { ds, FONT_FAMILY, RADIUS, SHADOWS } from "@/consts/designTokens";
@@ -134,7 +135,8 @@ export const DRepCard = ({
     objectives,
     motivations,
     qualifications,
-    latestRegistrationDate,
+    latestRegistrationDate: newestCertificateDate,
+    registrationDate,
     delegatorCount,
   },
   isConnected,
@@ -148,6 +150,11 @@ export const DRepCard = ({
   const { t } = useTranslation();
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const { addErrorAlert, addSuccessAlert } = useSnackbar();
+  // The registration certificate's date, not the latest update's.
+  const latestRegistrationDate = registrationDateOf({
+    registrationDate,
+    latestRegistrationDate: newestCertificateDate,
+  });
   const stats = useDRepCardStats({ drepId, view, latestRegistrationDate, delegatorCount });
   const { openModal } = useModal();
 

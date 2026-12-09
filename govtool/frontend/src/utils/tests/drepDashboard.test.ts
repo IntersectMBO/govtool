@@ -23,6 +23,7 @@ import {
   type DashboardVote,
   currentDelegationIndex,
   dRepHashOf,
+  registrationDateOf,
 } from "../drepDashboard";
 
 const NO_STATUS = {
@@ -395,5 +396,23 @@ describe("currentDelegationIndex", () => {
     expect(currentDelegationIndex(events, current({ dRepHash: hashA }))).toBe(0);
     expect(currentDelegationIndex(events, current({ dRepHash: hashB }))).toBeUndefined();
     expect(currentDelegationIndex(events, current({ dRepView: "drep_always_abstain" }))).toBeUndefined();
+  });
+});
+
+describe("registrationDateOf", () => {
+  it("takes the registration certificate's date, not the latest update's", () => {
+    expect(
+      registrationDateOf({
+        registrationDate: "2026-01-01T00:00:00Z",
+        latestRegistrationDate: "2026-06-01T00:00:00Z",
+      }),
+    ).toBe("2026-01-01T00:00:00Z");
+  });
+
+  it("falls back to the newest certificate where the backend has no registration date", () => {
+    expect(registrationDateOf({ latestRegistrationDate: "2026-06-01T00:00:00Z" })).toBe(
+      "2026-06-01T00:00:00Z",
+    );
+    expect(registrationDateOf(undefined)).toBeUndefined();
   });
 });

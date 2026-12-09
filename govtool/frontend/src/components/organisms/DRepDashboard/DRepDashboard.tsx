@@ -18,7 +18,12 @@ import {
   useDRepDashboardVotes,
 } from "@/hooks/queries/useDRepDashboard";
 import type { VoterInfo } from "@/models";
-import { actionKey, epochAnchors, registrationEpoch } from "@/utils/drepDashboard";
+import {
+  actionKey,
+  epochAnchors,
+  registrationDateOf,
+  registrationEpoch,
+} from "@/utils/drepDashboard";
 
 import { formatLongDate } from "./parts";
 import type { DashboardData } from "./types";
@@ -112,7 +117,7 @@ export const DRepDashboard = ({
       actionsLoading: actionsQuery.isLoading,
       actionsError: actionsQuery.isError,
       retryActions: () => { actionsQuery.refetch(); },
-      registeredEpoch: registrationEpoch(dRep?.latestRegistrationDate, anchors),
+      registeredEpoch: registrationEpoch(registrationDateOf(dRep), anchors),
       updatedAt: Math.max(votesQuery.dataUpdatedAt, actionsQuery.dataUpdatedAt),
       profileLink: dRep?.view
         ? `${window.location.origin}${PATHS.dRepDirectoryDRep.replace(":dRepId", encodeURIComponent(dRep.view))}`
@@ -140,7 +145,8 @@ export const DRepDashboard = ({
   const tab: DashboardTab = requested && tabs.includes(requested) ? requested : "overview";
 
   // New: registered in the last 30 days and not voted yet.
-  const registeredAt = new Date(dRep?.latestRegistrationDate ?? "").getTime();
+  const registeredOn = registrationDateOf(dRep);
+  const registeredAt = new Date(registeredOn ?? "").getTime();
   const isNew =
     votesQuery.votes !== undefined &&
     votesQuery.votes.length === 0 &&
@@ -167,13 +173,13 @@ export const DRepDashboard = ({
             </Box>
           </Box>
           <Box sx={{ color: ds.gray["500"], display: "flex", flexWrap: "wrap", fontSize: 13, gap: 1 }}>
-            {dRep?.latestRegistrationDate && (
+            {registeredOn && (
               <span>
                 {t("drepDashboard.registered")}{" "}
-                <Box component="span" sx={{ color: ds.gray["800"], fontWeight: 500 }}>{formatLongDate(dRep.latestRegistrationDate)}</Box>
+                <Box component="span" sx={{ color: ds.gray["800"], fontWeight: 500 }}>{formatLongDate(registeredOn)}</Box>
               </span>
             )}
-            {dRep?.latestRegistrationDate && currentEpoch !== undefined && (
+            {registeredOn && currentEpoch !== undefined && (
               <span aria-hidden>•</span>
             )}
             {currentEpoch !== undefined && (

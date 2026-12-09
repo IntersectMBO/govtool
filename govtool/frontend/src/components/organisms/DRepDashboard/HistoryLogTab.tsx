@@ -11,6 +11,7 @@ import { useAppContext } from "@/context/appContext";
 import { useSnackbar } from "@/context/snackbar";
 import { useDRepHistory } from "@/hooks/queries/useDRepDashboard";
 import type { DRepHistoryKind, DRepHistoryRow } from "@/models";
+import { registrationDateOf } from "@/utils/drepDashboard";
 import { openInNewTab } from "@/utils/openInNewTab";
 
 import { EmptyState, Pill, safeUrl, shortId, CopyButton } from "./parts";
@@ -40,14 +41,14 @@ const clock = (time: string) => {
  * registration, from the DRep record.
  */
 export const fallbackHistory = (data: DashboardData): DRepHistoryRow[] => {
-  const time = data.dRep?.latestRegistrationDate;
+  const time = registrationDateOf(data.dRep);
   if (!time) return [];
   const status = (data.dRep?.status ?? "Active").toLowerCase();
   return [{
     kind: "registered",
     status: STATUSES.includes(status as typeof STATUSES[number]) ? (status as DRepHistoryRow["status"]) : "active",
     at: { epoch: data.registeredEpoch ?? Number.NaN, time },
-    txHash: data.voter.dRepRegisterTxHash,
+    txHash: data.dRep?.registrationTxHash ?? data.voter.dRepRegisterTxHash,
     anchor: data.voter.url ? { url: data.voter.url, hash: data.dRep?.metadataHash ?? "" } : null,
   }];
 };

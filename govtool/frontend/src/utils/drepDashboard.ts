@@ -443,3 +443,13 @@ export const currentDelegationIndex = (
   const standing = dRepHashOf(current.dRepHash) ?? dRepHashOf(current.dRepView);
   return standing && dRepHashOf(newest.target.dRepId) === standing ? 0 : undefined;
 };
+
+/**
+ * When a DRep registered: its latest registration certificate, where the
+ * backend sends it, else the newest registration or update certificate (all
+ * an older backend has). Participation counts from here, so a profile update
+ * must not restart it.
+ */
+export const registrationDateOf = (
+  dRep?: { registrationDate?: string | null; latestRegistrationDate?: string } | null,
+): string | undefined => dRep?.registrationDate || dRep?.latestRegistrationDate || undefined;

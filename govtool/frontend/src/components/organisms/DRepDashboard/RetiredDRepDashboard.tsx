@@ -15,7 +15,7 @@ import {
   useDRepVotingPowerHistory,
 } from "@/hooks/queries/useDRepDashboard";
 import type { VoterInfo } from "@/models";
-import { tenureMonths } from "@/utils/drepDashboard";
+import { registrationDateOf, tenureMonths } from "@/utils/drepDashboard";
 
 import { twoColumns } from "./OverviewTab";
 import { formatAda, formatLongDate, formatShortDate, Panel } from "./parts";
@@ -61,7 +61,8 @@ export const RetiredDRepDashboard = ({ voter, dRepID, actionCards }: Props) => {
   const retiredAt = history.isServed
     ? history.data?.elements.find((event) => event.kind === "retired")?.at.time
     : undefined;
-  const months = tenureMonths(dRep?.latestRegistrationDate, retiredAt);
+  const registeredOn = registrationDateOf(dRep);
+  const months = tenureMonths(registeredOn, retiredAt);
   const finalPower = dRep?.votingPower ?? voter.votingPower ?? undefined;
   const powerText = (lovelace?: number | null) =>
     (lovelace === undefined || lovelace === null ? "–" : `₳ ${formatAda(lovelace, 0)}`);
@@ -107,10 +108,10 @@ export const RetiredDRepDashboard = ({ voter, dRepID, actionCards }: Props) => {
             </Box>
           </Box>
           <Box sx={{ color: ds.gray["500"], display: "flex", flexWrap: "wrap", fontSize: 13, gap: 1 }}>
-            {dRep?.latestRegistrationDate && (
+            {registeredOn && (
               <span>
                 {t("drepDashboard.registered")}{" "}
-                <Box component="span" sx={{ color: ds.gray["800"], fontWeight: 500 }}>{formatLongDate(dRep.latestRegistrationDate)}</Box>
+                <Box component="span" sx={{ color: ds.gray["800"], fontWeight: 500 }}>{formatLongDate(registeredOn)}</Box>
               </span>
             )}
             {currentEpoch !== undefined && (
@@ -184,7 +185,7 @@ export const RetiredDRepDashboard = ({ voter, dRepID, actionCards }: Props) => {
               {months !== undefined ? (
                 <Tile label={t("drepDashboard.retired.tenure")} testId="retired-tenure" value={t("drepDashboard.retired.tenureMonths", { count: months })} />
               ) : (
-                <Tile label={t("drepDashboard.retired.registeredOn")} testId="retired-tenure" value={formatLongDate(dRep?.latestRegistrationDate) || "–"} />
+                <Tile label={t("drepDashboard.retired.registeredOn")} testId="retired-tenure" value={formatLongDate(registeredOn) || "–"} />
               )}
               <Tile label={t("drepDashboard.retired.totalVotes")} testId="retired-total-votes" value={t("drepDashboard.retired.totalVotesValue", { count: cast.length })} />
               <Tile

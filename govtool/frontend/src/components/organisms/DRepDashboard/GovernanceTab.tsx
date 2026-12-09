@@ -33,13 +33,14 @@ import {
   useDRepDelegators,
 } from "@/hooks/queries/useDRepDashboard";
 import type { GovernanceActionRecord, VotedProposal } from "@/models";
-import { AutomatedVotingOptionCurrentDelegation } from "@/types/automatedVotingOptions";
 import { getFullGovActionId, getGovActionHistoryPath } from "@/utils/getGovActionId";
 import { getProposalTypeLabel } from "@/utils/getProposalTypeLabel";
 import { openInNewTab } from "@/utils/openInNewTab";
 import {
   actionKey,
   actionOutcome,
+  currentDelegationIndex,
+  delegationTarget,
   stakeHexToBech32,
   toCsv,
   voteSummary,
@@ -564,12 +565,6 @@ type DelegationRowData = {
   isCurrent: boolean;
 };
 
-export const delegationTarget = (view: string | null | undefined): DelegationRowData["type"] => {
-  if (view === AutomatedVotingOptionCurrentDelegation.drep_always_abstain) return "abstain";
-  if (view === AutomatedVotingOptionCurrentDelegation.drep_always_no_confidence) return "noConfidence";
-  return "drep";
-};
-
 const DelegationName = ({ row, ownId }: { row: DelegationRowData; ownId: string }) => {
   const { t } = useTranslation();
   const { dRep } = useGetDRepDetailsQuery(row.type === "drep" ? row.dRepId : undefined, { enabled: row.type === "drep" && !!row.dRepId && row.isCurrent });
@@ -584,14 +579,19 @@ const MyDelegations = ({ data }: { data: DashboardData }) => {
   const { votingPower } = useGetAdaHolderVotingPowerQuery(data.stakeKey);
   const history = useDelegationHistory(data.stakeKey);
 
+  // The newest certificate may no longer stand, so "Current" and today's
+  // voting power go only to the row behind the current delegation.
+  const currentIndex = history.isServed && history.data
+    ? currentDelegationIndex(history.data.elements, currentDelegation)
+    : undefined;
   const rows: DelegationRowData[] = history.isServed && history.data
     ? history.data.elements.map((event, index) => ({
       key: `${event.txHash}-${index}`,
       type: event.target.type,
       dRepId: event.target.dRepId,
-      power: index === 0 ? votingPower ?? null : null,
+      power: index === currentIndex ? votingPower ?? null : null,
       date: event.at.time,
-      isCurrent: index === 0,
+      isCurrent: index === currentIndex,
     }))
     : currentDelegation?.dRepView
       ? [{

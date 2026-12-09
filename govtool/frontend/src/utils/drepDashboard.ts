@@ -1,10 +1,13 @@
 import { bech32 } from "bech32";
 import type {
+  CurrentDelegation,
+  DelegationHistoryRow,
   GovernanceActionRecord,
   ProposalData,
   ProposalVote,
 } from "@/models";
 
+import { AutomatedVotingOptionCurrentDelegation } from "@/types/automatedVotingOptions";
 import { GovernanceActionType } from "@/types/governanceAction";
 
 // Figures for a DRep's own dashboard, from its votes and every governance
@@ -384,4 +387,59 @@ export const tenureMonths = (from?: string | null, to?: string | null) => {
     start.getUTCMonth() -
     (end.getUTCDate() < start.getUTCDate() ? 1 : 0)
   );
+};
+
+/** Where a delegation points, from the current delegation's `dRepView`. */
+export const delegationTarget = (
+  view: string | null | undefined,
+): DelegationHistoryRow["target"]["type"] => {
+  if (view === AutomatedVotingOptionCurrentDelegation.drep_always_abstain) return "abstain";
+  if (view === AutomatedVotingOptionCurrentDelegation.drep_always_no_confidence) return "noConfidence";
+  return "drep";
+};
+
+/**
+ * A DRep credential's hash in lower-case hex, from its CIP-129 id (a header
+ * byte, then the hash), its CIP-105 id or the hex itself; undefined for
+ * anything else, such as the predefined options.
+ */
+export const dRepHashOf = (id: string | null | undefined): string | undefined => {
+  if (!id) return undefined;
+  if (/^[0-9a-f]{56}$/i.test(id)) return id.toLowerCase();
+  try {
+    const bytes = Buffer.from(bech32.fromWords(bech32.decode(id, 120).words));
+    if (bytes.length === 29) return bytes.subarray(1).toString("hex");
+    if (bytes.length === 28) return bytes.toString("hex");
+  } catch {
+    // Not a bech32 id.
+  }
+  return undefined;
+};
+
+/**
+ * Which delegation history row still stands, if any. The history lists
+ * certificates, newest first, and the newest one may not stand: a
+ * deregistered stake key or a retired DRep ends a delegation without a new
+ * certificate (D178). So a row is current only when it is the certificate
+ * behind the account's current delegation, matched by its transaction. A
+ * current delegation without a transaction falls back to the newest row, and
+ * only when that row delegates where the account does now. Undefined while
+ * the current delegation is unknown, or when none stands.
+ */
+export const currentDelegationIndex = (
+  events: Pick<DelegationHistoryRow, "txHash" | "target">[],
+  current: CurrentDelegation | undefined,
+): number | undefined => {
+  if (!current) return undefined;
+  if (current.txHash) {
+    const index = events.findIndex(({ txHash }) => txHash === current.txHash);
+    return index >= 0 ? index : undefined;
+  }
+  const newest = events[0];
+  if (!newest) return undefined;
+  const type = delegationTarget(current.dRepView);
+  if (newest.target.type !== type) return undefined;
+  if (type !== "drep") return 0;
+  const standing = dRepHashOf(current.dRepHash) ?? dRepHashOf(current.dRepView);
+  return standing && dRepHashOf(newest.target.dRepId) === standing ? 0 : undefined;
 };

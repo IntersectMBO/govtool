@@ -21,6 +21,8 @@ import {
   votingStreak,
   type DashboardAction,
   type DashboardVote,
+  currentDelegationIndex,
+  dRepHashOf,
 } from "../drepDashboard";
 
 const NO_STATUS = {
@@ -331,5 +333,67 @@ describe("tenureMonths", () => {
   it("is undefined for a missing or reversed range", () => {
     expect(tenureMonths(undefined, "2026-08-20T00:00:00Z")).toBeUndefined();
     expect(tenureMonths("2026-08-20T00:00:00Z", "2025-08-20T00:00:00Z")).toBeUndefined();
+  });
+});
+
+describe("dRepHashOf", () => {
+  const hash = "ab".repeat(28);
+  const bytes = Buffer.from(hash, "hex");
+
+  it("reads the credential hash from a CIP-129 id, a CIP-105 id or hex", () => {
+    const cip129 = bech32.encode("drep", bech32.toWords(Buffer.concat([Buffer.from([0x22]), bytes])));
+    const cip105 = bech32.encode("drep", bech32.toWords(bytes));
+    expect(dRepHashOf(cip129)).toBe(hash);
+    expect(dRepHashOf(cip105)).toBe(hash);
+    expect(dRepHashOf(hash.toUpperCase())).toBe(hash);
+  });
+
+  it("gives nothing for an id it cannot read", () => {
+    expect(dRepHashOf("drep_always_abstain")).toBeUndefined();
+    expect(dRepHashOf(null)).toBeUndefined();
+  });
+});
+
+describe("currentDelegationIndex", () => {
+  const hashA = "aa".repeat(28);
+  const hashB = "bb".repeat(28);
+  const drepA = bech32.encode("drep", bech32.toWords(Buffer.concat([Buffer.from([0x22]), Buffer.from(hashA, "hex")])));
+  const event = (txHash: string, type: "drep" | "abstain" | "noConfidence", dRepId: string | null = null) => ({
+    txHash,
+    target: { type, dRepId },
+  });
+  const current = (over: Record<string, unknown>) => ({
+    dRepHash: null,
+    dRepView: null,
+    isDRepScriptBased: false,
+    txHash: null,
+    ...over,
+  });
+
+  it("marks the certificate that still stands, matched by its transaction", () => {
+    const events = [event("tx2", "abstain"), event("tx1", "drep", drepA)];
+    expect(currentDelegationIndex(events, current({ txHash: "tx2", dRepView: "drep_always_abstain" }))).toBe(0);
+  });
+
+  it("marks none when the newest delegation no longer stands", () => {
+    // A deregistered stake key, or a DRep that retired: no current delegation.
+    const events = [event("tx1", "drep", drepA)];
+    expect(currentDelegationIndex(events, null)).toBeUndefined();
+  });
+
+  it("marks none while the current delegation is unknown", () => {
+    expect(currentDelegationIndex([event("tx1", "drep", drepA)], undefined)).toBeUndefined();
+  });
+
+  it("does not guess when the standing certificate is not in the history", () => {
+    const events = [event("tx1", "drep", drepA)];
+    expect(currentDelegationIndex(events, current({ txHash: "tx9", dRepHash: hashA }))).toBeUndefined();
+  });
+
+  it("without a transaction to match, takes the newest row only if it delegates where the account does now", () => {
+    const events = [event("tx2", "drep", drepA), event("tx1", "abstain")];
+    expect(currentDelegationIndex(events, current({ dRepHash: hashA }))).toBe(0);
+    expect(currentDelegationIndex(events, current({ dRepHash: hashB }))).toBeUndefined();
+    expect(currentDelegationIndex(events, current({ dRepView: "drep_always_abstain" }))).toBeUndefined();
   });
 });

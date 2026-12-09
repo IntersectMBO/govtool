@@ -29,4 +29,12 @@ describe("fallbackHistory", () => {
     expect(row.at.time).toBe("2026-06-01T00:00:00Z");
     expect(row.txHash).toBe("newest-certificate-tx");
   });
+
+  it("treats an empty registration hash as missing", () => {
+    // The fixture provider has no hashes and sends "".
+    const [row] = fallbackHistory(
+      data({ registrationTxHash: "", latestRegistrationDate: "2026-06-01T00:00:00Z" }),
+    );
+    expect(row.txHash).toBe("newest-certificate-tx");
+  });
 });

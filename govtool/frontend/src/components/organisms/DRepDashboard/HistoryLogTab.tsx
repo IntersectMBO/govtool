@@ -48,7 +48,8 @@ export const fallbackHistory = (data: DashboardData): DRepHistoryRow[] => {
     kind: "registered",
     status: STATUSES.includes(status as typeof STATUSES[number]) ? (status as DRepHistoryRow["status"]) : "active",
     at: { epoch: data.registeredEpoch ?? Number.NaN, time },
-    txHash: data.dRep?.registrationTxHash ?? data.voter.dRepRegisterTxHash,
+    // `||`: a provider without hashes (the fixture) sends an empty one.
+    txHash: data.dRep?.registrationTxHash || data.voter.dRepRegisterTxHash,
     anchor: data.voter.url ? { url: data.voter.url, hash: data.dRep?.metadataHash ?? "" } : null,
   }];
 };

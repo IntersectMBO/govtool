@@ -10,8 +10,8 @@ If a DRep comes out of retirement, their DRep ID will be the same as it was befo
 
 ## How to retire
 
-1. On your dashboard, click "Retire as a DRep" in the DRep card.
-2. Review the "What Retirement Means" screen and click "Continue to Retirement".
-3. Sign the transaction in your wallet.
+1. On your DRep dashboard, click "Retire as DRep" at the top, next to "Edit Profile".
+2. On the "Retire your DRep?" screen, tick both acknowledgements: that retiring removes your voting rights and clears every delegation to you, and that your deposit is refunded. "Continue to Retirement" is enabled once both are ticked; click it.
+3. Sign the transaction in your wallet. A progress window follows it until Cardano confirms the retirement.
 
 Your DRep deposit is refunded once the retirement transaction is completed.

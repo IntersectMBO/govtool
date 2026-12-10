@@ -79,8 +79,9 @@ an epoch boundary (inactive when the DRep expires, active again after a vote).
   then shows the epoch, and sorts by epoch before time.
 
 The History Log reads one page of 100 and filters, sorts and pages it in the
-browser. Without the route it shows the latest registration from the DRep
-record and says the full history is not available yet.
+browser. Without the route it shows one Registered row, dated and linked by the
+registration certificate (see the `/drep/list` fields below), and says the full
+history is not available yet.
 
 ## GET /account/{stakeAddress}/delegation-history?page=1&pageSize=100
 
@@ -112,6 +113,13 @@ The stake address is the hex the ada-holder routes take. Pages count from 1
 answers 422; D178 has the details. Without the route, My Delegations shows the
 current delegation only.
 
+My Delegations labels a row Current, and shows today's voting power on it,
+only when the row is the certificate behind the current delegation: the row
+with that delegation's `txHash`, or, when it has none, the newest row if it
+targets the same DRep or option. Otherwise no row is Current. A row whose DRep
+is the connected DRep reads Yourself; rows carry CIP-129 ids and the wallet's
+id is a hex key hash, so the two are compared by credential hash.
+
 ## GET /drep/{drepId}/voting-power-history
 
 Feature `drep.votingPowerHistory`. One point per epoch, oldest first; the
@@ -133,11 +141,27 @@ proposer identity on chain. Add `deposit_return_address` (bech32 `stake1…`, or
 null) to each row of `GET /governance-actions`. While no row carries the key,
 the tab says submitted proposals are not available yet.
 
+## registrationDate and registrationTxHash on GET /drep/list
+
+Each `/drep/list` row's `latestRegistrationDate` and `latestTxHash` come from
+the DRep's newest registration or update certificate, so a profile update moves
+them. The frontend counts from the registration itself: participation "since
+registration" (D34), the Registered date on the directory card, the profile and
+the dashboard, a retired DRep's tenure, and the History Log's fallback row.
+It reads `registrationDate` (ISO time, or null where the provider does not
+date it) and `registrationTxHash` from the row, through `registrationDateOf` in
+`govtool/frontend/src/utils/drepDashboard.ts`. A backend that does not send
+them yet, or sends an empty hash, falls back to `latestRegistrationDate` and
+`/drep/info`'s `dRepRegisterTxHash`, both from the newest certificate.
+
 ## Read today, without a backend change
 
 - Votes: `GET /drep/getVotes/{drepId}`, every vote with its action.
-- Outcomes, participation and actions per epoch: every row of
-  `GET /governance-actions`, read in pages of 100 until a short page.
+- Outcomes, participation and actions per epoch: every action, from two reads
+  of `GET /governance-actions` merged by id. Unfiltered it answers concluded
+  actions only (dropped ones included, which no status filter returns), so
+  `filters=live` adds the open ones. Each is read in pages of 100 until a short
+  page, at most 30 pages.
 - Discussions: the forum backend. A comment made as a DRep carries the DRep's
   key hash, so the dashboard lists the forum threads with the DRep's comments
   (`GET /api/comments?filters[drep_id][$eq]=…`) and the threads that comment's

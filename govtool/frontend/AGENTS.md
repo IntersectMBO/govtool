@@ -204,15 +204,19 @@ every /governance-actions row (useDRepCardStats). Delegators come from the
 row's delegatorCount (db-sync and Koios fill it), else the delegators route once
 drep.delegatorList is served; with neither, the registration date stands in.
 Its menu's View Voting History opens the profile at #voting-history, which
-DRepDetailsCard scrolls to.
+DRepDetailsCard scrolls to. Every registration date goes through
+utils/drepDashboard.ts registrationDateOf: the row's registrationDate, from the
+registration certificate, else latestRegistrationDate, which an update moves
+(docs/api/drep-dashboard.md).
 
 A registered DRep's /dashboard is organisms/DRepDashboard, tabbed by the tab
 query parameter; DashboardCards still builds its wallet and action cards, and
 everyone else keeps the cards. Its figures come from utils/drepDashboard.ts
 over the DRep's votes and every /governance-actions row. Delegators, the full
-history, delegation history and delegation growth read routes the backend does
-not have yet (docs/api/drep-dashboard.md), behind useIsFeatureServed in
-hooks/queries/useDRepDashboard.ts, which fails closed, unlike useFeatureFlag.
+history, delegation history (built in PR 4320) and delegation growth read
+routes develop's backend does not have yet (docs/api/drep-dashboard.md), behind
+useIsFeatureServed in hooks/queries/useDRepDashboard.ts, which fails closed,
+unlike useFeatureFlag.
 Its story seeds the query cache, since the dashboard needs a wallet.
 A former DRep that is neither a DRep nor a direct voter gets RetiredDRepDashboard
 instead (utils/drepDashboard.ts isRetiredDRep). Retiring needs both

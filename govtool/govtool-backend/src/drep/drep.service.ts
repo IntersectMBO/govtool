@@ -382,7 +382,8 @@ export class DRepService {
           latest.anchor === undefined ? hasAnchor : latest.anchor !== null;
         // While registered, the transaction named is the certificate that set
         // the current anchor, or cleared it: the newest registration or
-        // update, as the Haskell backend reported it.
+        // update, as the Haskell backend reported it. The registration itself
+        // is a directory row's `registrationTxHash` (D185).
         const current = registered ? newestCertificate(drep) : latest;
         const asDRep = registered ? hasAnchor : registeredWithAnchor;
 
@@ -767,6 +768,10 @@ export class DRepService {
       // last change.
       latestTxHash: newestCertificate(drep).txRef.txHash,
       latestRegistrationDate: newestCertificate(drep).at.time ?? '',
+      // The registration itself, for what counts from it, such as
+      // participation since registering (D185).
+      registrationTxHash: drep.registration.latest.txRef.txHash,
+      registrationDate: drep.registration.latest.at.time ?? null,
       // Optional on the provider: absent means it cannot count, not zero.
       delegatorCount: drep.delegatorCount ?? null,
       // Whether an anchor resolved is the metadata service's answer, and this

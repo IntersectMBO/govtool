@@ -6068,3 +6068,29 @@ to completely render something for seo, rather serving index.html from nginx see
   IPFS.
 - Non-production sites send `X-Robots-Tag: noindex` when `SEO_NOINDEX` is set; robots.txt allows
   everything everywhere, since a blocked page's `noindex` is never read.
+
+## D185 — Directory rows carry the DRep's registration certificate
+
+**Date:** 2026-12-09
+**Amends:** D177 (what a `/drep/list` row carries).
+**Evidence:** the redesigned DRep dashboard counts participation as "N of M actions since
+registration" and shows a "Registered" row in its history log. The only date a row carried was
+`latestRegistrationDate`, the newest registration or update certificate, so editing a profile
+restarted the count. That dating is deliberate: the Haskell `list-dreps.sql` read
+`last_register_time` off the newest `drep_registration` row with a non-negative deposit, updates
+included, and this backend restored it in October 2026. The contract has kept the registration
+apart from the update since D38 (`Registration.latest` and `Registration.latestUpdate`).
+
+- `/drep/list` rows carry `registrationDate`, the ISO time of the DRep's latest registration
+  certificate (`null` when the provider does not date it), and `registrationTxHash`, its
+  transaction. An update never moves them. A re-registration after retiring does, since the
+  contract keeps only the latest registration (D38).
+- `latestRegistrationDate` and `latestTxHash` are unchanged: the registration-date sort orders by
+  them, the sitemap dates a DRep's page by them, and they are the Haskell row's fields.
+- `/drep/info`'s `dRepRegisterTxHash` also stays the newest registration or update while the DRep
+  is registered with an anchor. The Haskell `get-drep-info.sql` named the same certificate (its
+  `DRepRegister`: the newest `drep_registration` row with an anchor and no refund, updates
+  included), and the dashboard's DRep card links it as the transaction behind the DRep's current
+  profile. Changing it would change a legacy body; a caller that wants the registration reads the
+  DRep's directory row.
+- Both fields are additions; the Haskell row carried neither.

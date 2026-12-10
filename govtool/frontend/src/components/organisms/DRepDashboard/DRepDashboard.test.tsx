@@ -1,3 +1,4 @@
+import { bech32 } from "bech32";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
@@ -281,8 +282,30 @@ describe("DRepDashboard", () => {
     expect(screen.getAllByTestId("drep-delegator-row")).toHaveLength(2);
   });
 
+  it("calls a past delegation to this DRep Yourself, though history ids are CIP-129", () => {
+    // A key DRep's CIP-129 id: header byte 0x22, then the 28-byte key hash.
+    const cip129 = (hash: string) =>
+      bech32.encode("drep", bech32.toWords(Buffer.concat([Buffer.from([0x22]), Buffer.from(hash, "hex")])));
+    mocks.delegationHistory = query({
+      isServed: true,
+      data: {
+        elements: [
+          { target: { type: "drep", dRepId: cip129("ef".repeat(28)) }, at: { epoch: 10, time: "2026-06-01T00:00:00Z" }, txHash: "t2" },
+          { target: { type: "drep", dRepId: cip129("cd".repeat(28)) }, at: { epoch: 8, time: null }, txHash: "t1" },
+        ],
+        total: 2,
+        page: 1,
+        pageSize: 100,
+      },
+    });
+    renderAt("/dashboard?tab=governance");
+    fireEvent.click(screen.getByTestId("drep-activity-tab-delegations"));
+    const rows = screen.getAllByTestId("drep-delegation-row");
+    expect(rows[0]).not.toHaveTextContent("Yourself");
+    expect(rows[1]).toHaveTextContent("Yourself");
+  });
+
   it("lists only the wallet's own submissions, once records carry a return address", async () => {
-    const { bech32 } = await import("bech32");
     const own = bech32.encode("stake", bech32.toWords((STAKE_HEX.match(/../g) ?? []).map((h) => parseInt(h, 16))));
     renderAt("/dashboard?tab=governance");
     fireEvent.click(screen.getByTestId("drep-activity-tab-proposals"));

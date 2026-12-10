@@ -41,6 +41,7 @@ import {
   actionOutcome,
   currentDelegationIndex,
   delegationTarget,
+  sameDRep,
   stakeHexToBech32,
   toCsv,
   voteSummary,
@@ -567,9 +568,12 @@ type DelegationRowData = {
 
 const DelegationName = ({ row, ownId }: { row: DelegationRowData; ownId: string }) => {
   const { t } = useTranslation();
-  const { dRep } = useGetDRepDetailsQuery(row.type === "drep" ? row.dRepId : undefined, { enabled: row.type === "drep" && !!row.dRepId && row.isCurrent });
+  // History ids are CIP-129 and the wallet's is a hex key hash, so compare
+  // hashes; every older row is looked up too, for its name.
+  const isOwn = row.type === "drep" && sameDRep(row.dRepId, ownId);
+  const { dRep } = useGetDRepDetailsQuery(row.type === "drep" ? row.dRepId : undefined, { enabled: row.type === "drep" && !!row.dRepId && !isOwn });
   if (row.type !== "drep") return <>{t(`drepDashboard.governance.delegations.${row.type}`)}</>;
-  if (row.dRepId && (row.dRepId === ownId || dRep?.drepId === ownId)) return <>{t("drepDashboard.governance.delegations.yourself")}</>;
+  if (isOwn || sameDRep(dRep?.drepId, ownId)) return <>{t("drepDashboard.governance.delegations.yourself")}</>;
   return <>{dRep?.givenName || shortId(row.dRepId ?? "", 10, 6)}</>;
 };
 

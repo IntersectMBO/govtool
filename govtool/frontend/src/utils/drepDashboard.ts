@@ -416,6 +416,12 @@ export const dRepHashOf = (id: string | null | undefined): string | undefined =>
   return undefined;
 };
 
+/** Whether two DRep ids, in any of CIP-129, CIP-105 or hex, name one DRep. */
+export const sameDRep = (a: string | null | undefined, b: string | null | undefined): boolean => {
+  const hash = dRepHashOf(a);
+  return !!hash && hash === dRepHashOf(b);
+};
+
 /**
  * Which delegation history row still stands, if any. The history lists
  * certificates, newest first, and the newest one may not stand: a

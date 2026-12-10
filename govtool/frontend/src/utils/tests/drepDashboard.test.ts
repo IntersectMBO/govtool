@@ -24,6 +24,7 @@ import {
   currentDelegationIndex,
   dRepHashOf,
   registrationDateOf,
+  sameDRep,
 } from "../drepDashboard";
 
 const NO_STATUS = {
@@ -352,6 +353,25 @@ describe("dRepHashOf", () => {
   it("gives nothing for an id it cannot read", () => {
     expect(dRepHashOf("drep_always_abstain")).toBeUndefined();
     expect(dRepHashOf(null)).toBeUndefined();
+  });
+});
+
+describe("sameDRep", () => {
+  const hash = "ab".repeat(28);
+  const bytes = Buffer.from(hash, "hex");
+  const cip129 = bech32.encode("drep", bech32.toWords(Buffer.concat([Buffer.from([0x22]), bytes])));
+  const cip105 = bech32.encode("drep", bech32.toWords(bytes));
+
+  it("matches a history row's CIP-129 id to the wallet's hex key hash", () => {
+    expect(sameDRep(cip129, hash)).toBe(true);
+    expect(sameDRep(cip105, hash)).toBe(true);
+  });
+
+  it("does not match another DRep or an id it cannot read", () => {
+    expect(sameDRep(cip129, "cd".repeat(28))).toBe(false);
+    expect(sameDRep("drep_always_abstain", "drep_always_abstain")).toBe(false);
+    expect(sameDRep(null, hash)).toBe(false);
+    expect(sameDRep(cip129, undefined)).toBe(false);
   });
 });
 

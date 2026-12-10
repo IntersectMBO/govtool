@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Box, ButtonBase, Dialog, Skeleton } from "@mui/material";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { ArrowUpRight, ChevronRight, Copy, ExternalLink, History, TriangleAlert, X } from "lucide-react";
 
@@ -22,18 +23,31 @@ const KINDS: DRepHistoryKind[] = ["registered", "reregistered", "updated", "reti
 const STATUSES = ["active", "inactive", "retired"] as const;
 const STATUS_TONES = { active: "success", inactive: "warning", retired: "neutral" } as const;
 
-const day = (time: string) => {
+// A null time would read as 1 January 1970, so an undated row shows its epoch.
+const day = (time: string | null) => {
+  if (!time) return "";
   const date = new Date(time);
   return Number.isNaN(date.getTime())
     ? ""
     : date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", timeZone: "UTC", year: "numeric" });
 };
 
-const clock = (time: string) => {
+const clock = (time: string | null) => {
+  if (!time) return "";
   const date = new Date(time);
   return Number.isNaN(date.getTime())
     ? ""
     : `${date.toLocaleTimeString("en-GB", { hour: "2-digit", hour12: false, minute: "2-digit", timeZone: "UTC" })} UTC`;
+};
+
+/** The row's date, or its epoch where the provider has no date. */
+const dayOrEpoch = (at: DRepHistoryRow["at"], t: TFunction) =>
+  day(at.time) || (Number.isFinite(at.epoch) ? t("drepDashboard.history.epochOnly", { epoch: at.epoch }) : "–");
+
+/** Epoch first, since every row has one; the time orders rows within it. */
+const byWhen = ({ at: a }: DRepHistoryRow, { at: b }: DRepHistoryRow) => {
+  if (a.epoch !== b.epoch) return a.epoch - b.epoch;
+  return a.time && b.time ? new Date(a.time).getTime() - new Date(b.time).getTime() : 0;
 };
 
 /**
@@ -77,7 +91,7 @@ const HistoryDialog = ({ row, onClose }: { row: DRepHistoryRow; onClose: () => v
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2, p: 3 }}>
           <Box sx={{ backgroundColor: ds.primary["25"], borderRadius: `${RADIUS.md}px`, p: 2 }}>
             <Box sx={{ color: ds.gray["700"], fontSize: 14 }}>{t(`drepDashboard.history.details.summary.${row.kind}`)}</Box>
-            <Box sx={{ color: ds.gray["900"], fontSize: 15, fontWeight: 600, mt: 0.5 }}>{`${day(row.at.time)} · ${clock(row.at.time)}`}</Box>
+            <Box sx={{ color: ds.gray["900"], fontSize: 15, fontWeight: 600, mt: 0.5 }}>{row.at.time ? `${day(row.at.time)} · ${clock(row.at.time)}` : dayOrEpoch(row.at, t)}</Box>
           </Box>
           {row.txHash ? (
             <Box sx={{ borderBottom: `1px solid ${ds.gray["200"]}`, pb: 2 }}>
@@ -133,7 +147,7 @@ export const HistoryLogTab = ({ data }: { data: DashboardData }) => {
     () =>
       source
         .filter((row) => (kind === "all" || row.kind === kind) && (status === "all" || row.status === status))
-        .sort((a, b) => (sort === "asc" ? 1 : -1) * (new Date(a.at.time).getTime() - new Date(b.at.time).getTime())),
+        .sort((a, b) => (sort === "asc" ? 1 : -1) * byWhen(a, b)),
     [source, kind, status, sort],
   );
   const filters = Number(kind !== "all") + Number(status !== "all");
@@ -194,14 +208,14 @@ export const HistoryLogTab = ({ data }: { data: DashboardData }) => {
                 const metadata = safeUrl(row.anchor?.url);
                 return (
                   <Box
-                    key={`${row.kind}-${row.at.time}-${row.txHash ?? ""}`}
+                    key={`${row.kind}-${row.at.epoch}-${row.at.time ?? ""}-${row.txHash ?? ""}`}
                     component="tr"
                     data-testid="drep-history-row"
                     onClick={() => setOpen(row)}
                     sx={{ borderTop: `1px solid ${ds.gray["200"]}`, cursor: "pointer", "&:hover": { backgroundColor: ds.primary["25"] } }}
                   >
                     <Box component="td" sx={{ px: 2.5, py: 2, whiteSpace: "nowrap" }}>
-                      <Box sx={{ color: ds.gray["900"], fontSize: 14 }}>{day(row.at.time)}</Box>
+                      <Box sx={{ color: ds.gray["900"], fontSize: 14 }}>{dayOrEpoch(row.at, t)}</Box>
                       <Box sx={{ color: ds.gray["600"], fontSize: 12 }}>{clock(row.at.time)}</Box>
                     </Box>
                     <Box component="td" sx={{ px: 2.5, py: 2 }}>
@@ -222,7 +236,7 @@ export const HistoryLogTab = ({ data }: { data: DashboardData }) => {
                     <Box component="td" sx={{ color: ds.gray["600"], fontFamily: "monospace", fontSize: 13, px: 2.5, py: 2 }}>{row.txHash ? shortId(row.txHash, 12, 4) : "–"}</Box>
                     <Box component="td" sx={{ pr: 2, py: 2 }}>
                       <ButtonBase
-                        aria-label={t("drepDashboard.history.details.open", { activity: title, date: day(row.at.time) })}
+                        aria-label={t("drepDashboard.history.details.open", { activity: title, date: dayOrEpoch(row.at, t) })}
                         data-testid="drep-history-open"
                         onClick={(event) => { event.stopPropagation(); setOpen(row); }}
                         sx={{ borderRadius: "4px", color: ds.gray["500"], p: 0.5, "&:focus-visible": { outline: `2px solid ${ds.primary["600"]}` } }}

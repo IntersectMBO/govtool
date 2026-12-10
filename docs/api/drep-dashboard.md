@@ -75,6 +75,8 @@ an epoch boundary (inactive when the DRep expires, active again after a vote).
 - `status`: the DRep's status after the event, `active`, `inactive` or `retired`.
 - `txHash`: null for `statusChanged`, which has no certificate.
 - `anchor`: the metadata anchor as of the event, or null.
+- `at.time`: null where the provider does not date the event. The History Log
+  then shows the epoch, and sorts by epoch before time.
 
 The History Log reads one page of 100 and filters, sorts and pages it in the
 browser. Without the route it shows the latest registration from the DRep

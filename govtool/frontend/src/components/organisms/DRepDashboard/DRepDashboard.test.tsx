@@ -378,6 +378,29 @@ describe("DRepDashboard", () => {
     expect(screen.queryByTestId("drep-history-partial")).not.toBeInTheDocument();
   });
 
+  it("dates an undated history row by its epoch, and keeps it in epoch order", () => {
+    mocks.history = query({
+      isServed: true,
+      data: {
+        elements: [
+          { kind: "retired", status: "retired", at: { epoch: 9, time: "2026-09-12T09:08:00Z" }, txHash: "t2", anchor: null },
+          { kind: "statusChanged", status: "inactive", at: { epoch: 10, time: null }, txHash: null, anchor: null },
+        ],
+        total: 2,
+        page: 1,
+        pageSize: 100,
+      },
+    });
+    renderAt("/dashboard?tab=history");
+    const rows = screen.getAllByTestId("drep-history-row");
+    expect(rows[0]).toHaveTextContent("Epoch 10");
+    expect(rows[0]).not.toHaveTextContent("1970");
+    expect(rows[1]).toHaveTextContent("Retired");
+    fireEvent.click(rows[0]);
+    expect(screen.getByTestId("drep-history-dialog")).toHaveTextContent("Epoch 10");
+    expect(screen.getByTestId("drep-history-dialog")).not.toHaveTextContent("1970");
+  });
+
   it("reports participation and the voting streak", () => {
     renderAt("/dashboard?tab=activity");
     expect(screen.getByTestId("drep-activity-participation")).toHaveTextContent("100%");

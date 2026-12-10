@@ -1,8 +1,8 @@
 // Reads behind a DRep's own dashboard that the backend may not serve yet.
 // The shapes are the routes in docs/api/drep-dashboard.md.
 
-/** An epoch and the time it is dated by. */
-export type EpochStamp = { epoch: number; time: string };
+/** An epoch and the time it is dated by; null when the provider has no date. */
+export type EpochStamp = { epoch: number; time: string | null };
 
 /** GET /drep/{drepId}/delegators, one row. Lovelace as a decimal string. */
 export type DRepDelegatorRow = {

@@ -149,12 +149,13 @@ export const useDRepDiscussions = (dRepHash?: string) => {
 export const useDRepCardStats = ({
   drepId,
   view,
-  latestRegistrationDate,
+  registrationDate,
   delegatorCount,
 }: {
   drepId: string;
   view: string;
-  latestRegistrationDate?: string;
+  /** The registration certificate's date (registrationDateOf), which an update never moves. */
+  registrationDate?: string;
   /** The /drep/list row's count, where the backend sends one. */
   delegatorCount?: number | null;
 }) => {
@@ -174,7 +175,7 @@ export const useDRepCardStats = ({
       ? participationRate(
           Array.isArray(votes.dRepVotes) ? votes.dRepVotes : [],
           actions.actions,
-          latestRegistrationDate,
+          registrationDate,
           currentEpoch,
         )
       : null;

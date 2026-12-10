@@ -151,11 +151,11 @@ export const DRepCard = ({
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const { addErrorAlert, addSuccessAlert } = useSnackbar();
   // The registration certificate's date, not the latest update's.
-  const latestRegistrationDate = registrationDateOf({
+  const registeredOn = registrationDateOf({
     registrationDate,
     latestRegistrationDate: newestCertificateDate,
   });
-  const stats = useDRepCardStats({ drepId, view, latestRegistrationDate, delegatorCount });
+  const stats = useDRepCardStats({ drepId, view, registrationDate: registeredOn, delegatorCount });
   const { openModal } = useModal();
 
   const openChooseWalletModal = () =>
@@ -439,9 +439,9 @@ export const DRepCard = ({
             </Stat>
           ) : (
             // Until the backend serves delegators, the registration date stands in.
-            latestRegistrationDate && (
+            registeredOn && (
               <Stat label={t("dRepDirectory.card.registered")} testId={`${view}-registered`}>
-                {formatDisplayDate(latestRegistrationDate, "MMM d, yyyy")}
+                {formatDisplayDate(registeredOn, "MMM d, yyyy")}
               </Stat>
             )
           )}

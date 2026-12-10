@@ -99,7 +99,7 @@ export const DRepDetailsCard = ({
     metadataHash,
   } = dRepData;
   // The registration certificate's date, not the latest update's.
-  const latestRegistrationDate = registrationDateOf(dRepData);
+  const registeredOn = registrationDateOf(dRepData);
 
   const [isValidating, setIsValidating] = useState(false);
   const [metadataStatus, setMetadataStatus] = useState<
@@ -208,12 +208,12 @@ export const DRepDetailsCard = ({
             </Box>
             <Box sx={{ alignItems: "center", color: ds.gray["500"], display: "flex", flexWrap: "wrap", fontSize: 13, gap: 1 }}>
               <CopyableText dataTestId="header-copy-drep-id-button" isCompact value={cip129Id} />
-              {latestRegistrationDate && (
+              {registeredOn && (
                 <>
                   <Box aria-hidden component="span">·</Box>
                   <span>
                     {t("dRepProfile.registeredOn", {
-                      date: formatDisplayDate(latestRegistrationDate, "MMM d, yyyy"),
+                      date: formatDisplayDate(registeredOn, "MMM d, yyyy"),
                     })}
                   </span>
                 </>
@@ -301,7 +301,7 @@ export const DRepDetailsCard = ({
         <StatCard
           dataTestId="drep-registered"
           label={t("dRepDirectory.card.registered")}
-          value={latestRegistrationDate ? formatDisplayDate(latestRegistrationDate, "MMM d, yyyy") : "—"}
+          value={registeredOn ? formatDisplayDate(registeredOn, "MMM d, yyyy") : "—"}
         />
         <StatCard
           dataTestId="drep-type"

@@ -7,7 +7,7 @@ import { PendingTransaction } from "@context";
 import { useTranslation } from "@hooks";
 import { VoterInfo } from "@models";
 import { DashboardActionCard, DashboardActionCardProps } from "@molecules";
-import { correctVoteAdaFormat, openInNewTab } from "@utils";
+import { adaOrUnknown, correctVoteAdaFormat, openInNewTab } from "@utils";
 import { LINKS } from "@/consts/links";
 
 type DirectVoterDashboardCardProps = {
@@ -24,7 +24,7 @@ export const DirectVoterDashboardCard = ({
   const navigate = useNavigate();
   const { t } = useTranslation();
 
-  const ada = correctVoteAdaFormat(votingPower ?? 0);
+  const ada = adaOrUnknown(votingPower, correctVoteAdaFormat);
 
   // learn more button
   const learnMoreButton: LoadingButtonProps = {

@@ -21,6 +21,7 @@ import {
 } from "@models";
 import {
   copyToClipboard,
+  adaOrUnknown,
   correctDRepDirectoryFormat,
   encodeCIP129Identifier,
   formatDisplayDate,
@@ -417,7 +418,7 @@ export const DRepCard = ({
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2, rowGap: 1.5 }}>
           <Stat isFirst label={t("votingPower")} testId={`${view}-voting-power`}>
             <Box component="span" sx={{ fontFamily: FONT_FAMILY.sans }}>
-              {`₳\u00a0${correctDRepDirectoryFormat(votingPower)}`}
+              {`₳\u00a0${adaOrUnknown(votingPower, correctDRepDirectoryFormat)}`}
             </Box>
           </Stat>
           <Stat label={t("dRepDirectory.card.participation")} testId={`${view}-participation`}>

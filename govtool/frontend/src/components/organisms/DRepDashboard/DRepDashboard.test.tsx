@@ -8,6 +8,8 @@ import "@/i18n";
 import type { GovernanceActionRecord, VotedProposal, VoterInfo } from "@/models";
 
 import { DRepDashboard } from "./DRepDashboard";
+import { RepresentationCard } from "./OverviewTab";
+import type { DashboardData } from "./types";
 
 const NO_STATUS = {
   ratified_epoch: null,
@@ -399,6 +401,20 @@ describe("DRepDashboard", () => {
     fireEvent.click(rows[0]);
     expect(screen.getByTestId("drep-history-dialog")).toHaveTextContent("Epoch 10");
     expect(screen.getByTestId("drep-history-dialog")).not.toHaveTextContent("1970");
+  });
+
+  it("shows a voting power with no figure as unknown, not 0", () => {
+    const data = {
+      voter: { ...voter, votingPower: null },
+      dRep: { ...mocks.dRep, votingPower: null },
+      dRepID: "cd".repeat(28),
+    } as unknown as DashboardData;
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter><RepresentationCard data={data} /></MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByTestId("drep-representation-voting-power")).toHaveTextContent("₳ —");
   });
 
   it("reports participation and the voting streak", () => {

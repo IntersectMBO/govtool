@@ -128,10 +128,8 @@ export const AutomatedVotingOptions = ({
                 : t("dRepDirectory.abstainCardDefaultTitle")
             }
             votingPower={
-              networkTotalStake
-                ? correctDRepDirectoryFormat(
-                    networkTotalStake?.alwaysAbstainVotingPower,
-                  )
+              typeof networkTotalStake?.alwaysAbstainVotingPower === "number"
+                ? correctDRepDirectoryFormat(networkTotalStake.alwaysAbstainVotingPower)
                 : ""
             }
             transactionId={
@@ -171,10 +169,8 @@ export const AutomatedVotingOptions = ({
                 : t("dRepDirectory.noConfidenceDefaultTitle")
             }
             votingPower={
-              networkTotalStake
-                ? correctDRepDirectoryFormat(
-                    networkTotalStake?.alwaysNoConfidenceVotingPower,
-                  )
+              typeof networkTotalStake?.alwaysNoConfidenceVotingPower === "number"
+                ? correctDRepDirectoryFormat(networkTotalStake.alwaysNoConfidenceVotingPower)
                 : ""
             }
             transactionId={

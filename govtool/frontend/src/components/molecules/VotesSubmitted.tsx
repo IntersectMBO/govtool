@@ -69,43 +69,55 @@ export const VotesSubmitted = ({ votes }: Props) => {
   } = useFeatureFlag();
 
   // Whole-feature gate. Every number in the committee block — the member count,
-  // each percentage denominator and the quorum threshold — comes from the
-  // governance metrics record. A provider that refuses it would make this block
-  // render "0 of 0 members" and a 0% threshold as if they were facts, which is
-  // worse than not rendering it. Fails OPEN while capabilities are unknown.
-  const areCommitteeMetricsAvailable = isFeatureAvailable(
-    "dashboard.committeeThreshold",
-  );
-  const { networkTotalStake, fetchNetworkTotalStake } =
-    useGetNetworkTotalStake();
-  const { networkMetrics, fetchNetworkMetrics } = useGetNetworkMetrics();
+  // each percentage denominator and the quorum threshold — comes from
+  // /network/metrics, the backend's `dashboard.metrics` feature. A backend
+  // without it would leave this block with no denominator at all. Fails OPEN
+  // while capabilities are unknown.
+  const areCommitteeMetricsAvailable = isFeatureAvailable("dashboard.metrics");
+  const { t } = useTranslation();
+  const {
+    networkTotalStake,
+    fetchNetworkTotalStake,
+    isNetworkTotalStakeFetched,
+  } = useGetNetworkTotalStake();
+  const { networkMetrics, fetchNetworkMetrics, isNetworkMetricsFetched } =
+    useGetNetworkMetrics();
   const { epochParams } = useAppContext();
 
+  // Independent requests: neither waits for the other to answer.
   useEffect(() => {
-    const init = async () => {
-      await fetchNetworkTotalStake();
-      await fetchNetworkMetrics();
-    };
-    init();
+    fetchNetworkTotalStake();
+    fetchNetworkMetrics();
   }, []);
 
-  const noOfCommitteeMembers = networkMetrics?.noOfCommitteeMembers ?? 0;
-  const ccThreshold = (
-    networkMetrics?.quorumDenominator
-      ? networkMetrics.quorumNumerator / networkMetrics.quorumDenominator
-      : 0
-  ).toPrecision(2);
+  // Unknown while /network/metrics loads or when it fails. Taking the size as
+  // 0 showed a negative "not voted" count at 100% and a 0% threshold.
+  const noOfCommitteeMembers = networkMetrics?.noOfCommitteeMembers;
+  const ccThreshold = networkMetrics?.quorumDenominator
+    ? (
+        networkMetrics.quorumNumerator / networkMetrics.quorumDenominator
+      ).toPrecision(2)
+    : undefined;
 
   // Coming from be
-  // Equal to: total active drep stake + auto no-confidence stake
+  // Equal to: total active drep stake + auto no-confidence stake, less the
+  // stake that abstained on this action. Unknown while /network/total-stake
+  // loads, when it fails, or when the backend has no DRep total (null): the
+  // shares are then left out, since dividing by the abstain stake alone gave
+  // negative shares and a not-voted figure above 100%.
+  const dRepStakeTotal = networkTotalStake?.totalStakeControlledByDReps;
   const totalStakeControlledByDReps =
-    (networkTotalStake?.totalStakeControlledByDReps ?? 0) -
-    // As this being voted for the action becomes part of the total active stake
-    dRepAbstainVotes;
+    typeof dRepStakeTotal === "number" && dRepStakeTotal > dRepAbstainVotes
+      ? dRepStakeTotal - dRepAbstainVotes
+      : undefined;
 
-  // Governance action abstain votesa + auto abstain votes
+  // Governance action abstain votes + auto abstain votes. Without the auto
+  // abstain stake the figure would be too low, so it is shown as unknown.
+  const alwaysAbstain = networkTotalStake?.alwaysAbstainVotingPower;
   const totalAbstainVotes =
-    dRepAbstainVotes + (networkTotalStake?.alwaysAbstainVotingPower ?? 0);
+    typeof alwaysAbstain === "number"
+      ? dRepAbstainVotes + alwaysAbstain
+      : undefined;
 
   // TODO: Move this logic to backend
 
@@ -161,11 +173,33 @@ export const VotesSubmitted = ({ votes }: Props) => {
     ? (ccNoVotes / noOfCommitteeMembers) * 100
     : undefined;
 
-    const ccNotVotedVotes =
-    noOfCommitteeMembers - ccYesVotes - ccNoVotes - ccAbstainVotes;
+    const ccNotVotedVotes = noOfCommitteeMembers
+    ? noOfCommitteeMembers - ccYesVotes - ccNoVotes - ccAbstainVotes
+    : undefined;
 
     const ccNotVotedVotesPercentage =
     100 - (ccYesVotesPercentage ?? 0) - (ccNoVotesPercentage ?? 0);
+
+  // Why a role shows no percentages. Nothing is said while its totals load;
+  // a total that could not be read and one that does not exceed the abstain
+  // stake are different facts.
+  const totalsMissing = t("govActions.voteSharesUnavailable");
+  let dRepSharesNote: string | undefined;
+  if (isNetworkTotalStakeFetched && dRepYesVotesPercentage === undefined) {
+    dRepSharesNote =
+      typeof dRepStakeTotal === "number"
+        ? t("govActions.voteSharesNotAboveAbstain")
+        : totalsMissing;
+  }
+  const poolSharesNote =
+    isNetworkTotalStakeFetched &&
+    typeof networkTotalStake?.totalStakeControlledBySPOs !== "number"
+      ? totalsMissing
+      : undefined;
+  const ccSharesNote =
+    isNetworkMetricsFetched && typeof noOfCommitteeMembers !== "number"
+      ? totalsMissing
+      : undefined;
 
   return (
     <Box
@@ -190,6 +224,7 @@ export const VotesSubmitted = ({ votes }: Props) => {
               abstainVotes={totalAbstainVotes}
               notVotedVotes={dRepNotVotedVotes}
               notVotedPercentage={dRepNotVotedVotesPercentage}
+              sharesNote={dRepSharesNote}
               threshold={getGovActionVotingThreshold({
                 govActionType: type,
                 protocolParams,
@@ -211,6 +246,7 @@ export const VotesSubmitted = ({ votes }: Props) => {
               abstainVotes={poolAbstainVotes}
               notVotedVotes={poolNotVotedVotes}
               notVotedPercentage={poolNotVotedVotesPercentage}
+              sharesNote={poolSharesNote}
               threshold={getGovActionVotingThreshold({
                 govActionType: type,
                 protocolParams,
@@ -234,8 +270,10 @@ export const VotesSubmitted = ({ votes }: Props) => {
               noVotesPercentage={ccNoVotesPercentage}
               notVotedVotes={ccNotVotedVotes}
               notVotedPercentage={ccNotVotedVotesPercentage}
+              sharesNote={ccSharesNote}
               threshold={
-                type !== GovernanceActionType.InfoAction
+                type !== GovernanceActionType.InfoAction &&
+                ccThreshold !== undefined
                   ? Number(ccThreshold)
                   : null
               }
@@ -310,8 +348,11 @@ type VotesGroupProps = {
   noVotesPercentage?: number;
   notVotedVotes?: number;
   notVotedPercentage?: number;
-  abstainVotes: number;
+  /** Undefined when a figure it adds up is unknown. */
+  abstainVotes?: number;
   threshold?: number | null;
+  /** Why no share can be computed, shown under the votes. */
+  sharesNote?: string;
 };
 
 const VotesGroup = ({
@@ -324,6 +365,7 @@ const VotesGroup = ({
   notVotedPercentage,
   abstainVotes,
   threshold,
+  sharesNote,
 }: VotesGroupProps) => {
   const { t } = useTranslation();
   return (
@@ -344,6 +386,14 @@ const VotesGroup = ({
         {typeof notVotedVotes === "number" && (
           <Vote type={type} vote="notVoted" percentage={notVotedPercentage} value={notVotedVotes} />
         )}
+        {sharesNote && (
+          <Typography
+            data-testid={`submitted-votes-${type}-shares-unavailable`}
+            sx={{ color: ds.gray["600"], fontSize: 12, lineHeight: "16px" }}
+          >
+            {sharesNote}
+          </Typography>
+        )}
       </Box>
     </GroupCard>
   );
@@ -359,7 +409,8 @@ const BAR_COLORS: Record<string, string> = {
 type VoteProps = {
   type: VoterType;
   vote: VoteType;
-  value: number;
+  /** Undefined when unknown, shown as a dash rather than 0. */
+  value?: number;
   percentage?: number;
 };
 const Vote = ({ type, vote, value, percentage }: VoteProps) => {
@@ -381,7 +432,11 @@ const Vote = ({ type, vote, value, percentage }: VoteProps) => {
             data-testid={`submitted-votes-${type}-${vote}`}
             sx={{ color: ds.gray["900"], fontSize: 14, fontWeight: 600, lineHeight: "20px", wordBreak: "break-all" }}
           >
-            {type !== "ccCommittee" ? `₳ ${correctAdaFormatWithSuffix(value)}` : value}
+            {value === undefined
+              ? "—"
+              : type !== "ccCommittee"
+                ? `₳ ${correctAdaFormatWithSuffix(value)}`
+                : value}
           </Typography>
           {vote !== "abstain" && typeof percentage === "number" && (
             <Typography

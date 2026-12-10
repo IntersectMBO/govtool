@@ -3,6 +3,17 @@ import type { Page, PageRequest } from '@govtool/data-providers/chain-data';
 /** Rows asked for per request. Page 1 is the first page; there is no offset. */
 export const SNAPSHOT_PAGE_SIZE = 500;
 
+/** A collection with more rows than the caller of `readAll` would read. */
+export class RowLimitError extends Error {
+  constructor(
+    readonly label: string,
+    readonly maxRows: number,
+  ) {
+    super(`${label}: more than ${maxRows} rows`);
+    this.name = 'RowLimitError';
+  }
+}
+
 /**
  * Reads a whole collection, one page at a time.
  *
@@ -22,12 +33,22 @@ export const SNAPSHOT_PAGE_SIZE = 500;
  * `maxPages` is a guard against a provider whose paging never terminates; it
  * is high enough that no real collection reaches it, and hitting it throws
  * rather than returning a partial snapshot as if it were complete.
+ *
+ * `maxRows` bounds what one caller is willing to read: a collection with more
+ * rows throws `RowLimitError` as soon as the provider's `total` says so (after
+ * the first page), or, without a total, once more than `maxRows` were read.
  */
 export async function readAll<T>(
   fetchPage: (q: PageRequest) => Promise<{ data: Page<T> }>,
-  options: { maxPages?: number; size?: number; label?: string } = {},
+  options: {
+    maxPages?: number;
+    maxRows?: number;
+    size?: number;
+    label?: string;
+  } = {},
 ): Promise<T[]> {
   const maxPages = options.maxPages ?? 500;
+  const { maxRows } = options;
   const size = options.size ?? SNAPSHOT_PAGE_SIZE;
   const label = options.label ?? 'snapshot';
   const elements: T[] = [];
@@ -35,6 +56,14 @@ export async function readAll<T>(
   for (let page = 1; page <= maxPages; page += 1) {
     const { data } = await fetchPage({ page, size });
     elements.push(...data.elements);
+
+    if (
+      maxRows !== undefined &&
+      (elements.length > maxRows ||
+        (data.total !== undefined && data.total > maxRows))
+    ) {
+      throw new RowLimitError(label, maxRows);
+    }
 
     if (data.elements.length === 0) {
       return elements;

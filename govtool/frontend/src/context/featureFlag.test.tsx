@@ -355,7 +355,7 @@ describe("capability-derived feature flags", () => {
     expect(result.current.dRepDirectorySort.isSelectionStale("Activity")).toBe(
       false,
     );
-    expect(result.current.isFeatureAvailable("dashboard.committeeThreshold")).toBe(
+    expect(result.current.isFeatureAvailable("dashboard.metrics")).toBe(
       true,
     );
   });
@@ -490,7 +490,7 @@ describe("capability-derived feature flags", () => {
   describe("whole-feature gate", () => {
     it("reports a refused feature as unavailable", () => {
       withCapabilities(
-        makeFeatureSet(unavailable("dashboard.committeeThreshold")),
+        makeFeatureSet(unavailable("dashboard.metrics")),
       );
 
       const { result } = renderHook(() => useFeatureFlag(), {
@@ -498,7 +498,7 @@ describe("capability-derived feature flags", () => {
       });
 
       expect(
-        result.current.isFeatureAvailable("dashboard.committeeThreshold"),
+        result.current.isFeatureAvailable("dashboard.metrics"),
       ).toBe(false);
     });
 
@@ -512,7 +512,7 @@ describe("capability-derived feature flags", () => {
       });
 
       expect(
-        result.current.isFeatureAvailable("dashboard.committeeThreshold"),
+        result.current.isFeatureAvailable("dashboard.metrics"),
       ).toBe(true);
     });
 

@@ -3,12 +3,13 @@ import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 
 import { Typography, Tooltip } from "@atoms";
 import { useScreenDimension, useTranslation } from "@hooks";
-import { correctVoteAdaFormat } from "@utils";
+import { adaOrUnknown, correctVoteAdaFormat } from "@utils";
 
 import { ds } from "@/consts/designTokens";
 
 type VotingPowerChipsProps = {
-  votingPower?: number;
+  /** null or undefined shows "—": no figure, never 0 (D179). */
+  votingPower?: number | null;
   isLoading?: boolean;
   isShown?: boolean;
 };
@@ -70,7 +71,7 @@ export const VotingPowerChips = ({
             fontWeight={600}
             sx={{ whiteSpace: "nowrap" }}
           >
-            ₳ {correctVoteAdaFormat(votingPower) ?? 0}
+            ₳ {adaOrUnknown(votingPower, correctVoteAdaFormat)}
           </Typography>
         )}
       </Box>

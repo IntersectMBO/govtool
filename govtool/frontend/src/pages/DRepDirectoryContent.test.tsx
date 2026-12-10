@@ -49,6 +49,7 @@ vi.mock("@utils", () => ({
   uniqBy: <T, >(items: T[]) => items,
   parseBoolean: () => false,
   correctDRepDirectoryFormat: () => "0",
+  adaOrUnknown: () => "0",
 }));
 
 vi.mock("@context", () => ({

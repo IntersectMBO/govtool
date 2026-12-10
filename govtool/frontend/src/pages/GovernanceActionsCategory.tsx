@@ -8,6 +8,7 @@ import { useDataActionsBar, useFeatureFlag } from "@context";
 import {
   DataActionsBar,
   EmptyStateGovernanceActionsCategory,
+  LoadFailed,
   SearchNotReady,
 } from "@molecules";
 import { Footer, TopNav, ValidatedGovernanceActionCard } from "@organisms";
@@ -40,6 +41,7 @@ export const GovernanceActionsCategory = () => {
     isProposalsFetchingNextPage,
     isProposalsLoading,
     isSearchNotReady,
+    isLoadFailed,
     proposals,
     proposalsfetchNextPage,
     proposalsHaveNextPage,
@@ -120,6 +122,8 @@ export const GovernanceActionsCategory = () => {
             {!isProposalsLoading ? (
               isSearchNotReady ? (
                 <SearchNotReady />
+              ) : isLoadFailed ? (
+                <LoadFailed />
               ) : !mappedData?.length ? (
                 <EmptyStateGovernanceActionsCategory
                   category={category}

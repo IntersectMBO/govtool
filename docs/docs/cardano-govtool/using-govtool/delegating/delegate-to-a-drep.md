@@ -1,5 +1,5 @@
 ---
-description: How to delegate to a DRep
+description: "How to delegate your ada voting power to a DRep with GovTool: find a DRep in the DRep Directory, delegate, and sign the transaction in your wallet."
 ---
 
 # Delegate to a DRep
@@ -12,7 +12,7 @@ description: How to delegate to a DRep
 
     <figure><img src="/img/gitbook/Artboardmm.webp" alt=""><figcaption></figcaption></figure>
 2.  **Delegation Flow**\
-    In the DRep Directory you can search for a DRep by name or ID and filter by status. Click "Delegate" on a DRep's card, or open the DRep's profile by clicking their name and delegate from there.
+    In the [DRep Directory](https://gov.tools/dreps) you can search for a DRep by name or ID and filter by status. Click "Delegate" on a DRep's card, or open the DRep's profile by clicking their name and delegate from there.
 
 
     <div align="left"><figure><img src="/img/gitbook/Artboard.webp" alt=""><figcaption></figcaption></figure></div>

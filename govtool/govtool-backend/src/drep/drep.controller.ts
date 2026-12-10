@@ -1,6 +1,7 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Controller, Get, Param, Query, Res } from '@nestjs/common';
+import type { Response } from 'express';
 
-import type { ApiInteger } from 'src/common/integer';
+import { jsonIntegers } from 'src/common/integer-json.interceptor';
 import { MAX_PAGE_SIZE, parsePageValue } from 'src/common/pagination';
 import { queryEnum, queryEnums } from 'src/common/query-enum';
 
@@ -23,9 +24,18 @@ import type { GovernanceActionSortMode } from 'src/proposal/proposal.type';
 export class DRepController {
   constructor(private readonly drepService: DRepService) {}
 
+  /**
+   * The body is the bare figure or JSON null. Nest sends an empty body for a
+   * handler's null, so this writes the response itself, through the same
+   * integer encoding as IntegerJsonInterceptor.
+   */
   @Get('get-voting-power/:drepId')
-  getVotingPower(@Param('drepId') drepId: string): Promise<ApiInteger> {
-    return this.drepService.getVotingPower(drepId);
+  async getVotingPower(
+    @Param('drepId') drepId: string,
+    @Res() response: Response,
+  ): Promise<void> {
+    const votingPower = await this.drepService.getVotingPower(drepId);
+    response.status(200).json(jsonIntegers(votingPower));
   }
 
   @Get('voting-power-list')

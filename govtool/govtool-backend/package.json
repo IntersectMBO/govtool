@@ -35,7 +35,9 @@
     "@nestjs/core": "^11.0.1",
     "@nestjs/platform-express": "^11.0.1",
     "@nestjs/swagger": "^11.4.2",
+    "@resvg/resvg-js": "~2.6.2",
     "@sentry/nestjs": "^10.75.3",
+    "@shuding/opentype.js": "1.4.0-beta.0",
     "bech32": "^2.0.0",
     "blakejs": "^1.2.1",
     "class-transformer": "^0.5.1",
@@ -45,6 +47,7 @@
     "jsonld": "^9.0.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
+    "satori": "^0.63.2",
     "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {
@@ -100,6 +103,26 @@
   "overrides": {
     "@nestjs/swagger": {
       "js-yaml": "^5.4.1"
+    },
+    "fflate": "^0.7.5",
+    "@jest/reporters": {
+      "glob": "^14.0.6"
+    },
+    "jest-config": {
+      "glob": "^14.0.6"
+    },
+    "jest-runtime": {
+      "glob": "^14.0.6"
+    },
+    "@nestjs/cli": {
+      "glob": "^14.0.6"
+    },
+    "test-exclude": {
+      "minimatch": "^11.0.8",
+      "glob": "^14.0.6"
+    },
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "^11.0.8"
     }
   }
 }

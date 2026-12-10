@@ -38,6 +38,8 @@ export * from "./votingWindow";
 export * from "./removeDuplicatedProposals";
 export * from "./removeMarkdown";
 export * from "./searchNotReady";
+export * from "./loadFailed";
+export * from "./isProposalNotFound";
 export * from "./setProtocolParameterUpdate";
 export * from "./testIdFromLabel";
 export * from "./uniqBy";

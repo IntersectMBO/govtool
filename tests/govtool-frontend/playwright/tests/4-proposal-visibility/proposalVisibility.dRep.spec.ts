@@ -44,8 +44,12 @@ test.describe("Logged in DRep", () => {
 
     const res = await dRepInfoPromise;
     const { votingPower } = await res.json();
-    const ada = Math.round(lovelaceToAda(votingPower ?? 0)).toLocaleString("en-US");
+    const ada =
+      votingPower === null
+        ? "—"
+        : Math.round(lovelaceToAda(votingPower)).toLocaleString("en-US");
 
+    // null: a DRep with no figure in the newest snapshot yet (D179).
     await expect(page.getByTestId("drep-representation-voting-power")).toHaveText(
       `₳ ${ada}`,
       { timeout: 60_000 }

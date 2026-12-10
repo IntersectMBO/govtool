@@ -5938,6 +5938,137 @@ the directory, though the registration form refuses one. On mainnet on 2026-11-0
   on the contract, and absent means the provider cannot count.
 - The Haskell backend sent no count, so the field is an addition, not a restored one.
 
+## D178 — Accounts serve their delegation history
+
+**Date:** 2026-12-01
+**Evidence:** issue 1658 asks for a delegator's own delegation history. The contract has had
+`AccountsApi.listDelegationHistory` since its first version and db-sync implements it; the
+backend declared `account.delegationHistory` unavailable only because no route called it.
+
+- `GET /account/{stakeKey}/delegation-history?page=&pageSize=` lists the account's governance
+  delegation certificates, newest first: `{ elements, page, pageSize, total }`, each row
+  `{ target: { type: drep | abstain | noConfidence, dRepId }, at: { epoch, time }, txHash }`.
+- The newest row is the latest certificate, not necessarily the delegation that stands: an
+  account that deregisters its stake key, or whose DRep retires (the ledger clears that
+  delegation from protocol 10), loses it without a new certificate. The current delegation is
+  `GET /ada-holder/get-current-delegation/{stakeKey}`, which checks both.
+- Pages count from 1, as in the contract, with a default of page 1 of 10 and at most
+  `MAX_PAGE_SIZE` rows. `page=0` or `pageSize=0` answers 400 rather than being read as 1: the
+  legacy lists answer the same envelope from page 0, and a caller paging this route like them
+  would otherwise get the first page twice. `dRepId` is the CIP-129 id and null for the
+  predefined targets; `time` is null where the provider does not date the event. `stakeKey`
+  takes the forms the ada-holder routes take, and is checked before anything else: a malformed
+  one answers 400 under every provider.
+- The backend reads the whole history (`readAll`, `kind: 'governance'`) and orders and pages it
+  itself: the contract fixes no order, and a provider may omit `total`. Pool delegations are
+  left out even if a provider returns them.
+- One read stops at `MAX_DELEGATION_CERTIFICATES`, 1,000 certificates (two provider pages);
+  re-delegating every mainnet epoch takes over thirteen years to pass it. An account with more
+  answers 422 `LimitExceededError`, found from the provider's `total` on the first page, or,
+  without one, once 1,001 rows are read. The refusal is cached like an answer, so such an
+  account costs one read per cache entry, not one per request: one provider page when the
+  provider reports `total`, three without.
+- The feature follows the provider, as `survey.linkedVoting` does: `ProviderSurface` reads
+  `chain.accounts.listDelegationHistory`, so db-sync serves it and Koios, Blockfrost and the
+  fixture, which do not implement the method, declare it unavailable with cause `noSource`. The
+  route answers 501 there for a well-formed key.
+- The cache namespace is wallet state: a new block clears it with the current delegation, so
+  the wallet's own delegation shows on its next read. It is keyed by the stake address the key
+  names, so every spelling of one account (hex in either case, bech32) shares one entry.
+
+## D179 — `/network/total-stake` reports a missing figure as null
+
+**Date:** 2026-12-02
+**Amends:** D153's rule that a tally figure the data source lacks is null, never 0, which
+`/network/total-stake` did not follow.
+**Issue:** [#4321](https://github.com/IntersectMBO/govtool/issues/4321)
+**Evidence:** on 2026-12-02, early in mainnet epoch 671, gov.tools answered
+`GET /network/total-stake` with 501 "The configured chain-data provider cannot serve
+totalStakeControlledBySPOs". The live-action page fell back to a DRep total of 0, divided by
+minus the action's abstain stake, and showed action 3815fd9e…#0 at Yes -24.60%, No -204.38% and
+Not voted ₳ -2,575,505,526.93 (328.99%). Every live action showed the same.
+
+- Each of the four figures is `null` when the provider does not have it, instead of the whole
+  response failing. The DRep total is `null` unless both the active DRep stake and the
+  always-no-confidence stake it includes are known.
+- The trigger was the db-sync provider, which left the SPO total out unless every `pool_stat` row
+  for the epoch had a `voting_power`. db-sync writes a row for every pool it counted blocks for and
+  leaves `voting_power` NULL for a pool outside the SPO voting distribution (`mkPoolStats`): mainnet
+  epoch 671 has one, a pool that retired with 0 stake, among 2,814 rows, and mainnet has 77 such rows
+  since Conway. The provider now counts a NULL as 0 and leaves the total out only when no row has a
+  voting power, as before Conway. On preview db-sync, epochs 1385 and 1327 each have one such row,
+  and the provider now returns the exact sum of `voting_power` for them instead of no total.
+- Koios mirrors `pool_stat`: its `/pool_voting_power_history` for preview epoch 1385 has 672 rows,
+  one with a null amount, and the Koios provider left the total out on the same rule. It now counts a
+  null amount as 0 too; the sum of the other 671 equals the db-sync provider's total for the epoch.
+- Blockfrost takes the SPO total from the epoch's `active_stake`, with no per-pool rows, and the
+  fixture serves a capture, so neither had the rule.
+- Failing the route on the SPO total took the DRep shares down with it.
+- The live-action page divides only by a DRep total it has and that exceeds the action's abstain
+  stake. Otherwise, as with an unknown SPO total, it shows the yes, abstain and no amounts with no
+  shares and no not-voted row, and says the percentages are not available.
+- The DRep directory's Abstain and No Confidence options read the two predefined figures from the
+  same route, so the 501 left them blank. A `null` one shows no figure rather than 0.
+- The same panel's Constitutional Committee group took the committee size as 0 while
+  `/network/metrics` loaded or after it failed, and showed "not voted" as minus the votes cast, at
+  100%, with a 0% threshold. It now waits for the size, like the DRep and SPO groups wait for theirs.
+- The DRep abstain figure adds the always-abstain stake to the action's abstain votes. Without that
+  stake it shows a dash instead of the action's votes alone, which read as the whole abstain.
+- `/ada-holder/get-voting-power` answered 0 for any failure, a provider outage included, because
+  the frontend had no error path for it (the `account.votingPower` caveat). It now answers 0 only
+  for an account the provider has no record of, 503 for a failed read and 501 for a provider
+  without account voting power, such as the fixture, which used to show every wallet as ₳0 (amends
+  the fixture note in D133). The frontend shows either as "—" and no longer waits for the figure,
+  so the caveat is gone. It does not retry a 501, which a retry cannot change, so the "—" shows at
+  once rather than after react-query's three retries.
+- A DRep's voting power is `null` when the newest snapshot has no figure for it: db-sync sends
+  that for a DRep registered since the snapshot, and Koios also when it reports no amount. Its
+  one meaning is "no figure", never 0. `/drep/get-voting-power` answers JSON `null` for it, and
+  for an id that names no DRep; `/drep/voting-power-list` answers `null` for it, and for a
+  predefined option the stake distribution has no figure for. The directory card, a DRep's page
+  and the dashboard's voting power chip show "—". Read failures still reach the client as
+  errors.
+- A deposit the backend does not know (`drep_deposit` or `gov_action_deposit` in the epoch
+  parameters, or a DRep's own deposit) is shown as "—" in the texts that name it, instead of 0
+  ada. The transactions already refuse to build without it; only the text was wrong.
+- `/network/metrics` follows the same rule: a counter it does not have is `null`. That is the five
+  no resource owns any more (delegators, delegations, DRep votes, CIP-119 compliant DReps, direct
+  voters), the DRep counts and the governance action total when the provider omits them, and
+  `totalDRepDistr` when the DRep stake total is missing. No screen renders them; the committee
+  size and quorum the votes panel reads are always present.
+- A list or page whose read failed, with nothing loaded before, said nothing existed: "You haven't
+  voted", "No results", "Governance actions with category X don't exist", "No DReps found", "No
+  governance actions found", or, for an action opened by its URL, that it does not exist. The DRep
+  directory showed a loader forever, as did the dashboard when the wallet's delegation or voter
+  info could not be read: the directory now lists the DReps without marking the wallet's own, and
+  the dashboard hides the delegation card rather than say "not delegated", or says it could not
+  be loaded without the voter info. Each now says it could not be loaded, except the 404 the
+  detail pages already turn into the action's outcome. A failed refresh after a successful load
+  keeps what loaded.
+- Not changed: the outcomes route (`/misc/network/metrics`) still requires every figure for the
+  epoch it tallies, since it serves one record with all three roles. It answered 501 for epoch 671
+  for the same reason, which the provider change removes.
+
+## D180 — Page tags come from the backend through nginx includes, not from rendering the app
+
+**Date:** 2026-12-02
+**Evidence:** every gov.tools URL returns the same `index.html`, with no description, Open Graph
+tags or image, so a shared link previews as a bare URL; `/robots.txt` and `/sitemap.xml` fall
+through to `index.html`. Link-preview bots do not run JavaScript.
+**Said:** "special focus should be gov.tools", "its better to have correct wording for correct
+page that is shared and same images", and on the approach, "option A seems reasonable without need
+to completely render something for seo, rather serving index.html from nginx seems logical"
+
+- The frontend's nginx fills two server-side include placeholders in `index.html` (head tags, and
+  a text summary inside `#root`) from a new backend `SeoModule`, with site-wide defaults when the
+  backend is slow or down. No server-side rendering, no prerender service, no bot detection.
+- Each page gets its own title, description, canonical URL and a generated 1200×630 card
+  (Satori and resvg-js), addressed by a hash of what the card shows.
+- Page tags read only the documents the cache warmer has stored, so a page load never waits on
+  IPFS.
+- Non-production sites send `X-Robots-Tag: noindex` when `SEO_NOINDEX` is set; robots.txt allows
+  everything everywhere, since a blocked page's `noindex` is never read.
+
 ## D182 — The redesigned forum list and details pages drop ten test ids
 
 **Date:** 2026-12-08

@@ -13,12 +13,16 @@ import { DRepDetailsCard } from "./DRepDetailsCard";
 
 const mocks = vi.hoisted(() => ({
   votingPower: undefined as number | undefined,
+  isVotingPowerUnavailable: false,
 }));
 
 vi.mock("@hooks", () => ({
   useTranslation,
   useDelegateTodRep: () => ({ delegate: vi.fn(), isDelegating: false }),
-  useGetAdaHolderVotingPowerQuery: () => ({ votingPower: mocks.votingPower }),
+  useGetAdaHolderVotingPowerQuery: () => ({
+    votingPower: mocks.votingPower,
+    isVotingPowerUnavailable: mocks.isVotingPowerUnavailable,
+  }),
   useGetDRepVotesByIdQuery: () => ({
     dRepVotes: [],
     areDRepVotesLoading: false,
@@ -67,6 +71,17 @@ const renderCard = (props: { isMe?: boolean; isMyDrep?: boolean }) =>
 describe("DRepDetailsCard delegation banner", () => {
   beforeEach(() => {
     mocks.votingPower = 1_234_567_000_000;
+    mocks.isVotingPowerUnavailable = false;
+  });
+
+  it("says the delegated amount is unknown when it could not be read", () => {
+    mocks.votingPower = undefined;
+    mocks.isVotingPowerUnavailable = true;
+    renderCard({ isMyDrep: true });
+
+    expect(screen.getByTestId("my-delegation-amount")).toHaveTextContent(
+      "You have delegated ₳ — to Alice.",
+    );
   });
 
   it("shows how much the user delegated to this DRep", () => {

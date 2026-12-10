@@ -3,7 +3,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { QUERY_KEYS } from "@consts";
 import { useCardano } from "@context";
 import { getProposals, GetProposalsArguments } from "@services";
-import { isSearchNotReady } from "@utils";
+import { hasLoadFailed, isSearchNotReady } from "@utils";
 
 type Args = Omit<GetProposalsArguments, "page" | "dRepID" | "enabled"> & {
   /** 1-based, as the pagination control counts. */
@@ -59,5 +59,6 @@ export const useGetProposalsPageQuery = ({
     isProposalsLoading: isLoading,
     isProposalsFetching: isFetching,
     isSearchNotReady: isSearchNotReady(error),
+    isLoadFailed: hasLoadFailed(error, data),
   };
 };

@@ -24,6 +24,7 @@ import {
   StatCard,
 } from "@molecules";
 import {
+  adaOrUnknown,
   correctDRepDirectoryFormat,
   encodeCIP129Identifier,
   formatDisplayDate,
@@ -63,10 +64,12 @@ export const DRepDetailsCard = ({
   isMyDrepInProgress,
 }: DRepDetailsProps) => {
   const { pendingTransaction, stakeKey } = useCardano();
-  const { votingPower: myVotingPower } =
+  const { votingPower: myVotingPower, isVotingPowerUnavailable } =
     useGetAdaHolderVotingPowerQuery(stakeKey);
-  // A DRep's own page leaves out what it delegated to itself (#3082).
-  const showMyDelegation = isMyDrep && !isMe && myVotingPower !== undefined;
+  // A DRep's own page leaves out what it delegated to itself (#3082). A
+  // figure the backend could not read shows as unknown rather than not at all.
+  const showMyDelegation =
+    isMyDrep && !isMe && (myVotingPower !== undefined || isVotingPowerUnavailable);
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { openModal } = useModal();
@@ -290,7 +293,7 @@ export const DRepDetailsCard = ({
         <StatCard
           dataTestId="drep-voting-power"
           label={t("votingPower")}
-          value={<span data-testid="voting-power">{`₳\u00a0${correctDRepDirectoryFormat(votingPower)}`}</span>}
+          value={<span data-testid="voting-power">{`₳\u00a0${adaOrUnknown(votingPower, correctDRepDirectoryFormat)}`}</span>}
           valueColor={ds.orange["700"]}
         />
         <StatCard
@@ -340,7 +343,7 @@ export const DRepDetailsCard = ({
                 ? t("dRepProfile.delegationInProgress", { name })
                 : showMyDelegation
                   ? t("dRepProfile.delegatedAmountTo", {
-                      ada: correctDRepDirectoryFormat(myVotingPower),
+                      ada: adaOrUnknown(myVotingPower, correctDRepDirectoryFormat),
                       name,
                     })
                   : t("dRepProfile.delegatedTo", { name })}

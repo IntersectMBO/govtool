@@ -235,6 +235,7 @@ describe('the survey.linkedVoting feature', () => {
   const features = (surveys: boolean) => {
     const chain = {
       system: { getCapabilities: () => Promise.resolve(env(capabilities)) },
+      accounts: {},
       ...(surveys && { surveys: { getDefinition: found() } }),
     } as unknown as ChainDataApiV1;
     return new SystemService(chain, cache()).getFeatures();

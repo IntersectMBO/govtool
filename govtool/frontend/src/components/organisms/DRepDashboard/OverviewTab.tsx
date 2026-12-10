@@ -95,7 +95,8 @@ export const RepresentationCard = ({ data }: { data: DashboardData }) => {
   const { voter, dRep, dRepID } = data;
   const delegators = useDRepDelegators(dRepID, 1, 1);
   const name = voter.givenName || dRep?.givenName || "";
-  const power = voter.votingPower ?? dRep?.votingPower ?? 0;
+  // null when the newest snapshot has no figure: shown as "—", never 0 (D179).
+  const power = voter.votingPower ?? dRep?.votingPower ?? null;
   const total = delegators.isServed ? delegators.data?.total : undefined;
   return (
     <Box
@@ -137,7 +138,7 @@ export const RepresentationCard = ({ data }: { data: DashboardData }) => {
         </Box>
         <Box sx={{ alignItems: "flex-end", display: "flex", gap: 2, justifyContent: "space-between", mt: 1.5 }}>
           <Box data-testid="drep-representation-voting-power" sx={{ color: ds.gray["900"], fontSize: 30, fontWeight: 600, letterSpacing: "-0.6px" }}>
-            ₳ {formatAda(power, 0)}
+            ₳ {power === null ? "—" : formatAda(power, 0)}
           </Box>
           <VotingPowerBars dRepID={dRepID} />
         </Box>

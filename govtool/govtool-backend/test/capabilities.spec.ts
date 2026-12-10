@@ -12,6 +12,7 @@
  *     `this.chain.…` call sites, because a new call is exactly the change
  *     that would make that block silently wrong.
  */
+import { Logger } from '@nestjs/common';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -476,7 +477,7 @@ describe('RAISE: the proposal list is filtered and sorted in memory', () => {
 });
 
 describe('LOWER: laundering an absence into a number', () => {
-  it('turns a provider failure into 0 voting power for the connected wallet', async () => {
+  it('no longer turns a provider failure into 0 voting power', async () => {
     const service = new AdaHolderService(
       chain({
         accounts: {
@@ -486,11 +487,15 @@ describe('LOWER: laundering an absence into a number', () => {
       }),
       passthroughCache(),
     );
-    // Not a 503: the number the browser renders as fact.
-    await expect(service.getVotingPower(STAKE_KEY)).resolves.toBe(0);
+    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    // A 503, so the browser can say the figure is unavailable (D179).
+    await expect(service.getVotingPower(STAKE_KEY)).rejects.toMatchObject({
+      status: 503,
+    });
+    jest.restoreAllMocks();
   });
 
-  it('turns "no rows" into the same 0, so the two are indistinguishable', async () => {
+  it('still reports "no rows" as 0, which now differs from a failure', async () => {
     const service = new AdaHolderService(
       chain({ accounts: { getVotingPower: () => Promise.resolve(env(null)) } }),
       passthroughCache(),
@@ -498,7 +503,7 @@ describe('LOWER: laundering an absence into a number', () => {
     await expect(service.getVotingPower(STAKE_KEY)).resolves.toBe(0);
   });
 
-  it('turns an unknown DRep voting power into 0 on the batch route', async () => {
+  it('answers null for a DRep with no voting power figure on the batch route', async () => {
     const cache = passthroughCache();
     const api = chain({
       governance: {
@@ -515,7 +520,7 @@ describe('LOWER: laundering an absence into a number', () => {
       {
         view: drepIdToCip105(DREP_ID),
         hashRaw: HASH,
-        votingPower: 0,
+        votingPower: null,
         givenName: null,
       },
     ]);
@@ -993,11 +998,10 @@ describe('the composed feature set', () => {
   });
 
   it('carries the losses it introduces itself', () => {
-    const votingPower = COMPOSED.caveats.filter(
-      (c) => c.feature === 'account.votingPower',
-    );
-    expect(votingPower).toHaveLength(1);
-    expect(votingPower[0].note).toMatch(/returns 0/);
+    // A failed voting power read is a 503 now, not a silent 0.
+    expect(
+      COMPOSED.caveats.filter((c) => c.feature === 'account.votingPower'),
+    ).toHaveLength(0);
 
     // The metrics route now assembles its counters, and says which of them no
     // resource owns any more.
@@ -1013,6 +1017,19 @@ describe('the composed feature set', () => {
         (c) => c.feature === 'drep.directory' && /anchor/.test(c.note),
       ),
     ).toBe(true);
+  });
+
+  it('serves delegation history only where the provider lists it', () => {
+    // The route exists; whether it answers is the provider's method.
+    expect(isAvailable(COMPOSED, 'account.delegationHistory')).toBe(false);
+    expect(COMPOSED.unavailable['account.delegationHistory']?.cause).toBe(
+      'noSource',
+    );
+    const served = backendFeatures(PROVIDER, 'mainnet', {
+      surveys: false,
+      delegationHistory: true,
+    });
+    expect(isAvailable(served, 'account.delegationHistory')).toBe(true);
   });
 
   it('never qualifies a feature it also declares unavailable', () => {
@@ -1046,7 +1063,6 @@ describe('the features this backend has no route for', () => {
     ['govAction.activityTimeline', 'governance.proposals.listActivity'],
     ['drep.delegatorList', 'governance.dreps.listDelegators'],
     ['drep.registrationHistory', 'governance.dreps.listUpdateHistory'],
-    ['account.delegationHistory', 'accounts.listDelegationHistory'],
   ])('%s is declared unavailable and %s is never called', (feature, route) => {
     expect(isAvailable(COMPOSED, feature as FeatureId)).toBe(false);
     expect(called.has(route)).toBe(false);
@@ -1080,6 +1096,7 @@ describe('the /system endpoints', () => {
   it('serves the provider declaration raw and the feature set composed', async () => {
     const api = chain({
       system: { getCapabilities: () => Promise.resolve(env(PROVIDER)) },
+      accounts: {},
     });
     const system = new SystemService(api, passthroughCache());
 
@@ -1092,5 +1109,25 @@ describe('the /system endpoints', () => {
     // From the envelope the declaration arrived in.
     expect(features.network).toBe('mainnet');
     expect(isAvailable(features, 'committee.browse')).toBe(false);
+  });
+
+  it('serves delegation history when the provider has the method', async () => {
+    const features = (accounts: StubApi['accounts']) =>
+      new SystemService(
+        chain({
+          system: { getCapabilities: () => Promise.resolve(env(PROVIDER)) },
+          accounts,
+        }),
+        passthroughCache(),
+      ).getFeatures();
+
+    const without = await features({});
+    expect(isAvailable(without, 'account.delegationHistory')).toBe(false);
+
+    const withHistory = await features({
+      listDelegationHistory: () =>
+        Promise.resolve(env({ elements: [], total: 0 })),
+    });
+    expect(isAvailable(withHistory, 'account.delegationHistory')).toBe(true);
   });
 });

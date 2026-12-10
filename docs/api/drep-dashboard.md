@@ -1,7 +1,8 @@
 # DRep dashboard reads
 
-Status: planned, except the delegation history, which PR 4320 builds
-(`GET /account/{stakeKey}/delegation-history`, D178). A registered DRep's dashboard (`/dashboard`, tabs Overview,
+Status: planned, except the delegation history
+(`GET /account/{stakeKey}/delegation-history`, D178), which the backend serves
+under db-sync. A registered DRep's dashboard (`/dashboard`, tabs Overview,
 Governance, Discussions, Activity Report, History Log) already calls these
 routes, but only once `GET /system/features` stops listing their feature as
 unavailable. Until then each block says the data is not available yet, or shows
@@ -85,7 +86,8 @@ history is not available yet.
 
 ## GET /account/{stakeAddress}/delegation-history?page=1&pageSize=100
 
-Feature `account.delegationHistory`, built in PR 4320 (D178). The wallet's
+Feature `account.delegationHistory` (D178), served under db-sync; Koios,
+Blockfrost and the fixture declare it unavailable. The wallet's
 governance delegation certificates, newest first. The newest row is the latest
 certificate, not necessarily the delegation that stands: deregistering the
 stake key or the DRep retiring ends it without one. The current delegation is

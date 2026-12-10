@@ -88,7 +88,10 @@ const dRep = (item: DRepData, { t }: Context): SearchResult => ({
   description: item.objectives ?? item.motivations ?? undefined,
   meta: [
     shortId(item.view),
-    t("globalSearch.votingPower", { amount: correctAdaFormatWithSuffix(item.votingPower) }),
+    t("globalSearch.votingPower", {
+      // null: no figure in the newest snapshot, shown as "—", never 0 (D179).
+      amount: typeof item.votingPower === "number" ? correctAdaFormatWithSuffix(item.votingPower) : "—",
+    }),
   ].join(" · "),
   badge: { label: item.status, tone: STATUS_TONES[item.status] ?? "neutral" },
   target: { kind: "navigate", path: dRepPath(item.view) },

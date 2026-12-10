@@ -94,7 +94,7 @@ export const HomeDRepLeaderboard = () => {
                     {t("landing.leaderboard.votingPower")}
                   </Box>
                   <Box component="span" sx={{ color: ds.primary["600"], fontSize: 14, fontWeight: 600, lineHeight: "20px" }}>
-                    {`₳ ${correctAdaFormatWithSuffix(dRep.votingPower, 1)}`}
+                    {`₳ ${typeof dRep.votingPower === "number" ? correctAdaFormatWithSuffix(dRep.votingPower, 1) : "—"}`}
                   </Box>
                 </Box>
                 <Lead sx={{ display: "-webkit-box", flex: 1, overflow: "hidden", WebkitBoxOrient: "vertical", WebkitLineClamp: 3, whiteSpace: "normal" }}>

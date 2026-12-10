@@ -8,7 +8,7 @@ import { map } from 'rxjs';
 
 // Node 22 supports rawJSON; keep the existing numeric JSON contract without rounding
 // or changing large values into strings. Do not patch BigInt.prototype globally.
-function jsonIntegers(value: unknown): unknown {
+export function jsonIntegers(value: unknown): unknown {
   if (typeof value === 'bigint') {
     return (JSON as typeof JSON & { rawJSON(text: string): object }).rawJSON(
       value.toString(),

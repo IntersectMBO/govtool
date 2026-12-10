@@ -4,7 +4,25 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/icons/AppLogo.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Cardano Govtool</title>
+    <!--
+      Page tags. In the image, nginx fills the include from the backend's
+      /seo/head for each page, and falls back to this block; without SSI
+      (the Vite dev server) these comments are inert and the block applies.
+      docker-entrypoint.sh fills in the site URL, or drops the og:image line.
+    -->
+    <!--# block name="seo_head_default" -->
+    <title data-seo>Cardano GovTool</title>
+    <meta name="description" content="Take part in Cardano on-chain governance: read and vote on governance actions, delegate to a DRep, or become one." data-seo />
+    <meta property="og:type" content="website" data-seo />
+    <meta property="og:site_name" content="Cardano GovTool" data-seo />
+    <meta property="og:title" content="Cardano GovTool" data-seo />
+    <meta property="og:description" content="Take part in Cardano on-chain governance: read and vote on governance actions, delegate to a DRep, or become one." data-seo />
+    <meta property="og:image" content="__SITE_URL__/images/og-default.png" data-seo />
+    <meta property="og:image:width" content="1200" data-seo />
+    <meta property="og:image:height" content="630" data-seo />
+    <meta name="twitter:card" content="summary_large_image" data-seo />
+    <!--# endblock -->
+    <!--# include virtual="/__seo/head" stub="seo_head_default" -->
     <style>
       html,
       body {
@@ -16,10 +34,100 @@
         background-color: #fcfcfa;
         font-family: "Geist Sans", "Geist", Arial, sans-serif;
       }
+      /*
+        Loading screen. nginx fills #root with the page's title and summary
+        from the backend's /seo/body (an empty main without one), so crawlers
+        that do not run JavaScript can read the page; React replaces it when
+        it mounts, and these rules stop applying. It appears only after 0.2 s
+        (at once rather than fading in, for reduced motion), so a fast load
+        never shows it.
+      */
+      #root > main[data-seo] {
+        box-sizing: border-box;
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: #fcfcfa;
+        color: #101828;
+        font-family: "Geist Sans", "Geist", Arial, sans-serif;
+        text-align: center;
+        animation: seo-fade-in 0.3s ease 0.2s both;
+      }
+      #root > main[data-seo]::before {
+        content: "";
+        width: 158px;
+        height: 32px;
+        margin-bottom: 40px;
+        background: url(/images/CardanoLogo.svg) center / contain no-repeat;
+      }
+      #root > main[data-seo] h1 {
+        max-width: 40rem;
+        margin: 0;
+        font-size: 1.75rem;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      #root > main[data-seo] p {
+        max-width: 36rem;
+        margin: 12px 0 0;
+        color: #475467;
+        font-size: 1rem;
+        line-height: 1.5;
+      }
+      #root > main[data-seo]::after {
+        content: "";
+        width: 48px;
+        height: 48px;
+        margin-top: 40px;
+        background: url(/icons/Loader.svg) center / contain no-repeat;
+        animation: seo-spin 2s linear infinite;
+      }
+      @keyframes seo-fade-in {
+        from {
+          opacity: 0;
+        }
+      }
+      @keyframes seo-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (max-width: 600px) {
+        #root > main[data-seo] h1 {
+          font-size: 1.375rem;
+        }
+        #root > main[data-seo] p {
+          font-size: 0.875rem;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #root > main[data-seo] {
+          animation-duration: 0s;
+        }
+        #root > main[data-seo]::after {
+          animation: none;
+        }
+      }
     </style>
+    <!-- Without JavaScript the app never loads, so show no spinner. -->
+    <noscript>
+      <style>
+        #root > main[data-seo]::after {
+          display: none;
+        }
+      </style>
+    </noscript>
   </head>
   <body>
-    <div id="root"></div>
+    <!--
+      The block sits inside #root: nginx prints only the include, and without
+      SSI the block's empty main stays inside #root, where React replaces it.
+    -->
+    <div id="root"><!--# block name="seo_body_default" --><main data-seo></main><!--# endblock --><!--# include virtual="/__seo/body" stub="seo_body_default" --></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

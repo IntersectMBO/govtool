@@ -163,7 +163,8 @@ def test_drep_voting_power_list_contract(govtool_api):
         assert set(row) >= {"view", "hashRaw", "votingPower", "givenName"}
         assert isinstance(row["view"], str)
         assert isinstance(row["hashRaw"], str)
-        assert_int(row["votingPower"])
+        # null for a DRep with no figure in the newest snapshot yet (D179).
+        assert_nullable(row["votingPower"], int)
         assert_nullable(row["givenName"], str)
 
 

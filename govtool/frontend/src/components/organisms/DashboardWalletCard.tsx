@@ -15,7 +15,8 @@ import { ds, RADIUS, SHADOWS } from "@/consts/designTokens";
 type Props = {
   stakeKey?: string;
   votingPower?: number;
-  currentDelegation: CurrentDelegation;
+  /** Undefined when it could not be read; isDelegationKnown is then false. */
+  currentDelegation?: CurrentDelegation;
   dRepID?: string;
   /** False when the backend cannot say who the wallet delegates to. */
   isDelegationKnown: boolean;

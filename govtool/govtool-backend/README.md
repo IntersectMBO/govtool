@@ -185,10 +185,14 @@ underneath:
   [src/common/legacy-ids.ts](src/common/legacy-ids.ts) translates both ways and
   answers 400 for anything that does not decode; a bare DRep hash is tried as
   a key credential, then as a script credential.
-- `GET /ada-holder/get-voting-power/:stakeKey` still answers `0` on failure,
-  including a provider outage. The frontend renders this number directly and
-  has no error path for it. A failure is logged and never cached, so the next
-  request asks again.
+- `GET /ada-holder/get-voting-power/:stakeKey` answers `0` only for an account
+  the provider has no record of. A failed read is a 503 and a provider without
+  account voting power (the fixture) a 501, which the frontend shows as "—"
+  (D179). A failure is logged and never cached, so the next request asks
+  again.
+- `GET /drep/get-voting-power/:drepId` and `GET /drep/voting-power-list`
+  answer `null` for a DRep the newest snapshot has no figure for (registered
+  since, or no amount from Koios), never 0 (D179).
 - With a `drepId`, `GET /proposal/list` leaves out the actions that DRep has
   voted on and `GET /proposal/get` returns its vote. A `drepId` that names no
   DRep, such as the text `undefined` a disconnected frontend sends, is
@@ -206,8 +210,8 @@ underneath:
 - `GET /network/metrics` still answers its thirteen counters. The contract has
   no metrics resource, so [network.service.ts](src/network/network.service.ts)
   assembles them from the committee, the DRep counts, the proposal total and
-  the stake distribution, and reports `0` for the five that count rows no
-  screen renders.
+  the stake distribution. It reports `null` for the five that count rows no
+  screen renders, and for any counter the provider omits (D179).
 
 ## Known limitations
 

@@ -8,6 +8,7 @@ import { useCardano, useDataActionsBar, useFeatureFlag } from "@context";
 import {
   DataActionsBar,
   EmptyStateGovernanceActionsCategory,
+  LoadFailed,
   SearchNotReady,
 } from "@molecules";
 import {
@@ -41,6 +42,7 @@ export const DashboardGovernanceActionsCategory = () => {
     isProposalsFetchingNextPage,
     isProposalsLoading,
     isSearchNotReady,
+    isLoadFailed,
     proposals,
     proposalsfetchNextPage,
     proposalsHaveNextPage,
@@ -112,6 +114,8 @@ export const DashboardGovernanceActionsCategory = () => {
         </Typography>
         {isSearchNotReady ? (
           <SearchNotReady />
+        ) : isLoadFailed ? (
+          <LoadFailed />
         ) : !mappedData || isEnableLoading || isProposalsLoading ? (
           <Box
             sx={{

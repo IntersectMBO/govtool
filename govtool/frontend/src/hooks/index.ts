@@ -7,6 +7,7 @@ export * from "./useFetchNextPageDetector";
 export * from "./useGovernanceActionTabs";
 export * from "./useIsWalletConnected";
 export * from "./useOutsideClick";
+export * from "./usePageMeta";
 export * from "./usePrevious";
 export * from "./useSaveScrollPosition";
 export * from "./useScreenDimension";

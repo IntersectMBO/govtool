@@ -10,7 +10,7 @@ import {
   DashboardActionCard,
   DashboardActionCardProps,
 } from "@molecules";
-import { correctVoteAdaFormat, openInNewTab } from "@utils";
+import { adaOrUnknown, correctVoteAdaFormat, openInNewTab } from "@utils";
 import { LINKS } from "@/consts/links";
 
 type DRepDashboardCardProps = {
@@ -65,14 +65,16 @@ export const DRepDashboardCard = ({
             <Trans
               i18nKey="dashboard.cards.drep.retirementInProgressWithGivenName"
               values={{
-                deposit: correctVoteAdaFormat(voter?.deposit),
+                deposit: adaOrUnknown(voter?.deposit, correctVoteAdaFormat),
                 givenName: voter?.givenName,
               }}
             />
           ) : (
             <Trans
               i18nKey="dashboard.cards.drep.retirementInProgress"
-              values={{ deposit: correctVoteAdaFormat(voter?.deposit) }}
+              values={{
+                deposit: adaOrUnknown(voter?.deposit, correctVoteAdaFormat),
+              }}
             />
           ),
           transactionId: pendingTransaction?.retireAsDrep.transactionHash,

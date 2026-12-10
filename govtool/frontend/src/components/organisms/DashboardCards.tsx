@@ -15,6 +15,7 @@ import { ds, RADIUS, SHADOWS } from "@/consts/designTokens";
 import { RetiredBanner } from "./RetiredBanner";
 import { UsefulLinks } from "./UsefulLinks";
 import { DashboardWalletCard } from "./DashboardWalletCard";
+import { LoadFailed } from "@/components/molecules/LoadFailed";
 import { DelegateDashboardCard } from "./DashboardCards/DelegateDashboardCard";
 import { DRepDashboardCard } from "./DashboardCards/DRepDashboardCard";
 import { DirectVoterDashboardCard } from "./DashboardCards/DirectVoterDashboardCard";
@@ -46,13 +47,20 @@ export const DashboardCards = () => {
     "account.currentDelegation",
   );
 
-  const { currentDelegation } = useGetAdaHolderCurrentDelegationQuery(stakeKey);
-  const { votingPower } = useGetAdaHolderVotingPowerQuery(stakeKey);
-  const { voter } = useGetVoterInfo();
+  const { currentDelegation, isCurrentDelegationUnavailable } =
+    useGetAdaHolderCurrentDelegationQuery(stakeKey);
+  const { votingPower, isVotingPowerUnavailable } =
+    useGetAdaHolderVotingPowerQuery(stakeKey);
+  const { voter, isVoterInfoUnavailable } = useGetVoterInfo();
+
+  // Every card reads the voter info, so without it there is nothing to show.
+  if (isVoterInfoUnavailable) return <LoadFailed />;
 
   if (
-    currentDelegation === undefined ||
-    votingPower === undefined ||
+    (currentDelegation === undefined && !isCurrentDelegationUnavailable) ||
+    // A voting power the backend could not read shows as unknown on the card
+    // rather than keeping the whole dashboard waiting.
+    (votingPower === undefined && !isVotingPowerUnavailable) ||
     voter === undefined
   ) {
     return (
@@ -76,11 +84,17 @@ export const DashboardCards = () => {
       ? "directVoter"
       : "notRegistered";
 
+  // A delegation that could not be read (still undefined past the gate above)
+  // is hidden, like an unavailable one: the cards would otherwise say the
+  // wallet has not delegated.
+  const isDelegationKnown =
+    isDelegationStateAvailable && currentDelegation !== undefined;
+
   const walletCard = (
     <DashboardWalletCard
       currentDelegation={currentDelegation}
       dRepID={dRepID}
-      isDelegationKnown={isDelegationStateAvailable}
+      isDelegationKnown={isDelegationKnown}
       stakeKey={stakeKey}
       votingPower={votingPower}
     />
@@ -88,7 +102,7 @@ export const DashboardCards = () => {
 
   const actionCards = (
     <>
-      {isDelegationStateAvailable && (
+      {isDelegationKnown && (
       <DelegateDashboardCard
         currentDelegation={currentDelegation}
         delegateTx={pendingTransaction.delegate}
@@ -188,7 +202,7 @@ export const DashboardCards = () => {
       >
         {walletCard}
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-          {isDelegationStateAvailable && (
+          {isDelegationKnown && (
             <DelegateDashboardCard
               currentDelegation={currentDelegation}
               delegateTx={pendingTransaction.delegate}

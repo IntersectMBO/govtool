@@ -7,6 +7,7 @@ import { useGetGovernanceActionHistoryQuery, useTranslation } from "@hooks";
 import {
   GovernanceActionHistoryCard,
   GovernanceActionHistoryEmptyState,
+  LoadFailed,
   SearchNotReady,
 } from "@molecules";
 
@@ -27,6 +28,7 @@ export const GovernanceActionHistoryList = () => {
     govActions,
     isGovActionsLoading,
     isSearchNotReady,
+    isLoadFailed,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
@@ -66,14 +68,21 @@ export const GovernanceActionHistoryList = () => {
 
       {isSearchNotReady && <SearchNotReady />}
 
-      {!isGovActionsLoading && !isSearchNotReady && !actions.length && (
-        <Box sx={{ paddingY: 3 }}>
-          <GovernanceActionHistoryEmptyState
-            title={t("governanceActionHistoryList.noResults.title")}
-            description={t("governanceActionHistoryList.noResults.description")}
-          />
-        </Box>
-      )}
+      {isLoadFailed && <LoadFailed />}
+
+      {!isGovActionsLoading &&
+        !isSearchNotReady &&
+        !isLoadFailed &&
+        !actions.length && (
+          <Box sx={{ paddingY: 3 }}>
+            <GovernanceActionHistoryEmptyState
+              title={t("governanceActionHistoryList.noResults.title")}
+              description={t(
+                "governanceActionHistoryList.noResults.description",
+              )}
+            />
+          </Box>
+        )}
 
       {actions.length > 0 && (
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>

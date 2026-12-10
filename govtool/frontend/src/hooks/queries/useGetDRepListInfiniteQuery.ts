@@ -3,6 +3,7 @@ import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { QUERY_KEYS } from "@consts";
 import { useCardano } from "@context";
 import { GetDRepListArguments, getDRepList } from "@services";
+import { hasLoadFailed } from "@utils";
 
 export const useGetDRepListInfiniteQuery = (
   {
@@ -18,6 +19,7 @@ export const useGetDRepListInfiniteQuery = (
 
   const {
     data,
+    error,
     isLoading,
     fetchNextPage,
     hasNextPage,
@@ -64,5 +66,6 @@ export const useGetDRepListInfiniteQuery = (
     isDRepListLoading: isLoading,
     dRepData: data?.pages.flatMap((page) => page.elements),
     isPreviousData: isPlaceholderData,
+    isLoadFailed: hasLoadFailed(error, data),
   };
 };

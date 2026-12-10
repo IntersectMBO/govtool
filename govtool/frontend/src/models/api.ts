@@ -94,24 +94,26 @@ export type NetworkInfo = {
   networkName: Network;
 };
 
+/** Each figure is null when the backend's data source does not have it. */
 export type NetworkTotalStake = {
-  totalStakeControlledByDReps: number;
-  totalStakeControlledBySPOs: number;
-  alwaysAbstainVotingPower: number;
-  alwaysNoConfidenceVotingPower: number;
+  totalStakeControlledByDReps: number | null;
+  totalStakeControlledBySPOs: number | null;
+  alwaysAbstainVotingPower: number | null;
+  alwaysNoConfidenceVotingPower: number | null;
 };
 
+/** A counter the backend does not have is null, never 0 (D179). */
 export type NetworkMetrics = {
-  uniqueDelegators: number;
-  totalDelegations: number;
-  totalGovernanceActions: number;
-  totalDRepVotes: number;
-  totalRegisteredDReps: number;
-  totalDRepDistr: number;
-  totalActiveDReps: number;
-  totalInactiveDReps: number;
-  totalActiveCIP119CompliantDReps: number;
-  totalRegisteredDirectVoters: number;
+  uniqueDelegators: number | null;
+  totalDelegations: number | null;
+  totalGovernanceActions: number | null;
+  totalDRepVotes: number | null;
+  totalRegisteredDReps: number | null;
+  totalDRepDistr: number | null;
+  totalActiveDReps: number | null;
+  totalInactiveDReps: number | null;
+  totalActiveCIP119CompliantDReps: number | null;
+  totalRegisteredDirectVoters: number | null;
   noOfCommitteeMembers: number;
   quorumNumerator: number;
   quorumDenominator: number;
@@ -120,7 +122,8 @@ export type NetworkMetrics = {
 export type VoterInfo = {
   dRepRegisterTxHash: string | null;
   dRepRetireTxHash: string | null;
-  deposit: number;
+  /** null when the provider does not know it; shown as "—", never 0. */
+  deposit: number | null;
   givenName: string | null;
   imageHash: string | null;
   imageUrl: string | null;
@@ -178,7 +181,11 @@ export type DrepDataDTO = {
   type: "DRep" | "SoleVoter";
   url?: string;
   view: string;
-  votingPower?: number;
+  /**
+   * null when there is no figure in the newest snapshot: the DRep registered
+   * since, or the provider reported no amount. Shown as "—", never 0 (D179).
+   */
+  votingPower: number | null;
   /** Current delegators, where the backend's provider counts them; else null. */
   delegatorCount?: number | null;
   imageUrl: string | null;
@@ -284,7 +291,8 @@ export type Infinite<T> = {
 type DRepVotingPower = {
   view: string;
   hashRaw: string;
-  votingPower: number;
+  /** Null for a predefined option the backend has no figure for. */
+  votingPower: number | null;
   givenName: string | null;
 };
 

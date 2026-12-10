@@ -32,8 +32,40 @@ describe("VotingPowerChips", () => {
     } as ReturnType<typeof Hooks.useTranslation>);
     mockCorrectAdaFormat.mockReturnValue(1000);
 
+    render(<VotingPowerChips isShown votingPower={5_000_000} />);
+    expect(screen.getByTestId("voting-power-chips-value")).toHaveTextContent(
+      "₳ 5",
+    );
+  });
+
+  it("shows a dash, not ₳ 0, for a voting power it does not have", () => {
+    mockUseScreenDimension.mockReturnValue({
+      isMobile: false,
+      screenWidth: 1024,
+    } as ReturnType<typeof Hooks.useScreenDimension>);
+    mockUseTranslation.mockReturnValue({
+      t: (key: string) => key,
+    } as ReturnType<typeof Hooks.useTranslation>);
+
     render(<VotingPowerChips isShown />);
-    expect(screen.getByText(/₳ 0/)).toBeInTheDocument();
+    expect(screen.getByTestId("voting-power-chips-value")).toHaveTextContent(
+      "₳ —",
+    );
+  });
+
+  it("shows a dash for a DRep with no figure in the snapshot (null)", () => {
+    mockUseScreenDimension.mockReturnValue({
+      isMobile: false,
+      screenWidth: 1024,
+    } as ReturnType<typeof Hooks.useScreenDimension>);
+    mockUseTranslation.mockReturnValue({
+      t: (key: string) => key,
+    } as ReturnType<typeof Hooks.useTranslation>);
+
+    render(<VotingPowerChips isShown votingPower={null} />);
+    expect(screen.getByTestId("voting-power-chips-value")).toHaveTextContent(
+      "₳ —",
+    );
   });
 
   it("displays the tooltip correctly for non-mobile DRep registered users", async () => {

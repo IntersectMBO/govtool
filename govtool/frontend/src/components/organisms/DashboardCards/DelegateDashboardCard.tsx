@@ -17,6 +17,7 @@ import {
   DelegationAction,
 } from "@molecules";
 import {
+  adaOrUnknown,
   correctVoteAdaFormat,
   getMetadataDataMissingStatusTranslation,
   openInNewTab,
@@ -33,7 +34,8 @@ type DelegateDashboardCardProps = {
   delegateTx: PendingTransaction["delegate"];
   dRepID: string;
   voter: VoterInfo;
-  votingPower: number;
+  /** Undefined when the backend could not read it. */
+  votingPower?: number;
 };
 
 export const DelegateDashboardCard = ({
@@ -84,7 +86,7 @@ export const DelegateDashboardCard = ({
   const onClickDelegateToAnotherDRep = () =>
     navigate(PATHS.dRepDirectory);
 
-  const ada = correctVoteAdaFormat(votingPower);
+  const ada = adaOrUnknown(votingPower, correctVoteAdaFormat);
 
   const cardProps: Partial<DashboardActionCardProps> = (() => {
     // transaction in progress

@@ -189,6 +189,28 @@ test('stake distribution: active stake, predefined targets, DRep and SPO totals'
   });
 });
 
+const spoTotalWith = async (pools) => {
+  const { chainData } = provider({ ...chainRoutes, drep_list: [], drep_info: [], pool_voting_power_history: pools });
+  return (await chainData.network.getStakeDistribution()).data.totalStakeControlledBySPOs;
+};
+
+test('stake distribution counts a pool outside the SPO voting distribution as 0', async () => {
+  // Koios mirrors db-sync's pool_stat, which leaves the voting power NULL for
+  // a pool the ledger does not count, such as one that retired during the
+  // epoch (preview epoch 1385: one of 672 rows).
+  const pools = [
+    { pool_id_bech32: 'p1', amount: '30' },
+    { pool_id_bech32: 'p2', amount: '12' },
+    { pool_id_bech32: 'p3', amount: null },
+  ];
+  assert.equal(await spoTotalWith(pools), '42');
+});
+
+test('stake distribution has no SPO total when no pool has a voting power', async () => {
+  assert.equal(await spoTotalWith([{ pool_id_bech32: 'p1', amount: null }]), undefined);
+  assert.equal(await spoTotalWith([]), undefined);
+});
+
 test('stake distribution refuses a missing active stake rather than reporting 0', async () => {
   const { chainData } = provider({
     ...chainRoutes,

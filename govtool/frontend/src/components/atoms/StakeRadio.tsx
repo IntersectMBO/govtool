@@ -8,7 +8,7 @@ import {
   useTranslation,
 } from "@hooks";
 import { theme } from "@/theme";
-import { correctVoteAdaFormat } from "@/utils";
+import { adaOrUnknown, correctVoteAdaFormat } from "@/utils";
 
 import { ds } from "@/consts/designTokens";
 
@@ -90,7 +90,7 @@ export const StakeRadio: FC<StakeRadioProps> = ({ ...props }) => {
               fontWeight={600}
               marginLeft="4px"
             >
-              ₳ {correctVoteAdaFormat(votingPower) ?? 0}
+              ₳ {adaOrUnknown(votingPower, correctVoteAdaFormat)}
             </Typography>
           )}
         </Box>

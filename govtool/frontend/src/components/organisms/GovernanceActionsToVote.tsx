@@ -4,7 +4,7 @@ import { Box, CircularProgress } from "@mui/material";
 import { Typography } from "@atoms";
 import { useCardano, useDataActionsBar } from "@context";
 import { useGetProposalsPageQuery, useTranslation } from "@hooks";
-import { SearchNotReady } from "@molecules";
+import { LoadFailed, SearchNotReady } from "@molecules";
 import { ValidatedGovernanceActionCard } from "@organisms";
 import { PaginationFooter } from "@/components/molecules/PaginationFooter";
 import { ds } from "@/consts/designTokens";
@@ -35,6 +35,7 @@ export const GovernanceActionsToVote = ({
     proposalsTotal,
     isProposalsLoading,
     isSearchNotReady,
+    isLoadFailed,
   } = useGetProposalsPageQuery({
     filters: chosenFilters,
     page,
@@ -52,6 +53,8 @@ export const GovernanceActionsToVote = ({
   }, [proposals, proposalsTotal, page]);
 
   if (isSearchNotReady) return <SearchNotReady />;
+  // A failed read, not an empty list.
+  if (isLoadFailed) return <LoadFailed />;
 
   if (!proposals || isEnableLoading || isProposalsLoading) {
     return (

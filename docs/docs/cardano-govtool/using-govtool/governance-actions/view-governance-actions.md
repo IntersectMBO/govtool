@@ -12,7 +12,7 @@ Open "Governance Actions" in the top menu. The page has three tabs: "Proposed Go
 
 ## The Governance Actions Page
 
-The Live Voting tab lists the actions open for voting:
+The Live Voting tab of the [Governance Actions page](https://gov.tools/actions) lists the actions open for voting:
 
 1. Search box, enter any Governance Action ID, title, keyword, etc.
 2. Action type filter, in a sidebar beside the list (behind a "Filters" button on phones). You will be able to choose which types of Actions you want to see.

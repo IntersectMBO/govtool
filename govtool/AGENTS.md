@@ -45,7 +45,8 @@ govtool-metadata-service, which is private to the backend.
 govtool-backend: the backend (D151). It serves the legacy routes and bodies plus
 /system/capabilities, /system/features, the /metadata routes, the governance
 action records under /governance-actions with their supporting routes under
-/misc (D162), and /survey/definition (D164). It takes the db-sync connection
+/misc (D162), /survey/definition (D164) and an account's delegation history at
+/account/{stakeKey}/delegation-history (D178). It takes the db-sync connection
 from GOVTOOL_DBSYNC_* (the password also from its _FILE path or Swarm secret),
 never from config.json.
 govtool-pdf-backend: the proposal discussion forum backend, NestJS + Prisma + its
@@ -72,14 +73,19 @@ dependency on a sibling package; anything else it needs from the contract
 arrives published or vendored. FeatureId is typed as string there, so every id
 the frontend checks must match the union in
 govtool/govtool-backend/src/system/capabilities.ts by hand, and nothing checks
-it: dashboard.committeeThreshold (VotesSubmitted.tsx) already matches nothing,
-so that gate never fires.
+it: an id that matches nothing reads as available, so its gate never fires.
 
 VITE_NETWORK_FLAG (1 mainnet, 0 testnet) must match the network the backend
 serves (GOVTOOL_DBSYNC_NETWORK, GOVTOOL_KOIOS_NETWORK or
 GOVTOOL_BLOCKFROST_NETWORK; KOIOS_NETWORK in docker-compose.koios.yml and
 NETWORK_FLAG in the Swarm stack). A mismatch, or an unset flag, shows as every
 wallet being refused as the wrong network, not as a config error.
+
+Every page load also reaches the backend through the frontend's nginx: its SSI
+includes call govtool-backend's /seo routes for the page's tags, with a 500 ms
+timeout and index.html's defaults as the fallback (govtool/govtool-backend
+AGENTS.md, SEO). The frontend's page paths are therefore known to the backend
+too, in src/seo/routes.ts: a new page or a changed URL needs a row there.
 
 ## Build order
 
@@ -233,7 +239,8 @@ info.
 No aggregate counter for anything a filtered list's total answers. That is why
 there is no metrics resource; the backend's /network/metrics assembles its
 thirteen counters from the committee, DRep counts, proposal total and stake
-distribution, and reports 0 for the five nothing renders.
+distribution, and reports null for the five nothing renders and for any counter
+the provider omits (D179).
 
 Providers do no caching; the backend owns the cache and warmer. The db-sync
 provider owns its SQL; a changed statement needs a test pinning what the

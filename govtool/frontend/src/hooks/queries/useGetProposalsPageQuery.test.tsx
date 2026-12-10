@@ -41,4 +41,11 @@ describe("useGetProposalsPageQuery", () => {
     await waitFor(() => expect(mocks.getProposals).toHaveBeenCalled());
     expect(mocks.getProposals.mock.calls[0][0].dRepID).toBeUndefined();
   });
+
+  it("reports a failed read with nothing loaded, so the list does not look empty", async () => {
+    mocks.getProposals.mockRejectedValue(new Error("503"));
+    const { result } = renderHook(() => useGetProposalsPageQuery({ page: 1 }), { wrapper });
+    await waitFor(() => expect(result.current.isLoadFailed).toBe(true));
+    expect(result.current.proposals).toBeUndefined();
+  });
 });

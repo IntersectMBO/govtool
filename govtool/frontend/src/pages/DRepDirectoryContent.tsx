@@ -25,6 +25,7 @@ import {
   EmptyStateDrepDirectory,
   PageTitle,
   SearchField,
+  LoadFailed,
   SearchNotReady,
   SortSelect,
 } from "@molecules";
@@ -38,6 +39,7 @@ import {
   isSameDRep,
   uniqBy,
   parseBoolean,
+  adaOrUnknown,
   correctDRepDirectoryFormat,
 } from "@utils";
 import { DRepData, DRepListSort, DRepStatus } from "@models";
@@ -156,8 +158,10 @@ export const DRepDirectoryContent: FC<DRepDirectoryContentProps> = ({
 
   const { delegate, isDelegating } = useDelegateTodRep();
 
-  const { votingPower } = useGetAdaHolderVotingPowerQuery(stakeKey);
-  const { currentDelegation } = useGetAdaHolderCurrentDelegationQuery(stakeKey);
+  const { votingPower, isVotingPowerUnavailable } =
+    useGetAdaHolderVotingPowerQuery(stakeKey);
+  const { currentDelegation, isCurrentDelegationUnavailable } =
+    useGetAdaHolderCurrentDelegationQuery(stakeKey);
   const inProgressDelegation = pendingTransaction.delegate?.resourceId;
   const prevInProgressDelegation = usePrevious(inProgressDelegation);
 
@@ -172,6 +176,7 @@ export const DRepDirectoryContent: FC<DRepDirectoryContentProps> = ({
     total,
     baselineTotalForStatus,
     isSearchNotReady,
+    isLoadFailed,
   } = useGetDRepListPaginatedQuery(
     {
       page: page - 1,
@@ -219,9 +224,14 @@ export const DRepDirectoryContent: FC<DRepDirectoryContentProps> = ({
   );
 
   if (
-    (stakeKey && votingPower === undefined) ||
-    (!dRepList && !isSearchNotReady) ||
-    (isConnected && currentDelegation === undefined)
+    (stakeKey && votingPower === undefined && !isVotingPowerUnavailable) ||
+    // A failed read shows its message below rather than an endless loader.
+    (!dRepList && !isSearchNotReady && !isLoadFailed) ||
+    // Without the wallet's delegation the directory still lists the DReps; it
+    // only cannot mark the one this wallet delegates to.
+    (isConnected &&
+      currentDelegation === undefined &&
+      !isCurrentDelegationUnavailable)
   ) {
     return (
       <>
@@ -231,7 +241,7 @@ export const DRepDirectoryContent: FC<DRepDirectoryContentProps> = ({
     );
   }
 
-  const ada = correctDRepDirectoryFormat(votingPower);
+  const ada = adaOrUnknown(votingPower, correctDRepDirectoryFormat);
 
   const filteredDoNotListDReps = uniqBy(
     (dRepList ?? []).filter((dRep) => {
@@ -477,7 +487,9 @@ export const DRepDirectoryContent: FC<DRepDirectoryContentProps> = ({
         )}
 
           {isSearchNotReady && <SearchNotReady />}
-          {!isSearchNotReady && filteredDoNotListDReps.length === 0 && (
+          {/* A failed read is not an empty directory. */}
+          {!isSearchNotReady && isLoadFailed && <LoadFailed />}
+          {!isSearchNotReady && !isLoadFailed && filteredDoNotListDReps.length === 0 && (
           <EmptyStateDrepDirectory
             onBrowseAll={clearAll}
             onClearSearch={() => setSearchText("")}

@@ -65,7 +65,9 @@ def test_drep_getVotes(govtool_api, registered_drep):
 @allure.story("Drep")
 def test_drep_voting_power(govtool_api, registered_drep):
     response = govtool_api.drep_get_voting_power(registered_drep["drepId"])
-    assert isinstance(response.json(), int)
+    # null for a DRep with no figure in the newest snapshot yet (D179).
+    voting_power = response.json()
+    assert voting_power is None or isinstance(voting_power, int)
 
 
 @allure.story("Drep")

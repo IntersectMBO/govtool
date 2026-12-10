@@ -78,6 +78,13 @@ At boot appContext.tsx reads /system/features; nothing reads
 /system/capabilities. Feature gates fail open: a misspelt id, a failed request
 or a loading state all show the feature.
 
+The API instance sends only a 500 to the error page, so a 501, 503 or timeout
+reaches the page. A list or page whose read failed with nothing loaded shows
+LoadFailed (hasLoadFailed in utils/loadFailed.ts) rather than its empty state,
+and a figure the backend could not read shows as "—" (adaOrUnknown in
+utils/adaFormat.ts), never as the 0 the ada formatters return for a missing
+value.
+
 ## Environment variables
 
 A new VITE_ variable goes in .env.example, src/config/env.ts, the window.__ENV__
@@ -89,8 +96,31 @@ entrypoint and the published image never gets the variable, while npm run dev,
 the fixture stack's dev server and an image built from a checkout (which bakes
 in the local .env) all still have it.
 
-Container-only settings (TRUSTED_PROXY_CIDRS, REAL_IP_HEADER, UMAMI_*) are read
-by docker-entrypoint.sh for nginx and never go through env.ts.
+Container-only settings (TRUSTED_PROXY_CIDRS, REAL_IP_HEADER, UMAMI_*,
+SEO_BACKEND_URL, SITE_URL, SEO_NOINDEX) are read by docker-entrypoint.sh for
+nginx and never go through env.ts.
+
+Page tags come from the server, not the app: nginx fills index.html's two SSI
+includes (head tags, and a text summary inside #root that React replaces, which
+index.html's styles show as a loading screen with the logo and the app's
+spinner) from the backend's /seo routes at SEO_BACKEND_URL (a direct, internal
+address: the backend refuses calls that came through a proxy, and nginx strips
+the gateway's X-Forwarded-* headers before calling it), with index.html's own
+seo_head_default block as the fallback, and proxies /sitemap.xml and the /og/
+preview cards to it. SITE_URL fills the default og:image and robots.txt's
+Sitemap line; SEO_NOINDEX=true adds X-Robots-Tag: noindex everywhere, for test
+sites: nginx sends it from $seo_robots_tag, and a location with its own
+add_header must repeat that line, since its add_header drops the server's. A
+precompressed index.html (.br, .gz) would bypass SSI, so the entrypoint deletes
+them. On first load usePageMeta leaves the server's tags alone; after in-app
+navigation it updates the data-seo title, description and canonical in place. Do
+not render <title> or <meta> through React: it adds a second set. nginx also
+answers the URLs from before /actions with a 301 to the new route names
+(nginx.conf, mirroring LEGACY_PATH_SEGMENTS), so a new legacy segment there
+needs a location too. Each target starts with a fixed segment: a capture at the
+start of a Location (as a /connected rule would have) lets
+/connected/%5Cevil.example redirect off the site, so /connected is left to the
+app. scripts/check-seo-nginx.sh checks all of this in Docker.
 
 getEnv reads runtimeEnv[key] || import.meta.env[key], so any falsy runtime
 value ("", false, 0) falls back to the build-time value; only
@@ -213,9 +243,9 @@ A registered DRep's /dashboard is organisms/DRepDashboard, tabbed by the tab
 query parameter; DashboardCards still builds its wallet and action cards, and
 everyone else keeps the cards. Its figures come from utils/drepDashboard.ts
 over the DRep's votes and every /governance-actions row. Delegators, the full
-history, delegation history (built in PR 4320) and delegation growth read
-routes develop's backend does not have yet (docs/api/drep-dashboard.md), behind
-useIsFeatureServed in hooks/queries/useDRepDashboard.ts, which fails closed,
+history and delegation growth read routes no backend serves yet, and the
+delegation history one only db-sync serves (docs/api/drep-dashboard.md), all
+behind useIsFeatureServed in hooks/queries/useDRepDashboard.ts, which fails closed,
 unlike useFeatureFlag.
 Its story seeds the query cache, since the dashboard needs a wallet.
 A former DRep that is neither a DRep nor a direct voter gets RetiredDRepDashboard

@@ -4,7 +4,7 @@ import { convertDRep, fetchFirstActiveDRepDetails } from "@helpers/dRep";
 import { functionWaitedAssert } from "@helpers/waitedLoop";
 import DRepDetailsPage from "@pages/dRepDetailsPage";
 import DRepDirectoryPage from "@pages/dRepDirectoryPage";
-import { expect, Locator } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { test } from "@fixtures/walletExtension";
 import { DRepStatus, IDRep, PaginatedDRepResponse } from "@types";
 
@@ -93,8 +93,8 @@ test("2O. Should load more DReps on show more (Deprecated)", async ({ page }) =>
   const dRepDirectory = new DRepDirectoryPage(page);
   await dRepDirectory.goto();
 
-  let dRepIdsBefore: Locator[];
-  let dRepIdsAfter: Locator[];
+  let dRepIdsBefore: string[];
+  let dRepIdsAfter: string[];
 
   await functionWaitedAssert(
     async () => {
@@ -124,33 +124,20 @@ test("2O. Should load more DReps on show more (Deprecated)", async ({ page }) =>
   }
 });
 
-test("2K_1. Should filter DReps", async ({ page }) => {
+test("2K_1. Should filter DReps by status", async ({ page }) => {
   const dRepFilterOptions: DRepStatus[] = ["Active", "Inactive", "Retired"];
 
   const dRepDirectory = new DRepDirectoryPage(page);
   await dRepDirectory.goto();
 
-  await dRepDirectory.filterBtn.click();
-  await page.getByTestId(`Active-checkbox`).click();
-
-  // Single filter
+  // Status is a single choice; the directory opens on Active.
   for (const option of dRepFilterOptions) {
-    await dRepDirectory.filterDReps([option]);
-    await dRepDirectory.validateFilters([option], dRepFilterOptions);
-    await dRepDirectory.unFilterDReps([option]);
+    await dRepDirectory.filterByStatus(option);
+    await dRepDirectory.validateFilters([option]);
   }
 
-  // Multiple filters
-  const multipleFilterOptionNames = [...dRepFilterOptions];
-  while (multipleFilterOptionNames.length > 1) {
-    await dRepDirectory.filterDReps(multipleFilterOptionNames);
-    await dRepDirectory.validateFilters(
-      multipleFilterOptionNames,
-      dRepFilterOptions
-    );
-    await dRepDirectory.unFilterDReps(multipleFilterOptionNames);
-    multipleFilterOptionNames.pop();
-  }
+  await dRepDirectory.filterByStatus("");
+  await expect(dRepDirectory.statusFilterBtn).toHaveText(/All/);
 });
 
 test("2M. Should access dRep directory page on disconnected state", async ({
@@ -215,7 +202,9 @@ test.describe("DRep dependent tests", () => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 
     await dRepDirectoryPage.searchInput.fill(dRepId);
-    await page.getByTestId(`${dRepId}-copy-id-button`).click();
+    // The copy items are in the card's menu; this one copies the CIP-105 id.
+    await dRepDirectoryPage.openDRepMenu(dRepId);
+    await page.getByTestId(`${dRepId}-copy-legacy-id-button`).click();
     await expect(page.getByText("Copied to clipboard")).toBeVisible({
       timeout: 60_000,
     });

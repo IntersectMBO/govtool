@@ -4,6 +4,7 @@ import { GovernanceActionType, IProposal } from "@types";
 import environments from "lib/constants/environments";
 import GovernanceActionDetailsPage from "./governanceActionDetailsPage";
 import { functionWaitedAssert, waitedLoop } from "@helpers/waitedLoop";
+import { isMobile } from "@helpers/mobile";
 
 export default class GovernanceActionsPage {
   readonly filterBtn = this.page.getByTestId("filters-button");
@@ -105,6 +106,14 @@ export default class GovernanceActionsPage {
     return new GovernanceActionDetailsPage(this.page);
   }
 
+  // The type filter is a sidebar beside the list; phones open it with the
+  // Filters button.
+  async openFilters() {
+    if (isMobile(this.page)) {
+      await this.filterBtn.click();
+    }
+  }
+
   async filterProposalByNames(names: string[]) {
     for (const name of names) {
       const sanitizedProposalName = removeAllSpaces(name);
@@ -149,8 +158,13 @@ export default class GovernanceActionsPage {
     });
   }
 
+  // The sort menu closes after each choice, so reopen it when needed.
   async sortProposal(option: string) {
-    await this.page.getByTestId(`${option}-radio`).check();
+    const radio = this.page.getByTestId(`${option}-radio`);
+    if (!(await radio.isVisible())) {
+      await this.sortBtn.click();
+    }
+    await radio.check();
   }
 
   async sortAndValidate(
@@ -207,8 +221,15 @@ export default class GovernanceActionsPage {
         );
         expect(await cards.count()).toBeGreaterThanOrEqual(proposals.length);
 
+        // A card does not print its tx hash; its details link's test id
+        // carries the action id, `govaction-<txHash#index>-view-detail`.
         for (let i = 0; i <= proposals.length - 1; i++) {
-          await expect(cards.nth(i)).toContainText(`${proposals[i].txHash}`);
+          await expect(
+            cards.nth(i).locator('[data-testid$="-view-detail"]')
+          ).toHaveAttribute(
+            "data-testid",
+            `govaction-${proposals[i].txHash}#${proposals[i].index}-view-detail`
+          );
         }
       },
       {
@@ -221,10 +242,10 @@ export default class GovernanceActionsPage {
     proposalCard: Locator,
     filters: string[]
   ): Promise<boolean> {
-    const govActionTypeTextContent = await proposalCard
-      .locator('[data-testid$="-type"]')
-      .textContent();
-    const govActionType = govActionTypeTextContent.split(":")[1];
+    // The type pill holds only the type's label, which the filters use.
+    const govActionType = (
+      (await proposalCard.locator('[data-testid$="-type"]').textContent()) ?? ""
+    ).trim();
 
     return filters.includes(govActionType);
   }

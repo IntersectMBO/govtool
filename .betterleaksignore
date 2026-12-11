@@ -118,6 +118,12 @@ d9837416bced9ae5460537c017cec43a7bbd3a08:govtool/docker-compose.fixture.yml:gene
 # false positive: Firebase download token in a public document URL
 8306cb5b444f9bbe69eef4d3f7e4f589b71e29c3:govtool/frontend/public/budget-proposals-2025/613.json:generic-api-key:1
 
+# false positive: Ghost Content API key, public and read-only by design
+a12440724ce130fecd9ef7f6a9ce5bdf097bc8ee:govtool/frontend/src/consts/links.ts:generic-api-key:8
+
+# false positive: Ghost Content API key, public and read-only by design
+a12440724ce130fecd9ef7f6a9ce5bdf097bc8ee:govtool/frontend/src/services/requests/newsletter.test.ts:generic-api-key:34
+
 # false positive: local development default password
 eac30cd0a2c97e79e736f02b1d0692a2cf01208c:govtool/govtool-backend/.env.example:generic-password:10
 

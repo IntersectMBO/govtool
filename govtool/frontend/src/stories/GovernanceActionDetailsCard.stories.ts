@@ -156,15 +156,21 @@ export const GovernanceActionDetailsCardComponent: Story = {
     }
 
     await assertGovActionDetails(canvas, args);
-    const [tooltip1, tooltip2] = canvas.getAllByTestId("InfoOutlinedIcon");
+    // The dates box closes the action information card, after the authors.
+    const [tooltip1, tooltip2] = canvas
+      .getAllByTestId("InfoOutlinedIcon")
+      .slice(-2);
 
     await assertTooltip(tooltip1, /Submission Date/i);
     await assertTooltip(tooltip2, /Expiry Date/i);
 
-    await expect(canvas.getAllByText(/yes/i)).toHaveLength(2);
-    await expect(canvas.getAllByText(/abstain/i)).toHaveLength(3);
-    await expect(canvas.getAllByText(/^no$/i)).toHaveLength(2);
-    await expect(canvas.getAllByText(/constitutional/i)).toHaveLength(3);
+    await expect(canvas.getByTestId("votes-submitted")).toBeInTheDocument();
+    await expect(
+      canvas.getByTestId("submitted-votes-dReps-yes"),
+    ).toBeInTheDocument();
+    await expect(
+      canvas.getByTestId("submitted-votes-dReps-abstain"),
+    ).toBeInTheDocument();
     // No backend here, so no totals load: every group shows its amounts with
     // no percentages and no "not voted" row. The note that says why comes
     // only once the retried requests fail; VotesSubmitted.test.tsx covers it.
@@ -194,7 +200,10 @@ export const GovernanceActionDetailsDrep: Story = {
     await expect(canvas.getByText(args.proposal.title!)).toBeInTheDocument();
 
     await assertGovActionDetails(canvas, args);
-    const [tooltip1, tooltip2] = canvas.getAllByTestId("InfoOutlinedIcon");
+    // The dates box closes the action information card, after the authors.
+    const [tooltip1, tooltip2] = canvas
+      .getAllByTestId("InfoOutlinedIcon")
+      .slice(-2);
 
     await assertTooltip(tooltip1, /Submission Date/i);
     await assertTooltip(tooltip2, /Expiry Date/i);
@@ -220,7 +229,10 @@ export const GovernanceActionDetailsDataMissing: Story = {
     await expect(window.open).toHaveBeenCalledTimes(1);
 
     await assertGovActionDetails(canvas, args);
-    const [tooltip1, tooltip2] = canvas.getAllByTestId("InfoOutlinedIcon");
+    // The dates box closes the action information card, after the authors.
+    const [tooltip1, tooltip2] = canvas
+      .getAllByTestId("InfoOutlinedIcon")
+      .slice(-2);
 
     await assertTooltip(tooltip1, /Submission Date/i);
     await assertTooltip(tooltip2, /Expiry Date/i);
@@ -246,7 +258,10 @@ export const GovernanceActionDetailsIncorrectFormat: Story = {
     await expect(window.open).toHaveBeenCalledTimes(1);
 
     await assertGovActionDetails(canvas, args);
-    const [tooltip1, tooltip2] = canvas.getAllByTestId("InfoOutlinedIcon");
+    // The dates box closes the action information card, after the authors.
+    const [tooltip1, tooltip2] = canvas
+      .getAllByTestId("InfoOutlinedIcon")
+      .slice(-2);
 
     await assertTooltip(tooltip1, /Submission Date/i);
     await assertTooltip(tooltip2, /Expiry Date/i);
@@ -272,7 +287,10 @@ export const GovernanceActionDetailsNotVerifiable: Story = {
     await expect(window.open).toHaveBeenCalledTimes(1);
 
     await assertGovActionDetails(canvas, args);
-    const [tooltip1, tooltip2] = canvas.getAllByTestId("InfoOutlinedIcon");
+    // The dates box closes the action information card, after the authors.
+    const [tooltip1, tooltip2] = canvas
+      .getAllByTestId("InfoOutlinedIcon")
+      .slice(-2);
 
     await assertTooltip(tooltip1, /Submission Date/i);
     await assertTooltip(tooltip2, /Expiry Date/i);

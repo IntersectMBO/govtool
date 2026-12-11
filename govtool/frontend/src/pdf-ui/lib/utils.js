@@ -228,9 +228,7 @@ export const formatDateWithOffset = (
     return `${format(d, formatString)}${timeZoneString ? ' ' + timeZoneString : ''}`;
 };
 
-export function decodeJWT() {
-    const jwt = getDataFromSession('pdfUserJwt');
-
+export function decodeJWT(jwt = getDataFromSession('pdfUserJwt')) {
     if (!jwt) {
         return null;
     }

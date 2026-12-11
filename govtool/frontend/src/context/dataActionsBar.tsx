@@ -34,6 +34,48 @@ interface DataActionsBarContextType {
   sortOpen: boolean;
 }
 
+const GA_DETAILS_PATHNAME = /^\/actions\/gov_action1[0-9a-z]+$/;
+
+/**
+ * Each list's sort and filters are remembered in localStorage under its path
+ * (a type's list includes its `type`), so a reload or a later visit opens the
+ * list as the user left it. Search text is not remembered.
+ */
+const LIST_VIEW_STORAGE_PREFIX = "list_view:";
+
+type ListView = { sort: string; filters: string[] };
+
+const readListView = (list: string): ListView | undefined => {
+  try {
+    const raw = window.localStorage.getItem(LIST_VIEW_STORAGE_PREFIX + list);
+    if (!raw) return undefined;
+    const { sort, filters } = JSON.parse(raw) as Partial<ListView>;
+    if (
+      typeof sort !== "string" ||
+      !Array.isArray(filters) ||
+      !filters.every((filter) => typeof filter === "string")
+    ) {
+      return undefined;
+    }
+    return { sort, filters };
+  } catch {
+    return undefined;
+  }
+};
+
+const writeListView = (list: string, view: ListView) => {
+  try {
+    const key = LIST_VIEW_STORAGE_PREFIX + list;
+    if (view.sort === "" && view.filters.length === 0) {
+      window.localStorage.removeItem(key);
+    } else {
+      window.localStorage.setItem(key, JSON.stringify(view));
+    }
+  } catch {
+    // Storage can be unavailable (private mode); the choice then lasts the visit.
+  }
+};
+
 const DataActionsBarContext = createContext<
   DataActionsBarContextType | undefined
 >(undefined);
@@ -68,25 +110,26 @@ const DataActionsBarProvider: FC<ProviderProps> = ({ children }) => {
     setSortOpen(false);
   }, []);
 
-  const resetState = useCallback(() => {
+  // Clears the search and opens `list` with its remembered sort and filters.
+  const resetState = useCallback((list: string) => {
+    const saved = readListView(list);
     setSearchText("");
-    setChosenFilters([]);
-    setChosenSorting("");
+    setChosenFilters(saved?.filters ?? []);
+    setChosenSorting(saved?.sort ?? "");
     isAdjusting.current = false;
   }, []);
 
-  const gADetailsPathnameRegexp = /^\/actions\/gov_action1[0-9a-z]+$/;
   const typeListPath = `${PATHS.governanceActions}?${GOVERNANCE_ACTION_TYPE_PARAM}=`;
   const userMovedToDifferentAppArea =
     pathname !== lastPath &&
     (!pathname.startsWith(lastPath) || lastPath === "" || lastPath === "/");
-  const userOpenedGADetails = gADetailsPathnameRegexp.test(pathname);
+  const userOpenedGADetails = GA_DETAILS_PATHNAME.test(pathname);
   const userOpenedGADetailsFromCategoryPage =
     userOpenedGADetails && lastPath.startsWith(typeListPath);
   const userMovedFromGAListToCategoryPage =
     lastPath === PATHS.governanceActions && pathname.startsWith(typeListPath);
   const userMovedFromGADetailsToListOrCategoryPage =
-    (gADetailsPathnameRegexp.test(lastPath) &&
+    (GA_DETAILS_PATHNAME.test(lastPath) &&
       pathname.startsWith(PATHS.governanceActions)) ||
     pathname.startsWith(typeListPath);
   const isSearchOrFilterSet =
@@ -105,19 +148,46 @@ const DataActionsBarProvider: FC<ProviderProps> = ({ children }) => {
       return;
     }
 
+    if (pathname.includes("/dreps")) {
+      // The directory sets its own defaults on entry (child effects run
+      // first); a remembered choice replaces them.
+      const saved = !lastPath.includes("/dreps") && readListView(pathname);
+      if (saved) {
+        setChosenFilters(saved.filters);
+        setChosenSorting(saved.sort);
+      }
+      return;
+    }
+
     if (
-      (!pathname.includes("/dreps") &&
-        userMovedToDifferentAppArea &&
-        !userOpenedGADetailsFromCategoryPage) ||
+      (userMovedToDifferentAppArea && !userOpenedGADetailsFromCategoryPage) ||
       userMovedFromGAListToCategoryPage
     ) {
-      resetState();
+      resetState(pathname);
     }
   }, [pathname, resetState]);
 
   useEffect(() => {
     setLastPath(pathname);
   }, [pathname, searchText, chosenFilters, chosenSorting]);
+
+  // Saves under the list on screen when the choice changes. The path is read
+  // from a ref so that a navigation, which changes the path a render before
+  // the choice is reset, never files one list's choice under another.
+  const listRef = useRef(pathname);
+  listRef.current = pathname;
+  const isFirstRender = useRef(true);
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    if (GA_DETAILS_PATHNAME.test(listRef.current)) return;
+    writeListView(listRef.current, {
+      sort: chosenSorting,
+      filters: chosenFilters,
+    });
+  }, [chosenSorting, chosenFilters]);
 
   const contextValue = useMemo(
     () => ({
@@ -168,4 +238,8 @@ function useDataActionsBar() {
   return context;
 }
 
-export { DataActionsBarProvider, useDataActionsBar };
+export {
+  DataActionsBarProvider,
+  readListView as getRememberedListView,
+  useDataActionsBar,
+};

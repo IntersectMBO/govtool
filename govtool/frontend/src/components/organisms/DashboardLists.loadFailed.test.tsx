@@ -20,11 +20,8 @@ vi.mock("@context", () => ({
 }));
 
 vi.mock("@hooks", () => ({
-  useFetchNextPageDetector: () => undefined,
-  useGetProposalsInfiniteQuery: () => lists.proposals,
+  useGetProposalsPageQuery: () => lists.proposals,
   useGetDRepVotesQuery: () => lists.votes,
-  useSaveScrollPosition: () => () => undefined,
-  useScreenDimension: () => ({ isMobile: false, screenWidth: 1400 }),
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
@@ -52,13 +49,11 @@ describe("dashboard lists when their read fails", () => {
   beforeEach(() => {
     lists.proposals = {
       isProposalsFetching: false,
-      isProposalsFetchingNextPage: false,
       isProposalsLoading: false,
       isSearchNotReady: false,
       isLoadFailed: true,
       proposals: undefined,
-      proposalsfetchNextPage: vi.fn(),
-      proposalsHaveNextPage: false,
+      proposalsTotal: 0,
     };
     lists.votes = {
       data: [],

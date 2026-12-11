@@ -12,6 +12,8 @@ export default class DRepDirectoryPage {
   readonly searchInput = this.page.getByTestId("search-input");
   readonly filterBtn = this.page.getByTestId("filters-button");
   readonly sortBtn = this.page.getByTestId("sort-button");
+  readonly statusFilterBtn = this.page.getByTestId("status-filter-button");
+  readonly continueToWalletBtn = this.page.getByTestId("continue-to-wallet-button");
   readonly showMoreBtn = this.page.getByTestId("show-more-button");
   readonly abstainInfoButton = this.page.getByTestId(
     "abstain-from-every-vote-info-button"
@@ -61,6 +63,8 @@ export default class DRepDirectoryPage {
     const delegateBtn = this.page.getByTestId(`${dRepId}-delegate-button`);
     await expect(delegateBtn).toBeVisible();
     await this.page.getByTestId(`${dRepId}-delegate-button`).click();
+    // Delegate opens a review dialog; the wallet is asked from there.
+    await this.continueToWalletBtn.click();
   }
 
   async resetDRepForm() {
@@ -69,31 +73,22 @@ export default class DRepDirectoryPage {
     }
     await this.dRepInput.clear();
   }
-  async filterDReps(filterOptions: string[]) {
-    for (const option of filterOptions) {
-      await this.page.getByTestId(`${option}-checkbox`).click();
+  // Status is a single choice in a "Status:" menu; "" is All.
+  // Choosing the status already selected changes nothing and leaves the
+  // menu open over the page, so close it instead.
+  async filterByStatus(status: string) {
+    await this.statusFilterBtn.click();
+    const radio = this.page.getByTestId(`${status}-radio`);
+    if (await radio.isChecked()) {
+      await this.page.keyboard.press("Escape");
+      return;
     }
+    await radio.check();
   }
 
-  async unFilterDReps(filterOptions: string[]) {
-    for (const option of filterOptions) {
-      await this.page.getByTestId(`${option}-checkbox`).click();
-    }
-  }
-
-  async validateFilters(filters: string[], filterOptions: string[]) {
+  async validateFilters(filters: string[]) {
     await functionWaitedAssert(async () => {
-      const excludedFilters = filterOptions.filter(
-        (filter) => !filters.includes(filter)
-      );
-
       const dRepList = await this.getAllListedDReps();
-
-      for (const filter of excludedFilters) {
-        await expect(this.page.getByTestId(`${filter}-checkbox`)).toHaveCount(
-          1
-        );
-      }
 
       for (const dRep of dRepList) {
         if (await dRep.isVisible()) {
@@ -132,7 +127,12 @@ export default class DRepDirectoryPage {
       response.url().includes(`&sort=${option}`)
     );
 
-    await this.page.getByTestId(`${option}-radio`).click();
+    // The sort menu closes after each choice, so reopen it when needed.
+    const radio = this.page.getByTestId(`${option}-radio`);
+    if (!(await radio.isVisible())) {
+      await this.sortBtn.click();
+    }
+    await radio.click();
     const response = await responsePromise;
 
     return (await response.json()).elements;
@@ -152,26 +152,18 @@ export default class DRepDirectoryPage {
 
     await functionWaitedAssert(
       async () => {
-        // Frontend validation
+        // Frontend validation: the cards are in the API's order. Both id
+        // forms come from the same hash, so the CIP-105 id settles it.
         const cip105DRepListFE = await this.getAllListedCIP105DRepIds();
-        const cip129DRepListFE = await this.getAllListedCIP129DRepIds();
-
-        const cip129DRepListApi = dRepList.map(
-          (dRep) => convertDRep(dRep.drepId, dRep.isScriptBased).cip129
-        );
-
         const cip105DRepListApi = dRepList.map(
           (dRep) => convertDRep(dRep.drepId, dRep.isScriptBased).cip105
         );
-
-        for (let i = 0; i <= cip105DRepListFE.length - 1; i++) {
-          await expect(cip129DRepListFE[i], {
-            message: `Cip129 dRep Id from Api:${cip129DRepListApi[i]} is not equal to ${await cip129DRepListFE[i].textContent()} on sort ${option}`,
-          }).toHaveText(cip129DRepListApi[i]);
-          await expect(cip105DRepListFE[i], {
-            message: `Cip105 dRep Id from Api:${cip105DRepListApi} is not equal to ${await cip105DRepListFE[i].textContent()}  on sort ${option}`,
-          }).toHaveText(`(CIP-105) ${cip105DRepListApi[i]}`);
-        }
+        const shown = Math.min(cip105DRepListFE.length, cip105DRepListApi.length);
+        expect(shown, `no DRep cards on sort ${option}`).toBeGreaterThan(0);
+        expect(
+          cip105DRepListFE.slice(0, shown),
+          `DRep cards out of the API's order on sort ${option}`
+        ).toEqual(cip105DRepListApi.slice(0, shown));
       },
       { name: `frontend sort validation of ${option}` }
     );
@@ -180,20 +172,26 @@ export default class DRepDirectoryPage {
     return this.page.getByTestId(`${dRepId}-drep-card`);
   }
 
-  async getAllListedCIP105DRepIds() {
+  /**
+   * The listed DReps' CIP-105 ids, in order. A card's test id carries it
+   * (`<id>-drep-card`); the ids themselves are only in the card's menu.
+   */
+  async getAllListedCIP105DRepIds(): Promise<string[]> {
     const dRepCards = await this.getAllListedDReps();
 
-    return dRepCards.map((dRep) =>
-      dRep.locator('[data-testid$="-copy-id-button"]').last()
+    return Promise.all(
+      dRepCards.map(async (dRep) =>
+        ((await dRep.getAttribute("data-testid")) ?? "").replace(
+          /-drep-card$/,
+          ""
+        )
+      )
     );
   }
 
-  async getAllListedCIP129DRepIds() {
-    const dRepCards = await this.getAllListedDReps();
-
-    return dRepCards.map((dRep) =>
-      dRep.locator('[data-testid$="-copy-id-button"]').first()
-    );
+  /** Opens a card's menu, which holds Delegate, the profile links and the copy-id items. */
+  async openDRepMenu(dRepId: string) {
+    await this.page.getByTestId(`${dRepId}-menu-button`).click();
   }
 
   async getAllListedDReps() {

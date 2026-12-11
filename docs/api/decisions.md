@@ -6068,3 +6068,50 @@ to completely render something for seo, rather serving index.html from nginx see
   IPFS.
 - Non-production sites send `X-Robots-Tag: noindex` when `SEO_NOINDEX` is set; robots.txt allows
   everything everywhere, since a blocked page's `noindex` is never read.
+
+## D182 — The redesigned forum list and details pages drop ten test ids
+
+**Date:** 2026-12-08
+**Amends:** D144's "Kept: every testid".
+
+- The proposals list's filter popover and status radios became a filter sidebar, a search field and
+  a sort control, so these ids are gone: `filter-button`, `reset-filters`, the type rows'
+  `<type>-radio-wrapper` and `<type>-radio`, the sort options, `submitted-for-vote-radio` and
+  `active-proposal-radio` with their wrappers, and the list cards' `copy-link` (the list shows rows,
+  which have none).
+- The details page lost `review-and-vote-button` and `proposal-details-header-comment-button`.
+- In their place: the sidebar's type rows are `<type>-checkbox` (`FilterSidebar`, `proposal-type-filter`),
+  `filters-button` opens it on phones, the search is `search-input` and each row is
+  `proposal-<type>-card`. The budget archive keeps its own `filter-button`, `reset-filters` and
+  `copy-link`.
+- No Playwright spec reads the dropped ids.
+
+## D183 — The DRep dashboard's backend reads fail closed
+
+**Date:** 2026-12-08
+**Amends:** D164's "fails open, as for every feature".
+
+- `useIsFeatureServed` (`hooks/queries/useDRepDashboard.ts`) gates the DRep dashboard's reads of routes
+  a backend may not have yet: delegators, the DRep's full history, delegation history and delegation
+  growth. It is true only once `/system/features` has loaded and does not list the feature as
+  unavailable.
+- It fails closed, unlike `useFeatureFlag`'s gates, which stay open while the feature set is loading
+  or after it failed. The dashboard calls these routes only once a backend has declared them, so an
+  older backend sees no requests it would answer 404. A panel it gates is left out, or falls back to
+  what the backend does serve (My Delegations shows the current delegation), rather than showing an
+  error.
+- Every other gate still fails open, as D164 says.
+
+## D184 — Notifications: derived in the browser now, a service contract for later
+
+**Date:** 2026-12-08
+
+- The contract a notifications service implements is `docs/api/notifications.md`: discovery through
+  `GET /notifications/config` (version 1), sign-in with CIP-30 `signData` and a bearer token kept in
+  `sessionStorage` per stake address, the feed, the preferences and what the service may store.
+- No backend serves it yet. While `/notifications/config` does not answer with a usable config, the
+  frontend works in local mode: it derives notifications from the routes it already reads, keeps
+  read state and preferences in `localStorage` per stake address, and offers in-app delivery only.
+  A service that answers version 1 switches every user over with no frontend change.
+- Links from the service open only over http(s); the email setup page (`emailSetupUrl`) only over
+  https, since it asks for an address.

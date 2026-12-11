@@ -223,11 +223,13 @@ it.
 
 ### 4.1 Input
 
-- pdf-ui builds query strings by hand and never URL-encodes: brackets and `$`
-  arrive literally, search text is interpolated raw. `qs` decoding applies as in
-  Strapi: `+` decodes to a space, `%XX` is decoded, malformed `%` sequences are
-  left literal. A search text containing `&` or `#` is truncated by the client;
-  the backend does not try to repair it.
+- pdf-ui builds query strings by hand: brackets and `$` arrive literally. Most
+  strings interpolate the search text raw, so a search containing `&` or `#` is
+  truncated by the client, and the backend does not try to repair it. The
+  GovTool redesign's proposals list (`lib/proposalList.js`) URL-encodes its
+  search, so its `&`, `#` and brackets arrive intact. `qs` decoding applies as
+  in Strapi: `+` decodes to a space, `%XX` is decoded, malformed `%` sequences
+  are left literal.
 - Top-level keys accepted: `filters`, `sort`, `populate`, `fields`,
   `pagination`. Any other key gives V `Invalid query parameter: <key>` **Δ7**
   (Strapi ignored or honoured `publicationState`, `locale`, `_q`…).
@@ -599,7 +601,8 @@ expectedSignedMessage}}`.
   `REFRESH_COOKIE_SECURE` (`false`), forced on when SameSite is `none`.
 - **Host-mismatch caveat**: `SameSite=Lax` cookies are not sent on a
   cross-site XHR. `localhost:8080` → `127.0.0.1:1337` is cross-site, so
-  refresh fails there and the user drops at `exp`. Serve the frontend and the
+  refresh fails there: the user drops at `exp` and every new tab asks to sign
+  again. Serve the frontend and the
   backend on the same host name (both `localhost` or both `127.0.0.1`), or in a
   cross-site deployment set `REFRESH_COOKIE_SAMESITE=none` over HTTPS with an
   explicit `CORS_ORIGINS`. Login itself never needs the cookie.
@@ -1163,7 +1166,8 @@ and one proposal submitted as a GA (with a tx hash).
 
 For the frontend work (D138: pdf-ui moves into `govtool/frontend`).
 
-1. Query strings are never URL-encoded: search text with `&`, `#` or `+`
+1. Query strings are not URL-encoded, except the redesign's proposals list
+   (`lib/proposalList.js`): elsewhere, search text with `&`, `#` or `+`
    truncates or changes the query.
 2. `getProposals` and `getUserProposalVote` return the axios error instead of
    throwing; a failed vote lookup is treated as an existing vote.
@@ -1267,12 +1271,16 @@ user-side assertion runs on a never-navigated page and 8P/8R do not await
 
 ## Appendix A — pdf-ui query corpus
 
-The exact strings pdf-ui sends (1.0.18-beta), with `${…}` the interpolated
-values. §11.2 case 4 sends each one unencoded.
+The exact strings pdf-ui sends (the 1.0.18-beta package, plus the GovTool
+redesign's lines where marked), with `${…}` the interpolated values;
+`${encodedSearch}` is already URL-encoded. §11.2 case 4 sends each one as
+built, with no further encoding.
 
 **Proposals** (`GET /api/proposals?`):
 - `filters[$and][0][gov_action_type_id]=${typeId}&filters[$and][1][prop_name][$containsi]=${search}&pagination[page]=${page}&pagination[pageSize]=25&sort[${fieldId}]=${DIR}&populate[0]=proposal_links&populate[1]=proposal_withdrawals&populate[2]=proposal_constitution_content&populate[3]=proposal`
 - the same with `&filters[$and][2][prop_submitted]=${true|false}` after the `$containsi` filter
+- the GovTool redesign's single list: `filters[$and][0][prop_name][$containsi]=${encodedSearch}` then, for the chosen types, `&filters[$and][1][gov_action_type_id][$in][${i}]=${typeId}`, then optionally `&filters[$and][2][prop_submitted]=${true|false}`, then `&pagination[page]=${page}&pagination[pageSize]=10&sort[${fieldId}]=${DIR}&populate[0]=proposal_links&populate[1]=proposal_withdrawals&populate[2]=proposal_constitution_content&populate[3]=proposal`
+- the redesign's type counts: the same string with `pagination[page]=1&pagination[pageSize]=1` and `sort[createdAt]=DESC`, sent once with no type filter and once per type (`[$in][0]=${typeId}`), read for its `meta.pagination.total`
 - `filters[$and][2][is_draft]=true&pagination[page]=${page}&pagination[pageSize]=25&sort[createdAt]=desc&populate[0]=proposal_links&populate[1]=proposal_withdrawals&populate[2]=proposal_constitution_content`
 - `filters[$and][2][is_draft]=true&filters[$and][3][prop_submitted]=${bool}&…` (unreachable in the UI; still accepted)
 - `filters[$and][0][is_draft]=true&pagination[page]=1&pagination[pageSize]=1`

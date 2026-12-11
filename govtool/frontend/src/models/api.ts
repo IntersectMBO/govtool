@@ -166,7 +166,15 @@ export type DrepDataDTO = {
   deposit: number;
   drepId: string;
   isScriptBased: boolean;
+  /** The newest registration or update certificate's date. */
   latestRegistrationDate: string;
+  /**
+   * The latest registration certificate's date and transaction, without the
+   * updates after it. Absent from backends that predate them; read through
+   * registrationDateOf (utils/drepDashboard.ts).
+   */
+  registrationDate?: string | null;
+  registrationTxHash?: string | null;
   latestTxHash?: string;
   metadataHash?: string;
   status: DRepStatus;
@@ -178,6 +186,8 @@ export type DrepDataDTO = {
    * since, or the provider reported no amount. Shown as "—", never 0 (D179).
    */
   votingPower: number | null;
+  /** Current delegators, where the backend's provider counts them; else null. */
+  delegatorCount?: number | null;
   imageUrl: string | null;
   identityReferences: Reference[];
   linkReferences: Reference[];

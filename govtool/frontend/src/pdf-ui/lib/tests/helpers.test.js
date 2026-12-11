@@ -18,6 +18,7 @@ import {
     checkIfDrepIsSignedIn,
     checkShowValidation,
     loginUserToApp,
+    restoreSessionFromCookie,
 } from '../helpers';
 import { getDataFromSession, saveDataInSession } from '../utils';
 
@@ -238,6 +239,46 @@ describe('loginUserToApp: session restore', () => {
         storeJwt({ stakeKey: 'stake1' });
         await loginUserToApp({ ...baseArgs(), wallet: wallet() });
         expect(getChallenge).not.toHaveBeenCalled();
+    });
+});
+
+describe('restoreSessionFromCookie', () => {
+    it('saves the refreshed JWT for this stake key', async () => {
+        const jwt = makeJwt({ stakeKey: 'stake1' });
+        getRefreshToken.mockResolvedValue({ jwt });
+        await expect(restoreSessionFromCookie(wallet())).resolves.toBe(true);
+        expect(getDataFromSession('pdfUserJwt')).toBe(jwt);
+    });
+
+    it('never saves a JWT that belongs to another stake key', async () => {
+        getRefreshToken.mockResolvedValue({
+            jwt: makeJwt({ stakeKey: 'stake2' }),
+        });
+        await expect(restoreSessionFromCookie(wallet())).resolves.toBe(false);
+        expect(getDataFromSession('pdfUserJwt')).toBeNull();
+    });
+
+    it('answers false when there is no refresh cookie', async () => {
+        getRefreshToken.mockRejectedValue({ response: { status: 400 } });
+        await expect(restoreSessionFromCookie(wallet())).resolves.toBe(false);
+        expect(getDataFromSession('pdfUserJwt')).toBeNull();
+    });
+
+    it('asks nothing without a stake key', async () => {
+        await expect(
+            restoreSessionFromCookie(wallet({ stakeKey: undefined }))
+        ).resolves.toBe(false);
+        expect(getRefreshToken).not.toHaveBeenCalled();
+    });
+
+    it('saves nothing once the run is stale', async () => {
+        getRefreshToken.mockResolvedValue({
+            jwt: makeJwt({ stakeKey: 'stake1' }),
+        });
+        await expect(
+            restoreSessionFromCookie(wallet(), () => true)
+        ).resolves.toBe(false);
+        expect(getDataFromSession('pdfUserJwt')).toBeNull();
     });
 });
 

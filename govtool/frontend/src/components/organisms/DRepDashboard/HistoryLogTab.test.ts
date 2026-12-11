@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+
+import { fallbackHistory } from "./HistoryLogTab";
+
+type Data = Parameters<typeof fallbackHistory>[0];
+
+const data = (dRep: Record<string, unknown>) =>
+  ({
+    dRep: { status: "Active", metadataHash: "", ...dRep },
+    voter: { dRepRegisterTxHash: "newest-certificate-tx", url: null },
+    registeredEpoch: 600,
+  }) as unknown as Data;
+
+describe("fallbackHistory", () => {
+  it("dates the Registered row by the registration certificate, not the latest update", () => {
+    const [row] = fallbackHistory(
+      data({
+        registrationDate: "2026-01-01T00:00:00Z",
+        registrationTxHash: "registration-tx",
+        latestRegistrationDate: "2026-06-01T00:00:00Z",
+      }),
+    );
+    expect(row.at.time).toBe("2026-01-01T00:00:00Z");
+    expect(row.txHash).toBe("registration-tx");
+  });
+
+  it("uses the newest certificate where the backend has no registration fields", () => {
+    const [row] = fallbackHistory(data({ latestRegistrationDate: "2026-06-01T00:00:00Z" }));
+    expect(row.at.time).toBe("2026-06-01T00:00:00Z");
+    expect(row.txHash).toBe("newest-certificate-tx");
+  });
+
+  it("treats an empty registration hash as missing", () => {
+    // The fixture provider has no hashes and sends "".
+    const [row] = fallbackHistory(
+      data({ registrationTxHash: "", latestRegistrationDate: "2026-06-01T00:00:00Z" }),
+    );
+    expect(row.txHash).toBe("newest-certificate-tx");
+  });
+});

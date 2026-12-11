@@ -10,7 +10,8 @@ import extractExpiryDateFromText from "@helpers/extractExpiryDateFromText";
 import { createNewPageWithWallet, injectLogger } from "@helpers/page";
 import { testWallet } from "lib/wallet/testWallets";
 
-const status = ["Expired", "Ratified", "Enacted", "Live"];
+// Outcomes offers no Live row; live actions are on Live Voting.
+const status = ["Expired", "Ratified", "Enacted"];
 
 enum SortOption {
   SoonToExpire = "Soon to expire",
@@ -55,18 +56,26 @@ export default class GovernanceActionHistoryPage {
     await this.page.goto(url.toString());
   }
 
-  async getAllListedCIP105GovernanceIds(): Promise<string[]> {
-    const dRepCards = await this.getAllGovernanceActionHistory();
-    const dRepIds = [];
+  /**
+   * A card's CIP-105 id (`txHash#index`). The card does not print it; its
+   * title link's test id carries it, as `<txHash#index>-view-details`.
+   */
+  async _cardCIP105Id(card: Locator): Promise<string> {
+    const testId = await card
+      .locator('[data-testid$="-view-details"]')
+      .getAttribute("data-testid", { timeout: CARD_READ_TIMEOUT });
+    return (testId ?? "").replace(/-view-details$/, "");
+  }
 
-    for (const dRep of dRepCards) {
-      const dRepIdTextContent = await dRep
-        .locator('[data-testid$="-CIP-105-id"]')
-        .textContent({ timeout: CARD_READ_TIMEOUT });
-      dRepIds.push(dRepIdTextContent.replace(/^.*ID/, ""));
+  async getAllListedCIP105GovernanceIds(): Promise<string[]> {
+    const actionCards = await this.getAllGovernanceActionHistory();
+    const ids: string[] = [];
+
+    for (const card of actionCards) {
+      ids.push(await this._cardCIP105Id(card));
     }
 
-    return dRepIds;
+    return ids;
   }
 
   async viewFirstGovernanceActionHistory(): Promise<GovernanceActionHistoryDetailsPage> {
@@ -85,13 +94,19 @@ export default class GovernanceActionHistoryPage {
     return await this.page.locator('[data-testid$="-governance-action-card"]').all();
   }
 
+  // Filter rows are buttons in the sidebar, named after their label
+  // without spaces ("Info Action" → InfoAction-checkbox).
   async clickCheckboxByNames(names: string[]) {
-    const formattedNames = names.map((name) =>
-      name === "Info Action" ? "Info" : name
-    );
-    for (const name of formattedNames) {
-      const testId = name.toLowerCase().replace(/ /g, "-");
-      await this.page.getByTestId(`${testId}-checkbox`).click();
+    for (const name of names) {
+      await this.page.getByTestId(`${name.replace(/ /g, "")}-checkbox`).click();
+    }
+  }
+
+  // The filters are a sidebar beside the list; phones open them with the
+  // Filters button.
+  async openFilters() {
+    if (isMobile(this.page)) {
+      await this.filterBtn.click();
     }
   }
 
@@ -161,9 +176,9 @@ export default class GovernanceActionHistoryPage {
     return toCamelCase(sortType);
   }
 
+  // Sort options keep their camelCase key: newestFirst-radio.
   getSortTestId(sortOption: string) {
-    const sortType = this.getSortType(sortOption);
-    return sortType.toLowerCase().replace(/[\s.]/g, "") + "-radio";
+    return `${this.getSortType(sortOption)}-radio`;
   }
 
   async sortAndValidate(
@@ -182,7 +197,12 @@ export default class GovernanceActionHistoryPage {
         )
     );
 
-    await this.page.getByTestId(this.getSortTestId(sortOption)).click();
+    // The sort menu closes after each choice, so reopen it when needed.
+    const radio = this.page.getByTestId(this.getSortTestId(sortOption));
+    if (!(await radio.isVisible())) {
+      await this.sortBtn.click();
+    }
+    await radio.click();
 
     const response = await responsePromise;
     const actionRecordProposalList: actionRecordProposal[] = await response.json();
@@ -212,18 +232,14 @@ export default class GovernanceActionHistoryPage {
             .textContent({ timeout: CARD_READ_TIMEOUT });
           const proposalTypeFromApi = actionRecordType[actionRecordProposalFromAPI.type];
 
-          const cip105IdFromUI = await actionRecordCard
-            .locator('[data-testid$="-CIP-105-id"]')
-            .textContent({ timeout: CARD_READ_TIMEOUT });
+          const cip105IdFromUI = await this._cardCIP105Id(actionRecordCard);
           const cip105IdFromApi = `${actionRecordProposalFromAPI.tx_hash}#${actionRecordProposalFromAPI.index}`;
 
           expect(proposalTypeFromUI.replace(/^.*Type/, "")).toContain(
             proposalTypeFromApi
           );
 
-          expect(cip105IdFromUI.replace(/^.*ID/, "")).toContain(
-            cip105IdFromApi
-          );
+          expect(cip105IdFromUI).toEqual(cip105IdFromApi);
         }
       },
       {
@@ -262,36 +278,29 @@ export default class GovernanceActionHistoryPage {
   async shouldAccessPage(isLoggedIn = false) {
     await this.page.goto("/");
 
+    // Governance Actions is one nav item (governance-actions-link once
+    // connected); Outcomes is a tab on its page with the old dropdown id.
     if (isMobile(this.page)) {
       await this.page.getByTestId("open-drawer-button").click();
-    } else {
-      if (!isLoggedIn) {
-        await this.page.getByTestId("governance-actions").click();
-      }
     }
-    await this.page.getByTestId("governance-actions-governance-actions-link").click();
-
-    if (!isMobile(this.page) && !isLoggedIn) {
-      await this.page.getByTestId("governance-actions").click();
-    }
+    await this.page
+      .getByTestId(isLoggedIn ? "governance-actions-link" : "governance-actions")
+      .click();
+    await this.page
+      .getByTestId("governance-actions-governance-actions-link")
+      .click();
 
     await expect(this.page).toHaveURL(/\/actions\/history(\?|$)/);
-    // Text, not role: the governance actions menu reopened above leaves the
-    // page aria-hidden. Connected, the page has no heading of its own; the
-    // dashboard bar repeats the nav item's label.
-    if (isLoggedIn) {
-      await expect(
-        this.page.getByText("Historical", { exact: true })
-      ).toHaveCount(2);
-    } else {
-      await expect(
-        this.page.getByText("Historical Actions", { exact: true })
-      ).toBeVisible();
-    }
+    await expect(
+      this.page.getByTestId("governance-actions-governance-actions-link")
+    ).toHaveAttribute("aria-current", "page");
+    await expect(
+      this.page.getByRole("heading", { name: "Governance actions", exact: true })
+    ).toBeVisible();
   }
 
   async filterGovernanceActionHistory() {
-    await this.filterBtn.click();
+    await this.openFilters();
     const filterOptionNames = Object.values(actionRecordType);
 
     // proposal type filter
@@ -508,10 +517,8 @@ export default class GovernanceActionHistoryPage {
             idSearchGovernanceActionHistoryCards.length == 0 && "No governance actions found",
         }).toBeGreaterThan(0);
         for (const actionRecordCard of idSearchGovernanceActionHistoryCards) {
-          const id = await actionRecordCard
-            .locator('[data-testid$="-CIP-105-id"]')
-            .textContent({ timeout: CARD_READ_TIMEOUT });
-          expect(id.replace(/^.*ID/, "")).toContain(governanceActionId);
+          const id = await this._cardCIP105Id(actionRecordCard);
+          expect(id).toContain(governanceActionId);
         }
       },
       { name: "search by id" }
@@ -553,10 +560,10 @@ export default class GovernanceActionHistoryPage {
   async shouldCopyGovernanceActionId(governanceActionId: string) {
     await this.searchInput.fill(governanceActionId);
 
-    await this.page
-      .getByTestId(`${governanceActionId}-CIP-105-id`)
-      .getByTestId("copy-button")
-      .click();
+    // The card has no copy control; the outcome page's More menu copies the id.
+    await this.page.getByTestId(`${governanceActionId}-view-details`).click();
+    await this.page.getByTestId("outcome-more-button").click();
+    await this.page.getByTestId("outcome-copy-id").click();
     await expect(this.page.getByText("Copied to clipboard")).toBeVisible({
       timeout: 60_000,
     });

@@ -154,7 +154,9 @@ It reads `registrationDate` (ISO time, or null where the provider does not
 date it) and `registrationTxHash` from the row, through `registrationDateOf` in
 `govtool/frontend/src/utils/drepDashboard.ts`. A backend that does not send
 them yet, or sends an empty hash, falls back to `latestRegistrationDate` and
-`/drep/info`'s `dRepRegisterTxHash`, both from the newest certificate.
+`/drep/info`'s `dRepRegisterTxHash`, both from the newest certificate. A null
+`registrationDate` does not fall back: the registration stays undated, since
+the newest certificate may be an update.
 
 ## Read today, without a backend change
 

@@ -435,4 +435,10 @@ describe("registrationDateOf", () => {
     );
     expect(registrationDateOf(undefined)).toBeUndefined();
   });
+
+  it("leaves a registration the provider cannot date undated, not dated by an update", () => {
+    expect(
+      registrationDateOf({ registrationDate: null, latestRegistrationDate: "2026-06-01T00:00:00Z" }),
+    ).toBeUndefined();
+  });
 });

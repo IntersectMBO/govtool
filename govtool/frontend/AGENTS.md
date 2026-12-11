@@ -236,8 +236,8 @@ drep.delegatorList is served; with neither, the registration date stands in.
 Its menu's View Voting History opens the profile at #voting-history, which
 DRepDetailsCard scrolls to. Every registration date goes through
 utils/drepDashboard.ts registrationDateOf: the row's registrationDate, from the
-registration certificate, else latestRegistrationDate, which an update moves
-(docs/api/drep-dashboard.md).
+registration certificate (null stays undated), else, from a backend that sends
+none, latestRegistrationDate, which an update moves (docs/api/drep-dashboard.md).
 
 A registered DRep's /dashboard is organisms/DRepDashboard, tabbed by the tab
 query parameter; DashboardCards still builds its wallet and action cards, and

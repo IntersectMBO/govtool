@@ -64,8 +64,20 @@ export type DRepListItem = {
   votingPower: ApiInteger | null;
   status: DRepStatus;
   type: DRepType;
+  /** The newest registration or update certificate, as the Haskell backend
+   *  dated a row; the registration-date sort orders by it. */
   latestTxHash: string | null;
   latestRegistrationDate: string;
+  /**
+   * The DRep's LATEST registration certificate: its ISO time (null when the
+   * provider does not date it) and transaction. An update never moves it; a
+   * registration after retiring does. Participation on the dashboard counts
+   * from here, whereas the provider's `activity`, behind the Activity sort,
+   * counts from the first registration. Not in the Haskell body (D185).
+   */
+  registrationDate: string | null;
+  /** Never null: every DRep has a registration. */
+  registrationTxHash: string;
   /**
    * Stake addresses delegated to the DRep, from the provider (db-sync and
    * Koios count them); null where it supplies none. Not in the Haskell body.

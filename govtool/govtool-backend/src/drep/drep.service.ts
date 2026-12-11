@@ -382,7 +382,8 @@ export class DRepService {
           latest.anchor === undefined ? hasAnchor : latest.anchor !== null;
         // While registered, the transaction named is the certificate that set
         // the current anchor, or cleared it: the newest registration or
-        // update, as the Haskell backend reported it.
+        // update, as the Haskell backend reported it. The registration itself
+        // is a directory row's `registrationTxHash` (D185).
         const current = registered ? newestCertificate(drep) : latest;
         const asDRep = registered ? hasAnchor : registeredWithAnchor;
 
@@ -437,6 +438,9 @@ export class DRepService {
     const isName =
       search !== '' && tryLegacyDRepCandidates(search) === undefined;
     const snapshot = await this.getCachedDReps(isName ? '' : search);
+    // The Activity sort ranks by `activity.voted`: every action the DRep has
+    // voted on, under any of its registrations, so it has no start date. The
+    // dashboard's participation counts from the latest registration (D185).
     const activityVotes = new Map(
       snapshot.flatMap((drep) =>
         drep.activity === undefined
@@ -767,6 +771,11 @@ export class DRepService {
       // last change.
       latestTxHash: newestCertificate(drep).txRef.txHash,
       latestRegistrationDate: newestCertificate(drep).at.time ?? '',
+      // The latest registration itself, which an update does not move and a
+      // registration after retiring does. The dashboard counts participation
+      // from it; `activity` counts from the first registration (D185).
+      registrationTxHash: drep.registration.latest.txRef.txHash,
+      registrationDate: drep.registration.latest.at.time ?? null,
       // Optional on the provider: absent means it cannot count, not zero.
       delegatorCount: drep.delegatorCount ?? null,
       // Whether an anchor resolved is the metadata service's answer, and this

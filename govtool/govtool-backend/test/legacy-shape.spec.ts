@@ -1108,6 +1108,9 @@ describe('GET /drep/list', () => {
       type: 'DRep',
       latestTxHash: 'c'.repeat(64),
       latestRegistrationDate: '2026-01-01T00:00:00.000Z',
+      // The registration certificate itself, which an update never moves.
+      registrationTxHash: 'c'.repeat(64),
+      registrationDate: '2026-01-01T00:00:00.000Z',
       // Optional on the provider; null where it supplies none.
       delegatorCount: null,
       // Every field below is metadata-derived, and chain data carries none.
@@ -1163,6 +1166,54 @@ describe('GET /drep/list', () => {
       latestRegistrationDate: '2026-04-01T00:00:00.000Z',
       // The deposit is still the registration's.
       deposit: 500000000,
+    });
+  });
+
+  it('carries the registration itself beside it, which an update does not move', async () => {
+    const updated = fullDRep({
+      registration: {
+        latest: fullDRep().registration.latest,
+        latestUpdate: {
+          txRef: { txHash: 'e'.repeat(64) },
+          at: { epoch: 520, time: '2026-04-01T00:00:00.000Z' },
+          anchor: fullDRep().anchor,
+          deposit: null,
+        },
+      },
+    });
+    const service = drepService({
+      governance: { dreps: { list: () => Promise.resolve(page([updated])) } },
+    });
+
+    const body = await service.list({ status: [], page: 0, pageSize: 10 });
+    expect(body.elements[0]).toMatchObject({
+      registrationTxHash: 'c'.repeat(64),
+      registrationDate: '2026-01-01T00:00:00.000Z',
+      latestTxHash: 'e'.repeat(64),
+      latestRegistrationDate: '2026-04-01T00:00:00.000Z',
+    });
+    // Every DRep has a registration, so its hash is typed as never null.
+    const registrationTxHash: string = body.elements[0].registrationTxHash;
+    expect(registrationTxHash).toBe('c'.repeat(64));
+  });
+
+  it('reports an undated registration as null, not an empty string', async () => {
+    const undated = fullDRep({
+      registration: {
+        latest: { txRef: { txHash: 'c'.repeat(64) }, at: { epoch: 500 } },
+        latestUpdate: null,
+      },
+    });
+    const service = drepService({
+      governance: { dreps: { list: () => Promise.resolve(page([undated])) } },
+    });
+
+    const body = await service.list({ status: [], page: 0, pageSize: 10 });
+    expect(body.elements[0]).toMatchObject({
+      registrationTxHash: 'c'.repeat(64),
+      registrationDate: null,
+      // The legacy field keeps its empty string.
+      latestRegistrationDate: '',
     });
   });
 

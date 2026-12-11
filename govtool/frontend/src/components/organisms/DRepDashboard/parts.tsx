@@ -4,6 +4,7 @@ import { Link as RouterLink } from "react-router";
 import { ArrowRight, Copy, Download, ExternalLink } from "lucide-react";
 import { formatDistanceToNowStrict } from "date-fns";
 
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useSnackbar } from "@/context/snackbar";
 import { ds, PILL_TONES, RADIUS, SHADOWS, type PillTone } from "@/consts/designTokens";
@@ -47,6 +48,14 @@ export const formatShortDate = (time?: string | null) => {
   if (Number.isNaN(date.getTime())) return "";
   return date.toLocaleDateString("en-US", { day: "2-digit", month: "short", timeZone: "UTC", year: "numeric" });
 };
+
+/** The date, or the epoch where the provider has none, else "–". */
+export const formatDateOrEpoch = (
+  at: { epoch: number; time: string | null } | null | undefined,
+  t: TFunction,
+) =>
+  formatShortDate(at?.time) ||
+  (at && Number.isFinite(at.epoch) ? t("drepDashboard.history.epochOnly", { epoch: at.epoch }) : "–");
 
 export const timeAgo = (time?: string | number | null) => {
   if (!time) return "";

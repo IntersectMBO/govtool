@@ -284,6 +284,26 @@ describe("DRepDashboard", () => {
     expect(screen.getAllByTestId("drep-delegator-row")).toHaveLength(2);
   });
 
+  it("dates a delegator by its epoch when the delegation has no time", () => {
+    mocks.delegators = query({
+      isServed: true,
+      data: {
+        elements: [
+          { stakeAddress: "stake1uxone", votingPower: "500000000", delegatedAt: { epoch: 9, time: null } },
+          { stakeAddress: "stake1uxtwo", votingPower: "300000000", delegatedAt: null },
+        ],
+        total: 2,
+        page: 1,
+        pageSize: 12,
+      },
+    });
+    renderAt("/dashboard?tab=governance");
+    fireEvent.click(screen.getByTestId("drep-activity-tab-delegators"));
+    const rows = screen.getAllByTestId("drep-delegator-row");
+    expect(rows[0]).toHaveTextContent("Epoch 9");
+    expect(rows[1]).toHaveTextContent("–");
+  });
+
   it("calls a past delegation to this DRep Yourself, though history ids are CIP-129", () => {
     // A key DRep's CIP-129 id: header byte 0x22, then the 28-byte key hash.
     const cip129 = (hash: string) =>
@@ -305,6 +325,8 @@ describe("DRepDashboard", () => {
     const rows = screen.getAllByTestId("drep-delegation-row");
     expect(rows[0]).not.toHaveTextContent("Yourself");
     expect(rows[1]).toHaveTextContent("Yourself");
+    // An undated delegation shows its epoch, as the History Log does.
+    expect(rows[1]).toHaveTextContent("Epoch 8");
   });
 
   it("lists only the wallet's own submissions, once records carry a return address", async () => {

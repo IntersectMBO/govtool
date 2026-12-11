@@ -53,6 +53,7 @@ import {
   EmptyState,
   ExportButton,
   formatAda,
+  formatDateOrEpoch,
   formatShortDate,
   Initials,
   OUTCOME_TONES,
@@ -539,7 +540,7 @@ const Delegators = ({ data }: { data: DashboardData }) => {
                 </Box>
               </Box>
               <Box component="td" sx={{ ...td, fontWeight: 600, textAlign: "right" }}>{formatAda(row.votingPower, 0)}</Box>
-              <Box component="td" sx={{ ...td, color: ds.gray["600"] }}>{formatShortDate(row.delegatedAt?.time)}</Box>
+              <Box component="td" sx={{ ...td, color: ds.gray["600"] }}>{formatDateOrEpoch(row.delegatedAt, t)}</Box>
             </tr>
           ))}
         </tbody>
@@ -562,7 +563,7 @@ type DelegationRowData = {
   type: "drep" | "abstain" | "noConfidence";
   dRepId: string | null;
   power: number | null;
-  date: string | null;
+  at: { epoch: number; time: string | null } | null;
   isCurrent: boolean;
 };
 
@@ -594,7 +595,7 @@ const MyDelegations = ({ data }: { data: DashboardData }) => {
       type: event.target.type,
       dRepId: event.target.dRepId,
       power: index === currentIndex ? votingPower ?? null : null,
-      date: event.at.time,
+      at: event.at,
       isCurrent: index === currentIndex,
     }))
     : currentDelegation?.dRepView
@@ -603,7 +604,7 @@ const MyDelegations = ({ data }: { data: DashboardData }) => {
         type: delegationTarget(currentDelegation.dRepView),
         dRepId: currentDelegation.dRepView,
         power: votingPower ?? null,
-        date: null,
+        at: null,
         isCurrent: true,
       }]
       : [];
@@ -648,7 +649,7 @@ const MyDelegations = ({ data }: { data: DashboardData }) => {
                 </Box>
               </Box>
               <Box component="td" sx={{ ...td, textAlign: "right" }}>{row.power === null ? "–" : formatAda(row.power, 0)}</Box>
-              <Box component="td" sx={{ ...td, color: ds.gray["600"] }}>{row.date ? formatShortDate(row.date) : "–"}</Box>
+              <Box component="td" sx={{ ...td, color: ds.gray["600"] }}>{formatDateOrEpoch(row.at, t)}</Box>
               <Box component="td" sx={{ ...td, textAlign: "right" }}>
                 {row.type === "drep" && row.dRepId && (
                   <Box component={RouterLink} sx={{ color: ds.primary["600"], fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap" }} to={PATHS.dRepDirectoryDRep.replace(":dRepId", encodeURIComponent(row.dRepId))}>

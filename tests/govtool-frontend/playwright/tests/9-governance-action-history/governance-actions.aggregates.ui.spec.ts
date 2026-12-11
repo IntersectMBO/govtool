@@ -252,13 +252,16 @@ for (const sample of samples) {
         let expected = "Not counted";
         if (doesNotVote) expected = "No vote";
         else if (type === "InfoAction") expected = "No threshold";
-        await expect(indicator).toContainText(expected);
+        // The label is the first span; the role name and figure follow it.
+        await expect(indicator.locator("span").first()).toHaveText(expected);
         await expect(indicator).not.toContainText(/Pass|Fail/);
       }
       if (type === "InfoAction") {
         // Info actions have no threshold, so no pass or fail.
         const indicator = page.getByTestId(`${prefix}-voting-results-indicator`);
-        await expect(indicator).toContainText("No threshold");
+        await expect(indicator.locator("span").first()).toHaveText(
+          "No threshold"
+        );
         await expect(indicator).not.toContainText(/Pass|Fail/);
       }
       if (aggregate?.passing === false && type !== "InfoAction") {

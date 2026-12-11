@@ -173,11 +173,13 @@ Only route names are renamed: a renamed first segment goes in
 LEGACY_PATH_SEGMENTS and a renamed second one in LEGACY_CHILD_SEGMENTS, both in
 src/consts/paths.ts.
 
-Wallet flows (creating an action, registering, retiring, editing DRep info,
-choosing a stake key) are top-level routes that redirect from a useEffect when
-no wallet is connected; copy CreateGovernanceAction.tsx. The dashboard pages
-(/dashboard and the notification pages) sit inside the Dashboard route
-instead, whose layout does that redirect for them.
+Wallet flows (creating an action, registering, retiring, editing DRep info)
+are top-level routes that redirect from a useEffect when no wallet is
+connected; copy CreateGovernanceAction.tsx. Choosing a stake key
+(/my/stake-key) has no such redirect: App.tsx sends it home only when a saved
+wallet fails to reconnect. The dashboard pages (/dashboard and the
+notification pages) sit inside the Dashboard route instead, whose layout does
+that redirect for them.
 
 A new page touches src/consts/paths.ts, src/pages/index.ts, App.tsx
 (walletOptionalRoutes when it has both layouts), utils/getPageTitle.ts and

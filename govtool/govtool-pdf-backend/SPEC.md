@@ -1166,7 +1166,8 @@ and one proposal submitted as a GA (with a tx hash).
 
 For the frontend work (D138: pdf-ui moves into `govtool/frontend`).
 
-1. Query strings are never URL-encoded: search text with `&`, `#` or `+`
+1. Query strings are not URL-encoded, except the redesign's proposals list
+   (`lib/proposalList.js`): elsewhere, search text with `&`, `#` or `+`
    truncates or changes the query.
 2. `getProposals` and `getUserProposalVote` return the axios error instead of
    throwing; a failed vote lookup is treated as an existing vote.
@@ -1270,8 +1271,10 @@ user-side assertion runs on a never-navigated page and 8P/8R do not await
 
 ## Appendix A — pdf-ui query corpus
 
-The exact strings pdf-ui sends (1.0.18-beta), with `${…}` the interpolated
-values. §11.2 case 4 sends each one unencoded.
+The exact strings pdf-ui sends (the 1.0.18-beta package, plus the GovTool
+redesign's lines where marked), with `${…}` the interpolated values;
+`${encodedSearch}` is already URL-encoded. §11.2 case 4 sends each one as
+built, with no further encoding.
 
 **Proposals** (`GET /api/proposals?`):
 - `filters[$and][0][gov_action_type_id]=${typeId}&filters[$and][1][prop_name][$containsi]=${search}&pagination[page]=${page}&pagination[pageSize]=25&sort[${fieldId}]=${DIR}&populate[0]=proposal_links&populate[1]=proposal_withdrawals&populate[2]=proposal_constitution_content&populate[3]=proposal`

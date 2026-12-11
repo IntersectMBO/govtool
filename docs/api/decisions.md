@@ -6081,8 +6081,9 @@ to completely render something for seo, rather serving index.html from nginx see
   which have none).
 - The details page lost `review-and-vote-button` and `proposal-details-header-comment-button`.
 - In their place: the sidebar's type rows are `<type>-checkbox` (`FilterSidebar`, `proposal-type-filter`),
-  `filters-button` opens it on phones, the search is `search-input` and each row is `row`. The budget
-  archive keeps its own `filter-button`, `reset-filters` and `copy-link`.
+  `filters-button` opens it on phones, the search is `search-input` and each row is
+  `proposal-<type>-card`. The budget archive keeps its own `filter-button`, `reset-filters` and
+  `copy-link`.
 - No Playwright spec reads the dropped ids.
 
 ## D183 — The DRep dashboard's backend reads fail closed

@@ -16,7 +16,8 @@
  *                    not be conformant (the db-sync provider omits it too).
  *   liveVotingPower  Koios has no live per-DRep figure.
  *   activity on list rows — it needs each DRep's votes and the set of actions
- *                    votable while it was registered; it is served on `get`.
+ *                    votable since its first registration; it is served on
+ *                    `get`.
  */
 import type {
   DRep,
@@ -135,11 +136,13 @@ interface ListedVote {
 }
 
 /**
- * Every action the DRep voted on, plus every action votable while it was
- * registered: submitted by the window's end and still open at its start (the
- * last votable epoch is the one before ratification or drop, or the expiry
- * epoch). During bootstrap (protocol < 10) DReps could vote only on
- * InfoActions, so any other action counts only if it was open after it.
+ * Every action the DRep voted on, plus every action votable in its window,
+ * which runs from its first registration to its retirement or the tip, spells
+ * retired in between included (SPEC.md, Activity). An action is votable when
+ * submitted by the window's end and still open at its start (the last votable
+ * epoch is the one before ratification or drop, or the expiry epoch). During
+ * bootstrap (protocol < 10) DReps could vote only on InfoActions, so any other
+ * action counts only if it was open after it.
  */
 export function voteRows(proposals: readonly Proposal[], votes: readonly VoteListRow[], w: VoteWindow): ListedVote[] {
   const byProposal = new Map(votes.map((v) => [v.proposal_id, v]));

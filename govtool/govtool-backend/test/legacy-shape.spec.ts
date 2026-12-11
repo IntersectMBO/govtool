@@ -1192,6 +1192,9 @@ describe('GET /drep/list', () => {
       latestTxHash: 'e'.repeat(64),
       latestRegistrationDate: '2026-04-01T00:00:00.000Z',
     });
+    // Every DRep has a registration, so its hash is typed as never null.
+    const registrationTxHash: string = body.elements[0].registrationTxHash;
+    expect(registrationTxHash).toBe('c'.repeat(64));
   });
 
   it('reports an undated registration as null, not an empty string', async () => {

@@ -6069,22 +6069,42 @@ to completely render something for seo, rather serving index.html from nginx see
 - Non-production sites send `X-Robots-Tag: noindex` when `SEO_NOINDEX` is set; robots.txt allows
   everything everywhere, since a blocked page's `noindex` is never read.
 
-## D185 — Directory rows carry the DRep's registration certificate
+## D185 — Directory rows carry the DRep's latest registration; activity counts from its first
 
 **Date:** 2026-12-09
-**Amends:** D177 (what a `/drep/list` row carries).
+**Amends:** D177 (what a `/drep/list` row carries) and D34, whose "since the DRep registered" did
+not say which registration.
 **Evidence:** the redesigned DRep dashboard counts participation as "N of M actions since
 registration" and shows a "Registered" row in its history log. The only date a row carried was
 `latestRegistrationDate`, the newest registration or update certificate, so editing a profile
 restarted the count. That dating is deliberate: the Haskell `list-dreps.sql` read
 `last_register_time` off the newest `drep_registration` row with a non-negative deposit, updates
 included, and this backend restored it in October 2026. The contract has kept the registration
-apart from the update since D38 (`Registration.latest` and `Registration.latestUpdate`).
+apart from the update since D38 (`Registration.latest` and `Registration.latestUpdate`). Review of
+the change found "since registration" naming two dates: the db-sync and Koios providers, the two
+that compute the contract's `activity`, start it at a DRep's first registration (the `win` step of
+the db-sync provider's vote listing, `certFacts().first` in Koios's), while the dashboard counts
+from the latest.
 
 - `/drep/list` rows carry `registrationDate`, the ISO time of the DRep's latest registration
   certificate (`null` when the provider does not date it), and `registrationTxHash`, its
-  transaction. An update never moves them. A re-registration after retiring does, since the
-  contract keeps only the latest registration (D38).
+  transaction, a string: every DRep has a registration. An update never moves them. A
+  registration after retiring does, since the contract keeps only the latest registration (D38).
+- Two windows, each named where it is defined:
+  - Since the latest registration: these fields. The dashboard counts its participation from
+    here. A retired DRep can vote on nothing, and a retirement takes the votes cast before it out
+    of any tally counted after it (D160), so an earlier start would add the actions open while the
+    DRep was retired and votes that no longer count.
+  - Since the first registration: the contract's `activity`, as db-sync and Koios compute it.
+    `votable` runs from the first registration to the retirement, or to now while registered,
+    spells retired in between included; `voted` counts every action the DRep has voted on. The
+    directory's Activity sort reads only `voted` (D157 keeps the count off the wire), so it ranks a
+    DRep by every action it has voted on, under any registration, and has no start date.
+  - The two differ only for a DRep that retired and registered again: the dashboard's figure then
+    covers the current registration, and the Activity order the DRep's whole record. They are not
+    aligned here. Moving the provider window is a mapper change in db-sync and Koios, and the one
+    part of `activity` GovTool uses, `voted`, does not depend on where the window starts.
+  - A figure shown from either window says which in its label.
 - `latestRegistrationDate` and `latestTxHash` are unchanged: the registration-date sort orders by
   them, the sitemap dates a DRep's page by them, and they are the Haskell row's fields.
 - `/drep/info`'s `dRepRegisterTxHash` also stays the newest registration or update while the DRep

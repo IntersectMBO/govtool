@@ -69,12 +69,15 @@ export type DRepListItem = {
   latestTxHash: string | null;
   latestRegistrationDate: string;
   /**
-   * The DRep's latest registration certificate, which an update never moves:
-   * its ISO time (null when the provider does not date it) and transaction.
-   * Not in the Haskell body (D185).
+   * The DRep's LATEST registration certificate: its ISO time (null when the
+   * provider does not date it) and transaction. An update never moves it; a
+   * registration after retiring does. Participation on the dashboard counts
+   * from here, whereas the provider's `activity`, behind the Activity sort,
+   * counts from the first registration. Not in the Haskell body (D185).
    */
   registrationDate: string | null;
-  registrationTxHash: string | null;
+  /** Never null: every DRep has a registration. */
+  registrationTxHash: string;
   /**
    * Stake addresses delegated to the DRep, from the provider (db-sync and
    * Koios count them); null where it supplies none. Not in the Haskell body.

@@ -52,10 +52,14 @@ export interface Registration {
 }
 
 /**
- * Participation since the DRep registered — NOT a rolling window.
+ * Participation since the DRep's FIRST registration — NOT a rolling window,
+ * and not restarted by a later registration (D185).
  *
- * `votable` is the number of actions that were votable during the DRep's
- * registration, which is the length of the unfiltered vote listing.
+ * `votable` is the number of actions that were votable from that first
+ * registration to the DRep's retirement, or to now while it is registered,
+ * which is the length of the unfiltered vote listing. A spell retired between
+ * two registrations falls inside that window. `voted` counts every action the
+ * DRep has voted on, under any of its registrations.
  */
 export interface DRepActivity {
   voted: number;

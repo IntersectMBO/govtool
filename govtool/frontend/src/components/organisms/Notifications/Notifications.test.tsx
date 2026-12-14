@@ -64,6 +64,8 @@ const feed = (over: Record<string, unknown> = {}) => ({
   markRead: vi.fn(),
   markAllRead: vi.fn(),
   preferences: DEFAULT_PREFERENCES,
+  preferencesStatus: "ready",
+  retryPreferences: vi.fn(),
   savePreferences: vi.fn(),
   capabilities: { email: false, crossDevice: false, events: ["drepChange", "delegationChange", "actionActivity", "relevantAction", "digest"] },
   ...over,
@@ -97,6 +99,15 @@ describe("NotificationBell", () => {
     const { container } = renderIn(<NotificationBell />);
     expect(container).toBeEmptyDOMElement();
     error.mockRestore();
+  });
+
+  it("says the feed could not load rather than that there is nothing", () => {
+    mocks.feed = feed({ isError: true, items: [], unread: 0 });
+    renderIn(<NotificationBell />);
+    fireEvent.click(screen.getByTestId("notifications-bell"));
+    const popover = screen.getByTestId("notifications-popover");
+    expect(within(popover).getByText("Notifications could not be loaded")).toBeInTheDocument();
+    expect(within(popover).queryByText("No notifications yet")).toBeNull();
   });
 
   it("goes straight to the Notification Center on a phone", () => {
@@ -215,6 +226,26 @@ describe("NotificationPreferencesPanel", () => {
     expect(screen.getByTestId("notification-channel-email")).toHaveAccessibleDescription(
       /Not available yet/,
     );
+  });
+
+  it("shows no defaults, and nothing to save, while the preferences load", () => {
+    mocks.feed = feed({ preferencesStatus: "loading" });
+    renderIn(<NotificationPreferencesPanel />);
+    expect(screen.getByTestId("notification-preferences-loading")).toBeInTheDocument();
+    expect(screen.queryByTestId("notification-channel-in-app")).toBeNull();
+    expect(screen.queryByTestId("notification-preferences-save")).toBeNull();
+    expect(screen.queryByTestId("notification-preferences-reset")).toBeNull();
+  });
+
+  it("says the preferences could not load, offers a retry and nothing to save", () => {
+    mocks.feed = feed({ preferencesStatus: "error" });
+    renderIn(<NotificationPreferencesPanel />);
+    expect(screen.getByTestId("load-failed")).toBeInTheDocument();
+    expect(screen.queryByTestId("notification-channel-in-app")).toBeNull();
+    expect(screen.queryByTestId("notification-preferences-save")).toBeNull();
+    expect(screen.queryByTestId("notification-preferences-reset")).toBeNull();
+    fireEvent.click(screen.getByTestId("notification-preferences-retry"));
+    expect(mocks.feed.retryPreferences).toHaveBeenCalled();
   });
 
   it("asks to sign in before showing or saving the service's preferences", () => {

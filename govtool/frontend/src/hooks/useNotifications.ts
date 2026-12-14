@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   useInfiniteQuery,
   useIsFetching,
-  useQueries,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
@@ -12,20 +11,19 @@ import { useCardano } from "@context";
 import { QUERY_KEYS } from "@/consts/queryKeys";
 import { useGetAdaHolderCurrentDelegationQuery } from "@/hooks/queries/useGetAdaHolderCurrentDelegationQuery";
 import { useGetAdaHolderVotingPowerQuery } from "@/hooks/queries/useGetAdaHolderVotingPowerQuery";
-import { useGetDecidedActionsQuery } from "@/hooks/queries/useGetDecidedActionsQuery";
+import { useDRepDashboardActions } from "@/hooks/queries/useDRepDashboard";
 import { useGetDRepDetailsQuery } from "@/hooks/queries/useGetDrepDetailsQuery";
 import { useGetDRepVotesByIdQuery } from "@/hooks/queries/useGetDRepVotesByIdQuery";
 import { useGetLiveProposalsQuery } from "@/hooks/queries/useGetLiveProposalsQuery";
 import { useGetVoterInfo } from "@/hooks/queries/useGetVoterInfoQuery";
+import { useIsWalletConnected } from "@/hooks/useIsWalletConnected";
 import type {
-  GovernanceActionRecord,
   GovToolNotification,
   NotificationEvent,
   NotificationFilter,
   NotificationPreferences,
   ProposalData,
 } from "@/models";
-import { getGovernanceActionRecord } from "@/services/requests/governanceActions";
 import {
   getClosingProposals,
   getNotificationPreferences,
@@ -38,6 +36,8 @@ import {
   signInToNotifications,
 } from "@/services/requests/notifications";
 import { AutomatedVotingOptionCurrentDelegation } from "@/types/automatedVotingOptions";
+import { decidedStatus } from "@/utils/governanceActionFormat";
+import { hasLoadFailed } from "@/utils/loadFailed";
 import {
   DEFAULT_PREFERENCES,
   NOTIFICATION_EVENTS,
@@ -56,11 +56,8 @@ import {
 
 export const NOTIFICATION_PAGE_SIZE = 7;
 
-const DAY = 24 * 60 * 60 * 1000;
-// Votes recent enough that their action may have been decided in the past
-// 30 days (an action is live for at most about 30 days), and a request cap.
-const VOTE_LOOKBACK = 75 * DAY;
-const MAX_VOTE_RECORDS = 40;
+/** Whether the preferences shown are the stored ones, so they can be saved. */
+export type PreferencesStatus = "loading" | "error" | "ready";
 
 type Session = { token: string; expiresAt: string };
 
@@ -128,6 +125,8 @@ export const useNotifications = ({
   const { isEnabled, stakeKey, dRepID, walletApi, pendingTransaction } = useCardano();
   const queryClient = useQueryClient();
   const isConnected = Boolean(isEnabled && stakeKey);
+  // A saved wallet still reconnecting after a reload, not the absence of one.
+  const isWalletConnecting = useIsWalletConnected() && !isConnected;
   const stake = stakeKey ?? "";
 
   const configQuery = useQuery({
@@ -167,11 +166,13 @@ export const useNotifications = ({
   // What local mode derives from.
   const { voter } = useGetVoterInfo({ enabled: isLocal });
   const isVoter = !!(voter?.isRegisteredAsDRep || voter?.isRegisteredAsSoleVoter);
-  const { currentDelegation, isCurrentDelegationLoading } = useGetAdaHolderCurrentDelegationQuery(
-    isLocal ? stakeKey : undefined,
-  );
-  // A refetch can briefly show the previous delegation (the query key has no
-  // stake key, and a delegation in flight changes it): no snapshot meanwhile.
+  const {
+    currentDelegation,
+    isCurrentDelegationLoading,
+    isCurrentDelegationUnavailable,
+  } = useGetAdaHolderCurrentDelegationQuery(isLocal ? stakeKey : undefined);
+  // A refetch can briefly show the previous delegation (a delegation in
+  // flight changes it): no snapshot meanwhile.
   const isDelegationFetching =
     useIsFetching({ queryKey: [QUERY_KEYS.getAdaHolderCurrentDelegationKey] }) > 0;
   const isDelegationSettled = !isDelegationFetching && !pendingTransaction?.delegate;
@@ -183,41 +184,35 @@ export const useNotifications = ({
       ? view
       : undefined;
   const { dRep } = useGetDRepDetailsQuery(isLocal ? delegatedView : undefined);
-  const { votingPower } = useGetAdaHolderVotingPowerQuery(isLocal ? stakeKey : undefined);
+  // Read once: the bell is on every page, and a card's figure need not tick.
+  const { votingPower } = useGetAdaHolderVotingPowerQuery(isLocal ? stakeKey : undefined, {
+    refetchInterval: false,
+  });
   // Wait for voter info, so the votes read are the right ones from the start.
-  const { dRepVotes } = useGetDRepVotesByIdQuery(
+  const { dRepVotes, isDRepVotesError } = useGetDRepVotesByIdQuery(
     isLocal && voter ? (isVoter ? dRepID : delegatedView) : undefined,
   );
-  const { liveProposals } = useGetLiveProposalsQuery();
-  const { decidedActions } = useGetDecidedActionsQuery();
+  const { liveProposals, isLiveProposalsError, liveProposalsUpdatedAt } =
+    useGetLiveProposalsQuery();
+  // Every action record, so an outcome is found however long ago the action
+  // was submitted; dropped actions count as decided too.
+  const { actions, isError: isActionsError } = useDRepDashboardActions({ enabled: isLocal });
   const closingQuery = useQuery({
     queryKey: [QUERY_KEYS.notificationsClosingKey],
     queryFn: getClosingProposals,
     enabled: isLocal && isVoter,
   });
 
-  // The outcome of each recent vote whose action is no longer live, read per
-  // action rather than from the capped list of the newest decisions.
-  const liveKeys = new Set(liveProposals.map((p) => actionKey(p.txHash, p.index)));
-  const votedRecordIds = (dRepVotes ?? [])
-    .filter(({ vote, proposal }) => {
-      const at = vote?.date ? new Date(vote.date).getTime() : NaN;
-      const isRecent = !(Date.now() - at > VOTE_LOOKBACK);
-      return isRecent && !liveKeys.has(actionKey(proposal.txHash, proposal.index));
-    })
-    .slice(0, MAX_VOTE_RECORDS)
-    .map(({ proposal }) => actionKey(proposal.txHash, proposal.index));
-  const votedRecords = useQueries({
-    queries: (isLocal ? votedRecordIds : []).map((id) => ({
-      queryKey: [QUERY_KEYS.useGetGovernanceActionRecordKey, id],
-      queryFn: () => getGovernanceActionRecord(id),
-      staleTime: 5 * 60 * 1000,
-    })),
-  });
-  const votedRecordData = votedRecords
-    .map((query) => query.data)
-    .filter((record): record is GovernanceActionRecord => !!record);
-  const votedRecordSignature = votedRecordData.map((record) => record.id).join();
+  // A read local mode derives from failed with nothing loaded: the feed
+  // would be missing items, so it says it could not load instead.
+  const hasLocalReadFailed =
+    isLocal &&
+    [
+      hasLoadFailed(isCurrentDelegationUnavailable, currentDelegation),
+      hasLoadFailed(isLiveProposalsError, liveProposalsUpdatedAt ? liveProposals : undefined),
+      hasLoadFailed(isActionsError, actions),
+      hasLoadFailed(isDRepVotesError, dRepVotes),
+    ].some(Boolean);
 
   const storeKey = [QUERY_KEYS.notificationsLocalStoreKey, stake];
   const storeQuery = useQuery({
@@ -235,6 +230,11 @@ export const useNotifications = ({
     staleTime: Infinity,
   });
   const preferences = preferencesQuery.data ?? DEFAULT_PREFERENCES;
+  // Until the stored preferences arrive, `preferences` are the defaults:
+  // fine to derive from, never to show as the user's or to save.
+  let preferencesStatus: PreferencesStatus = "loading";
+  if (preferencesQuery.data !== undefined) preferencesStatus = "ready";
+  else if (preferencesQuery.isError) preferencesStatus = "error";
 
   const live = useMemo(() => {
     const byKey = new Map<string, ProposalData>();
@@ -243,12 +243,10 @@ export const useNotifications = ({
     return [...byKey.values()];
   }, [liveProposals, closingQuery.data]);
 
-  const decided = useMemo(() => {
-    const byKey = new Map<string, GovernanceActionRecord>();
-    [...decidedActions, ...votedRecordData].forEach((record) =>
-      byKey.set(actionKey(record.tx_hash, record.index), record));
-    return [...byKey.values()];
-  }, [decidedActions, votedRecordSignature]);
+  const decided = useMemo(
+    () => (actions ?? []).filter((record) => decidedStatus(record) !== undefined),
+    [actions],
+  );
 
   const derived = useMemo(() => {
     if (!isLocal || !storeQuery.data) return undefined;
@@ -360,9 +358,14 @@ export const useNotifications = ({
     );
   }, [isRemote, token, localItems, markRead]);
 
-  /** Throws when it cannot save; never saves locally while a service runs. */
+  /**
+   * Throws when it cannot save; never saves locally while a service runs,
+   * without a wallet, or over preferences that were never read.
+   */
   const savePreferences = useCallback(
     async (next: NotificationPreferences) => {
+      if (!stakeKey) throw new Error("No wallet connected");
+      if (preferencesStatus !== "ready") throw new Error("Preferences have not loaded");
       if (isRemote) {
         if (!token) throw new Error("Sign in to the notifications service first");
         let saved = next;
@@ -375,7 +378,7 @@ export const useNotifications = ({
       saveLocalPreferences(stake, next);
       queryClient.setQueryData(preferencesKey, next);
     },
-    [isRemote, token, stake, mode],
+    [isRemote, token, stake, stakeKey, mode, preferencesStatus],
   );
 
   const signIn = useCallback(async () => {
@@ -414,17 +417,32 @@ export const useNotifications = ({
       else if (pageQuery.hasNextPage) pageQuery.fetchNextPage();
     },
     isLoading:
+      isWalletConnecting ||
       mode === "loading" ||
       (isLocal && (!derived || !!isCurrentDelegationLoading)) ||
       (isRemote && !sessionQuery.isFetched) ||
       (hasToken && pageQuery.isLoading),
-    isError: hasToken && pageQuery.isError && !isUnauthorized(pageQuery.error),
+    isError:
+      hasLocalReadFailed || (hasToken && pageQuery.isError && !isUnauthorized(pageQuery.error)),
     retry: () => {
+      if (isLocal) {
+        [
+          QUERY_KEYS.getAdaHolderCurrentDelegationKey,
+          QUERY_KEYS.useGetLiveProposalsKey,
+          QUERY_KEYS.drepDashboardActionsKey,
+          QUERY_KEYS.useGetDRepVotesByIdKey,
+        ].forEach((key) => queryClient.refetchQueries({ queryKey: [key], type: "active" }));
+        return;
+      }
       pageQuery.refetch();
     },
     markRead,
     markAllRead,
     preferences,
+    preferencesStatus,
+    retryPreferences: () => {
+      preferencesQuery.refetch();
+    },
     savePreferences,
     capabilities: {
       email: isRemote && !!config?.channels.email,

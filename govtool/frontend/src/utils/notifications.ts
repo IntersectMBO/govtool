@@ -237,8 +237,12 @@ export const deriveNotifications = (
   if (input.delegation !== undefined) {
     const key = delegationKey(input.delegation);
     // One change per delegation transaction: a stale read of the old
-    // delegation in between cannot add a second card for the same one.
-    const id = `delegation-${input.delegation?.txHash ?? key}`;
+    // delegation in between cannot add a second card for the same one. The
+    // backend sends txHash "" when its provider cannot tell the transaction;
+    // each change then gets its own id, so going back to an earlier DRep
+    // still makes a card.
+    const tx = input.delegation?.txHash || null;
+    const id = tx ? `delegation-${tx}` : `delegation-${previous.lastDelegation}-${key}-${at}`;
     const isKnown = store.history.some((change) => change.id === id);
     if (previous.lastDelegation !== undefined && previous.lastDelegation !== key && !isKnown) {
       store.history.unshift({
@@ -327,7 +331,12 @@ export const deriveNotifications = (
       if (!proposal.expiryDate || voted.has(id)) return;
       const expiry = new Date(proposal.expiryDate).getTime();
       if (!(expiry > at && expiry - at <= DEADLINE_WINDOW)) return;
-      const opens = Math.max(new Date(proposal.createdDate).getTime(), expiry - DEADLINE_WINDOW);
+      // A submission time that is not a date leaves the reminder at the
+      // window's start rather than at an invalid time.
+      const created = new Date(proposal.createdDate).getTime();
+      const opens = Number.isFinite(created)
+        ? Math.max(created, expiry - DEADLINE_WINDOW)
+        : expiry - DEADLINE_WINDOW;
       items.push({
         id: `deadline-${id}`,
         kind: "relevantAction",
@@ -415,6 +424,8 @@ const isAmount = (value: unknown) =>
  */
 export const isValidNotification = (value: unknown): value is GovToolNotification => {
   if (!isObject(value) || !isText(value.id) || !isText(value.createdAt)) return false;
+  // The centre sorts, groups and formats by this time.
+  if (Number.isNaN(Date.parse(value.createdAt as string))) return false;
   if (typeof value.read !== "boolean" || !isObject(value.data)) return false;
   const { data } = value;
   switch (value.kind) {

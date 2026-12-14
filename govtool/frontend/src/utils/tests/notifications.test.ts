@@ -15,6 +15,7 @@ import {
   savePreferences,
   saveStore,
   type DeriveInput,
+  type NotificationStore,
 } from "../notifications";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -44,7 +45,7 @@ const decided = (n: number, times: Partial<GovernanceActionRecord["status_times"
     status: {
       ratified_epoch: times.ratified_time ? 1 : null,
       enacted_epoch: times.enacted_time ? 2 : null,
-      dropped_epoch: null,
+      dropped_epoch: times.dropped_time ? 4 : null,
       expired_epoch: times.expired_time ? 3 : null,
     },
     status_times: {
@@ -60,7 +61,7 @@ const vote = (n: number, choice: "yes" | "no" | "abstain" = "yes") =>
   ({ vote: { vote: choice }, proposal: proposal(n) }) as unknown as VotedProposal;
 
 const input = (over: Partial<DeriveInput> = {}): DeriveInput => ({
-  delegation: { dRepHash: "h", dRepView: "drep1hazel", isDRepScriptBased: false, txHash: null },
+  delegation: { dRepHash: "h", dRepView: "drep1hazel", isDRepScriptBased: false, txHash: "" },
   delegatedDRep: { view: "drep1hazel", status: DRepStatus.Active, givenName: "Hazel Pool" },
   votes: [],
   voteRelation: "dRepVoted",
@@ -106,7 +107,7 @@ describe("deriveNotifications", () => {
 
   it("records a delegation change once and keeps it in the history", () => {
     const first = derive({
-      delegation: { dRepHash: "x", dRepView: "drep1other", isDRepScriptBased: false, txHash: null },
+      delegation: { dRepHash: "x", dRepView: "drep1other", isDRepScriptBased: false, txHash: "" },
       delegatedDRep: { view: "drep1other", status: DRepStatus.Active, givenName: "Other" },
     });
     expect(first.items[0]).toMatchObject({
@@ -115,7 +116,7 @@ describe("deriveNotifications", () => {
     });
     const again = deriveNotifications(
       input({
-        delegation: { dRepHash: "x", dRepView: "drep1other", isDRepScriptBased: false, txHash: null },
+        delegation: { dRepHash: "x", dRepView: "drep1other", isDRepScriptBased: false, txHash: "" },
         delegatedDRep: { view: "drep1other", status: DRepStatus.Active, givenName: "Other" },
       }),
       first.store,
@@ -126,7 +127,7 @@ describe("deriveNotifications", () => {
   });
 
   it("names the new DRep once its details arrive after the change was recorded", () => {
-    const delegation = { dRepHash: "x", dRepView: "drep1other", isDRepScriptBased: false, txHash: null };
+    const delegation = { dRepHash: "x", dRepView: "drep1other", isDRepScriptBased: false, txHash: "" };
     const first = derive({ delegation, delegatedDRep: undefined });
     expect(first.items[0].data).toMatchObject({ target: { dRepName: null } });
     const later = deriveNotifications(
@@ -154,6 +155,35 @@ describe("deriveNotifications", () => {
       now,
     );
     expect(items.filter((item) => item.id === "delegation-tx-b")).toHaveLength(1);
+  });
+
+  it("gives each change its own card when the provider sends no transaction", () => {
+    // The backend sends txHash "" when its provider cannot tell the transaction.
+    const to = (view: string) => ({ dRepHash: view, dRepView: view, isDRepScriptBased: false, txHash: "" });
+    const walk = (views: string[]) =>
+      views.reduce(
+        (store, view, step) =>
+          deriveNotifications(
+            input({ delegation: to(view), delegatedDRep: undefined }),
+            store,
+            DEFAULT_PREFERENCES,
+            new Date(now.getTime() + step * 60_000),
+          ).store,
+        { ...emptyStore(ago(10)), lastDelegation: "drep1a" } as NotificationStore,
+      );
+    const cards = (store: NotificationStore) =>
+      new Set(store.history.map((change) => change.id)).size;
+    expect(cards(walk(["drep1b", "drep1c"]))).toBe(2);
+    const back = walk(["drep1b", "drep1a", "drep1b"]);
+    expect(cards(back)).toBe(3);
+    const again = deriveNotifications(
+      input({ delegation: to("drep1b"), delegatedDRep: undefined }),
+      back,
+      DEFAULT_PREFERENCES,
+      new Date(now.getTime() + DAY),
+    );
+    expect(cards(again.store)).toBe(3);
+    expect(again.items.filter((item) => item.kind === "delegationChange")).toHaveLength(3);
   });
 
   it("counts outcomes from before the first visit as already read", () => {
@@ -189,6 +219,15 @@ describe("deriveNotifications", () => {
     expect(items[1].data).toMatchObject({ vote: "yes", relation: "dRepVoted", title: "Decided 1" });
   });
 
+  it("reports an action dropped after a sibling was enacted as dropped, not expired", () => {
+    const { items } = derive({
+      votes: [vote(1)],
+      decided: [decided(1, { dropped_time: ago(3) })],
+    });
+    expect(items.map((item) => item.id)).toEqual([`activity-${"1".padStart(64, "a")}#0-dropped`]);
+    expect(items[0].data).toMatchObject({ outcome: "dropped" });
+  });
+
   it("reminds a voter of actions closing within 7 days that they have not voted on", () => {
     const { items } = derive({
       isVoter: true,
@@ -202,6 +241,15 @@ describe("deriveNotifications", () => {
     });
     expect(items.map((item) => item.id)).toEqual([`deadline-${"1".padStart(64, "a")}#0`]);
     expect(items[0].createdAt).toBe(ahead(-2));
+  });
+
+  it("dates a reminder for an action whose submission time cannot be read", () => {
+    const { items } = derive({
+      isVoter: true,
+      voteRelation: "voted",
+      live: [proposal(1, { expiryDate: ahead(5), createdDate: "not a date" })],
+    });
+    expect(items.map((item) => item.createdAt)).toEqual([ahead(-2)]);
   });
 
   it("groups actions submitted since the first visit into one digest per week", () => {
@@ -300,5 +348,11 @@ describe("isValidNotification", () => {
     expect(isValidNotification({ ...base, kind: "actionActivity", data: { actionId: 5 } })).toBe(false);
     expect(isValidNotification({ kind: "system", data: { title: "T", body: "B" } })).toBe(false);
     expect(isValidNotification(null)).toBe(false);
+  });
+
+  it("drops an item whose time is not a date", () => {
+    expect(
+      isValidNotification({ ...base, createdAt: "soon", kind: "system", data: { title: "T", body: "B", url: null } }),
+    ).toBe(false);
   });
 });

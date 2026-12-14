@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useState } from "react";
-import { Box, Switch } from "@mui/material";
+import { Box, Skeleton, Switch } from "@mui/material";
 import { Link as RouterLink } from "react-router";
 import { useTranslation } from "react-i18next";
 import {
@@ -10,6 +10,7 @@ import {
   Landmark,
   Mail,
   Newspaper,
+  RefreshCw,
   Send,
   Sparkles,
   UserRoundX,
@@ -18,6 +19,7 @@ import {
 
 import { Button } from "@/components/atoms/Button";
 import { PageContainer } from "@/components/atoms/PageContainer";
+import { LoadFailed } from "@/components/molecules/LoadFailed";
 import { PATHS } from "@/consts/paths";
 import { ds, RADIUS } from "@/consts/designTokens";
 import { useNotifications } from "@/hooks/useNotifications";
@@ -124,7 +126,18 @@ const Row = ({
 /** Which notifications show, per channel and event. */
 export const NotificationPreferencesPanel = () => {
   const { t } = useTranslation();
-  const { preferences, savePreferences, capabilities, needsSignIn, signIn } = useNotifications();
+  const {
+    preferences,
+    preferencesStatus,
+    retryPreferences,
+    savePreferences,
+    capabilities,
+    needsSignIn,
+    signIn,
+  } = useNotifications();
+  // Until the stored preferences arrive the hook holds the defaults: show
+  // them as nobody's, and offer nothing to save over the real ones.
+  const isReady = !needsSignIn && preferencesStatus === "ready";
   const [draft, setDraft] = useState<NotificationPreferences>(preferences);
   const [status, setStatus] = useState<"idle" | "saved" | "failed">("idle");
 
@@ -187,7 +200,7 @@ export const NotificationPreferencesPanel = () => {
             {t("notifications.preferences.description")}
           </Box>
         </Box>
-        {!needsSignIn && (
+        {isReady && (
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5 }}>
           <Button
             dataTestId="notification-preferences-reset"
@@ -208,7 +221,29 @@ export const NotificationPreferencesPanel = () => {
 
       {needsSignIn && <SignInPanel signIn={signIn} />}
 
-      {!needsSignIn && status !== "idle" && (
+      {!needsSignIn && preferencesStatus === "loading" && (
+        <Box aria-busy data-testid="notification-preferences-loading" sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+          {[0, 1].map((key) => (
+            <Skeleton key={key} height={180} sx={{ borderRadius: `${RADIUS.lg}px` }} variant="rectangular" />
+          ))}
+        </Box>
+      )}
+
+      {!needsSignIn && preferencesStatus === "error" && (
+        <Box sx={{ alignItems: "flex-start", display: "flex", flexDirection: "column" }}>
+          <LoadFailed />
+          <Button
+            dataTestId="notification-preferences-retry"
+            onClick={retryPreferences}
+            startIcon={<RefreshCw aria-hidden size={16} />}
+            variant="outlined"
+          >
+            {t("notifications.preferences.retry")}
+          </Button>
+        </Box>
+      )}
+
+      {isReady && status !== "idle" && (
         <Box
           data-testid="notification-preferences-status"
           role="status"
@@ -231,7 +266,7 @@ export const NotificationPreferencesPanel = () => {
         </Box>
       )}
 
-      {!needsSignIn && (
+      {isReady && (
       <>
         <Card body={t("notifications.preferences.channelsBody")} title={t("notifications.preferences.channels")}>
           <Row

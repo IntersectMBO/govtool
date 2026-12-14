@@ -1102,6 +1102,7 @@
     },
     "preferences": {
       "back": "Notification Center",
+      "retry": "Try again",
       "title": "Notification preferences",
       "description": "Choose which governance updates reach you.",
       "reset": "Reset to defaults",

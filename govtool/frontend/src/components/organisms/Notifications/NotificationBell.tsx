@@ -27,9 +27,16 @@ const NotificationBellContent = () => {
   const { isMobile } = useScreenDimension();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const popoverId = useId();
-  const { items, unread, markAllRead, markRead, isLoading, needsSignIn } = useNotifications({
-    pageSize: POPOVER_ITEMS,
-  });
+  const { items, unread, markAllRead, markRead, isLoading, isError, needsSignIn } =
+    useNotifications({ pageSize: POPOVER_ITEMS });
+  // A failed read says so rather than showing a partial list or "nothing yet".
+  const shownItems = needsSignIn || isError ? [] : items.slice(0, POPOVER_ITEMS);
+  let notice: string | undefined;
+  if (!isLoading) {
+    if (needsSignIn) notice = t("notifications.signInTitle");
+    else if (isError) notice = t("notifications.errorTitle");
+    else if (items.length === 0) notice = t("notifications.emptyTitle");
+  }
   const isOpen = Boolean(anchor);
   const close = () => setAnchor(null);
   const goTo = (path: string) => {
@@ -130,13 +137,13 @@ const NotificationBellContent = () => {
               </IconButton>
             </Box>
           </Box>
-          {!isLoading && (needsSignIn || items.length === 0) && (
+          {notice && (
             <Box component="p" sx={{ color: ds.gray["600"], fontSize: 13, lineHeight: "19.5px", m: 0, px: 2, py: 3, textAlign: "center" }}>
-              {needsSignIn ? t("notifications.signInTitle") : t("notifications.emptyTitle")}
+              {notice}
             </Box>
           )}
           <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
-            {items.slice(0, POPOVER_ITEMS).map((item) => {
+            {shownItems.map((item) => {
               const content = describeNotification(item, t);
               const [action] = content.actions;
               return (

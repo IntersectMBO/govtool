@@ -33,10 +33,11 @@ export const useIsFeatureServed = (feature: FeatureId) => {
 };
 
 /** Every governance action record, live ones included, for outcomes and participation. */
-export const useDRepDashboardActions = () => {
+export const useDRepDashboardActions = ({ enabled = true }: { enabled?: boolean } = {}) => {
   const { data, isLoading, isError, refetch, dataUpdatedAt } = useQuery({
     queryKey: [QUERY_KEYS.drepDashboardActionsKey],
     queryFn: getAllGovernanceActions,
+    enabled,
     staleTime: FIVE_MINUTES,
     // main.tsx turns this off app-wide; outcomes move while the user is away.
     refetchOnMount: true,

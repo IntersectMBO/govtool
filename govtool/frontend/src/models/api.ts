@@ -291,7 +291,8 @@ export type CurrentDelegation = {
   dRepHash: string | null;
   dRepView: string | null;
   isDRepScriptBased: boolean;
-  txHash: string | null;
+  /** "" when the backend's provider cannot tell the transaction. */
+  txHash: string;
 } | null;
 
 export type Infinite<T> = {

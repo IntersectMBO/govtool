@@ -499,15 +499,12 @@ export const currentDelegationIndex = (
 };
 
 /**
- * When a DRep registered: its latest registration certificate, where the
- * backend sends it, else the newest registration or update certificate (all
- * an older backend has). Participation counts from here, so a profile update
- * must not restart it. A null registrationDate is a registration the provider
- * cannot date, so it stays undated rather than taking an update's date.
+ * When a DRep registered: its latest registration certificate's date, or
+ * undefined. A backend without registrationDate sends only
+ * latestRegistrationDate, the newest registration or update certificate's,
+ * which a profile update moves, so it is never shown as the registration; a
+ * null registrationDate is a registration the provider cannot date.
  */
 export const registrationDateOf = (
   dRep?: { registrationDate?: string | null; latestRegistrationDate?: string } | null,
-): string | undefined =>
-  (dRep?.registrationDate === undefined
-    ? dRep?.latestRegistrationDate
-    : dRep.registrationDate) || undefined;
+): string | undefined => dRep?.registrationDate || undefined;

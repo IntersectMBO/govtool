@@ -248,8 +248,9 @@ registration date stands in.
 Its menu's View Voting History opens the profile at #voting-history, which
 DRepDetailsCard scrolls to. Every registration date goes through
 utils/drepDashboard.ts registrationDateOf: the row's registrationDate, from the
-registration certificate (null stays undated), else, from a backend that sends
-none, latestRegistrationDate, which an update moves (docs/api/drep-dashboard.md).
+registration certificate, or undated ("—" or left out) where it is null or not
+sent. Never latestRegistrationDate, which an update moves
+(docs/api/drep-dashboard.md).
 Participation counts from registeredEpochOf: the row's registrationEpoch, else
 the registration date placed by epoch; never latestRegistrationDate. With
 neither, the rate is unknown ("—"), not counted from epoch 0. A DRep's name

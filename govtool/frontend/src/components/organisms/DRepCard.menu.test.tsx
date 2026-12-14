@@ -42,7 +42,7 @@ const dRep = {
   type: "DRep",
   votingPower: 8100000000000,
   givenName: "Alex Rivera",
-  latestRegistrationDate: "2025-01-15T00:00:00Z",
+  registrationDate: "2025-01-15T00:00:00Z",
   image: null,
   objectives: "Advocating for developer grants.",
 } as unknown as DRepData;

@@ -1,6 +1,6 @@
 import { bech32 } from "bech32";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
@@ -164,7 +164,8 @@ beforeEach(() => {
   mocks.dRep = {
     view: "drep1example",
     status: "Active",
-    latestRegistrationDate: "2025-03-15T00:00:00Z",
+    registrationDate: "2025-03-15T00:00:00Z",
+    latestRegistrationDate: "2025-09-01T00:00:00Z",
     metadataHash: "meta",
     identityReferences: [],
     linkReferences: [],
@@ -184,7 +185,7 @@ beforeEach(() => {
 describe("DRepDashboard", () => {
   it("welcomes a DRep with no votes, and remembers a dismissal", () => {
     mocks.votes = [];
-    mocks.dRep = { ...mocks.dRep, latestRegistrationDate: new Date().toISOString() };
+    mocks.dRep = { ...mocks.dRep, registrationDate: new Date().toISOString() };
     const { unmount } = renderAt();
     expect(screen.getByTestId("dashboard-role-pill")).toHaveTextContent("New DRep");
     fireEvent.click(screen.getByTestId("drep-dashboard-welcome-dismiss"));
@@ -193,6 +194,19 @@ describe("DRepDashboard", () => {
     renderAt();
     expect(screen.queryByTestId("drep-dashboard-welcome")).not.toBeInTheDocument();
     expect(screen.getByTestId("drep-recent-votes-empty")).toBeInTheDocument();
+  });
+
+  it("dates the registration by its certificate and never by an update's", () => {
+    renderAt();
+    expect(screen.getByText("March 15, 2025")).toBeInTheDocument();
+    cleanup();
+
+    // A backend without the registration fields sends only the newest
+    // certificate's date, which an update moves.
+    mocks.dRep = { ...mocks.dRep, registrationDate: undefined };
+    renderAt();
+    expect(screen.queryByText("September 1, 2025")).toBeNull();
+    expect(screen.queryByText(/^Registered:/)).toBeNull();
   });
 
   it("does not call a long-registered DRep new for not having voted", () => {

@@ -136,7 +136,6 @@ export const DRepCard = ({
     objectives,
     motivations,
     qualifications,
-    latestRegistrationDate: newestCertificateDate,
     registrationDate,
     delegatorCount,
   },
@@ -152,10 +151,7 @@ export const DRepCard = ({
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const { addErrorAlert, addSuccessAlert } = useSnackbar();
   // The registration certificate's date, not the latest update's.
-  const registeredOn = registrationDateOf({
-    registrationDate,
-    latestRegistrationDate: newestCertificateDate,
-  });
+  const registeredOn = registrationDateOf({ registrationDate });
   const stats = useDRepCardStats({ drepId, delegatorCount });
   const { openModal } = useModal();
 

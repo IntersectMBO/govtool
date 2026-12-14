@@ -475,10 +475,8 @@ describe("registrationDateOf", () => {
     ).toBe("2026-01-01T00:00:00Z");
   });
 
-  it("falls back to the newest certificate where the backend has no registration date", () => {
-    expect(registrationDateOf({ latestRegistrationDate: "2026-06-01T00:00:00Z" })).toBe(
-      "2026-06-01T00:00:00Z",
-    );
+  it("has no date from a backend that sends only the newest certificate's, which an update moves", () => {
+    expect(registrationDateOf({ latestRegistrationDate: "2026-06-01T00:00:00Z" })).toBeUndefined();
     expect(registrationDateOf(undefined)).toBeUndefined();
   });
 

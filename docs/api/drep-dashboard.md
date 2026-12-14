@@ -155,10 +155,11 @@ the dashboard, a retired DRep's tenure, and the History Log's fallback row.
 It reads `registrationDate` (ISO time, or null where the provider does not
 date it) and `registrationTxHash` from the row, through `registrationDateOf` in
 `govtool/frontend/src/utils/drepDashboard.ts`. A backend that does not send
-them yet, or sends an empty hash, falls back to `latestRegistrationDate` and
-`/drep/info`'s `dRepRegisterTxHash`, both from the newest certificate. A null
-`registrationDate` does not fall back: the registration stays undated, since
-the newest certificate may be an update.
+`registrationDate` yet leaves every one of those undated, shown as "—" or left
+out, and the History Log without its fallback row: `latestRegistrationDate` is
+never read as the registration, since the newest certificate may be an update.
+A null `registrationDate` stays undated too. An empty `registrationTxHash` (the
+fixture has no hashes) falls back to `/drep/info`'s `dRepRegisterTxHash`.
 
 Participation counts from the registration's epoch (`registeredEpochOf`): the
 row's `registrationEpoch`, from the same certificate and never null where the

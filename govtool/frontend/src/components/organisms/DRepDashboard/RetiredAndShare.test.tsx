@@ -59,7 +59,7 @@ describe("RetiredDRepDashboard", () => {
     mocks.dRep = {
       view: "drep1retired",
       status: "Retired",
-      latestRegistrationDate: "2025-03-15T00:00:00Z",
+      registrationDate: "2025-03-15T00:00:00Z",
       votingPower: 3_200_000_000_000,
       motivations: "From the DRep record",
       identityReferences: [],

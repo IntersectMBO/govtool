@@ -45,6 +45,7 @@ const mocks = vi.hoisted(() => ({
   growth: {} as Record<string, unknown>,
   discussions: {} as Record<string, unknown>,
   rationale: { voteContextText: "Because it funds tooling.", isLoading: false, valid: true },
+  votesError: false,
 }));
 
 vi.mock("@/context/appContext", () => ({ useAppContext: () => mocks.app }));
@@ -67,9 +68,9 @@ vi.mock("@/hooks/queries/useGetVoteContextTextFromFile", () => ({
 }));
 vi.mock("@/hooks/queries/useDRepDashboard", () => ({
   useDRepDashboardVotes: () => ({
-    votes: mocks.votes,
+    votes: mocks.votesError ? undefined : mocks.votes,
     isLoading: false,
-    isError: false,
+    isError: mocks.votesError,
     refetch: vi.fn(),
     dataUpdatedAt: Date.now(),
   }),
@@ -159,6 +160,7 @@ beforeEach(() => {
     featureSet: { unavailable: {} },
   };
   mocks.forum = false;
+  mocks.votesError = false;
   mocks.dRep = {
     view: "drep1example",
     status: "Active",
@@ -254,6 +256,18 @@ describe("DRepDashboard", () => {
 
     fireEvent.click(screen.getByTestId("drep-vote-view-rationale"));
     expect(screen.getByTestId("drep-rationale-text")).toHaveTextContent("Because it funds tooling.");
+  });
+
+  it("totals no votes after the votes failed to load", () => {
+    mocks.votesError = true;
+    renderAt("/dashboard?tab=governance");
+    expect(screen.getByTestId("drep-voting-history-totals")).toHaveTextContent("—");
+    expect(screen.getByTestId("drep-voting-history-totals")).not.toHaveTextContent("0 Total Votes");
+  });
+
+  it("draws no voting power trend until the backend serves the history", () => {
+    renderAt();
+    expect(screen.queryByTestId("drep-voting-power-bars")).toBeNull();
   });
 
   it("says delegators are unavailable until the backend serves them", () => {

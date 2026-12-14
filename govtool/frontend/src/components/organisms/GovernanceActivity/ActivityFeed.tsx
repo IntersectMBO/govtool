@@ -12,6 +12,7 @@ import {
 import type { GovernanceActionRecord } from "@models";
 import { getProposalTypeLabel } from "@utils";
 import { ds } from "@/consts/designTokens";
+import { LoadFailed } from "@/components/molecules/LoadFailed";
 import {
   activityEvents,
   formatUtc,
@@ -58,6 +59,12 @@ const KIND_STYLE: Record<
     icon: <CircleCheckBig size={18} strokeWidth={1.5} />,
   },
   expired: {
+    tone: "error",
+    background: ds.error["50"],
+    color: ds.error["600"],
+    icon: <CircleX size={18} strokeWidth={1.5} />,
+  },
+  dropped: {
     tone: "error",
     background: ds.error["50"],
     color: ds.error["600"],
@@ -151,8 +158,12 @@ export const ActivityFeed = () => {
     rows?.[focusRow.current]?.querySelector<HTMLElement>("a")?.focus();
     focusRow.current = null;
   }, [shown]);
-  const { liveProposals, areLiveProposalsLoading } = useGetLiveProposalsQuery();
-  const { decidedActions, areDecidedActionsLoading } = useGetDecidedActionsQuery();
+  const { liveProposals, areLiveProposalsLoading, isLiveProposalsError } =
+    useGetLiveProposalsQuery();
+  const { decidedActions, areDecidedActionsLoading, isDecidedActionsError } =
+    useGetDecidedActionsQuery();
+  // Either list missing leaves the feed incomplete, so say so rather than "nothing yet".
+  const isFailed = isLiveProposalsError || isDecidedActionsError;
   const events = activityEvents(liveProposals, decidedActions);
   const groups = groupByUtcDay(events.slice(0, shown), new Date());
   const records = new Map(
@@ -176,7 +187,12 @@ export const ActivityFeed = () => {
         <GovernanceTimeline />
         <ActivityCard dataTestId="activity-feed" sx={{ py: 1 }}>
           <Box ref={feedRef} aria-busy={isLoading} aria-label={t("activity.feed.label")} role="region">
-            {!isLoading && events.length === 0 && (
+            {isFailed && (
+              <Box data-testid="activity-feed-load-failed" sx={{ textAlign: "center" }}>
+                <LoadFailed />
+              </Box>
+            )}
+            {!isLoading && !isFailed && events.length === 0 && (
               <Box component="p" sx={{ color: ds.gray["500"], fontSize: 14, m: 0, py: 4, textAlign: "center" }}>
                 {t("activity.feed.empty")}
               </Box>

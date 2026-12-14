@@ -78,9 +78,18 @@ const OverviewCard = ({
 /** The page title, its freshness and the four headline figures. */
 export const ActivityOverview = () => {
   const { t } = useTranslation();
-  const { liveProposals, liveProposalsTotal, areLiveProposalsLoading, liveProposalsUpdatedAt } =
-    useGetLiveProposalsQuery();
-  const { decidedActions, areDecidedActionsLoading } = useGetDecidedActionsQuery();
+  const {
+    liveProposals,
+    liveProposalsTotal,
+    areLiveProposalsLoading,
+    isLiveProposalsError,
+    liveProposalsUpdatedAt,
+  } = useGetLiveProposalsQuery();
+  const { decidedActions, areDecidedActionsLoading, isDecidedActionsError } =
+    useGetDecidedActionsQuery();
+  // A list still loading or that failed has no figures: "—", never 0 (D179).
+  const isLiveUnknown = areLiveProposalsLoading || isLiveProposalsError;
+  const isDecidedUnknown = areDecidedActionsLoading || isDecidedActionsError;
   const counts = activityCounts(
     liveProposals,
     liveProposalsTotal,
@@ -89,11 +98,11 @@ export const ActivityOverview = () => {
     new Date(),
   );
   const cappedLabel = (value: number | undefined) =>
-    (!areDecidedActionsLoading && value === undefined
+    (!isDecidedUnknown && value === undefined
       ? t("activity.overview.capped")
       : undefined);
-  const figure = (value: number | undefined, isLoading: boolean) =>
-    (isLoading || value === undefined ? "—" : String(value));
+  const figure = (value: number | undefined, isUnknown: boolean) =>
+    (isUnknown || value === undefined ? "—" : String(value));
 
   const updatedAgo =
     liveProposalsUpdatedAt && Date.now() - liveProposalsUpdatedAt < 60_000
@@ -198,7 +207,7 @@ export const ActivityOverview = () => {
             id="open"
             link={<TextLink to={PATHS.governanceActions}>{t("activity.overview.openLink")}</TextLink>}
             title={t("activity.overview.open")}
-            value={figure(counts.open, areLiveProposalsLoading)}
+            value={figure(counts.open, isLiveUnknown)}
           />
           <OverviewCard
             detail={t("activity.overview.deadlinesDetail")}
@@ -206,9 +215,9 @@ export const ActivityOverview = () => {
             id="deadlines"
             link={<TextLink anchor="active-actions">{t("activity.overview.deadlinesLink")}</TextLink>}
             title={t("activity.overview.deadlines")}
-            value={figure(counts.deadlines, areLiveProposalsLoading)}
+            value={figure(counts.deadlines, isLiveUnknown)}
             valueLabel={
-              !areLiveProposalsLoading && counts.deadlines === undefined
+              !isLiveUnknown && counts.deadlines === undefined
                 ? t("activity.overview.unknown")
                 : undefined
             }
@@ -223,7 +232,7 @@ export const ActivityOverview = () => {
               </TextLink>
             }
             title={t("activity.overview.ratified")}
-            value={figure(counts.ratified, areDecidedActionsLoading)}
+            value={figure(counts.ratified, isDecidedUnknown)}
             valueLabel={cappedLabel(counts.ratified)}
           />
           <OverviewCard
@@ -236,7 +245,7 @@ export const ActivityOverview = () => {
               </TextLink>
             }
             title={t("activity.overview.enacted")}
-            value={figure(counts.enacted, areDecidedActionsLoading)}
+            value={figure(counts.enacted, isDecidedUnknown)}
             valueLabel={cappedLabel(counts.enacted)}
           />
         </Box>

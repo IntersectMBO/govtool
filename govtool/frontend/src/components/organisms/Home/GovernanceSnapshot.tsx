@@ -1,7 +1,7 @@
 import { ReactNode } from "react";
 import { Box } from "@mui/material";
 import { Check, Circle } from "lucide-react";
-import { format, formatDistanceToNow } from "date-fns";
+import { format, formatDistanceToNow, formatDistanceToNowStrict } from "date-fns";
 
 import { useAppContext } from "@context";
 import {
@@ -99,8 +99,18 @@ const iconCircle = (bg: string, child: ReactNode) => (
 export const GovernanceSnapshot = () => {
   const { t } = useTranslation();
   const { epochParams } = useAppContext();
-  const { liveProposals, liveProposalsTotal } = useGetLiveProposalsQuery();
-  const { decidedActions } = useGetDecidedActionsQuery();
+  const {
+    liveProposals,
+    liveProposalsTotal,
+    areLiveProposalsLoading,
+    isLiveProposalsError,
+    liveProposalsUpdatedAt,
+  } = useGetLiveProposalsQuery();
+  const { decidedActions, areDecidedActionsLoading, isDecidedActionsError } =
+    useGetDecidedActionsQuery();
+  // A list still loading or that failed has no figures: "—", never 0 (D179).
+  const isLiveKnown = !areLiveProposalsLoading && !isLiveProposalsError;
+  const isDecidedKnown = !areDecidedActionsLoading && !isDecidedActionsError;
   const epoch = epochParams?.epoch_no ?? undefined;
 
   const typeCount = new Set(liveProposals.map((proposal) => proposal.type)).size;
@@ -112,8 +122,8 @@ export const GovernanceSnapshot = () => {
     const decided = decidedStatus(action);
     return (
       decided?.ratified &&
-      decided.time &&
-      now - new Date(decided.time).getTime() <= THIRTY_DAYS
+      decided.decidedAt &&
+      now - new Date(decided.decidedAt).getTime() <= THIRTY_DAYS
     );
   }).length;
 
@@ -149,7 +159,13 @@ export const GovernanceSnapshot = () => {
             {t("landing.snapshot.title")}
           </Box>
           <Box component="p" sx={{ color: ds.gray["500"], fontSize: 12, lineHeight: "18px", m: 0, mt: 0.5 }}>
-            {t("landing.snapshot.subtitle")}
+            {isLiveKnown && liveProposalsUpdatedAt
+              ? t("landing.snapshot.updated", {
+                ago: Date.now() - liveProposalsUpdatedAt < 60_000
+                  ? t("activity.justNow")
+                  : formatDistanceToNowStrict(liveProposalsUpdatedAt, { addSuffix: true }),
+              })
+              : t("landing.snapshot.subtitle")}
           </Box>
         </Box>
         {epoch !== undefined && (
@@ -161,24 +177,24 @@ export const GovernanceSnapshot = () => {
       <Box sx={{ borderTop: `1px solid ${ds.gray["200"]}`, display: "flex", flexDirection: { xxs: "column", sm: "row" }, gap: 1, pt: 2.5 }}>
         <Metric
           bg={ds.primary["50"]}
-          caption={t("landing.snapshot.acrossTypes", { count: typeCount })}
+          caption={isLiveKnown ? t("landing.snapshot.acrossTypes", { count: typeCount }) : ""}
           dot={ds.primary["600"]}
           label={t("landing.snapshot.activeActions")}
-          value={liveProposalsTotal}
+          value={isLiveKnown ? liveProposalsTotal : "—"}
         />
         <Metric
           bg={ds.warning["50"]}
-          caption={t("landing.snapshot.ofInVoting", { total: liveProposalsTotal })}
+          caption={isLiveKnown ? t("landing.snapshot.ofInVoting", { total: liveProposalsTotal }) : ""}
           dot={ds.orange["600"]}
           label={t("landing.snapshot.closingThisEpoch")}
-          value={closingThisEpoch}
+          value={isLiveKnown && epoch !== undefined ? closingThisEpoch : "—"}
         />
         <Metric
           bg="#ECFDF3"
           caption={t("landing.snapshot.lastThirtyDays")}
           dot={ds.success["600"]}
           label={t("landing.snapshot.recentlyRatified")}
-          value={recentlyRatified}
+          value={isDecidedKnown ? recentlyRatified : "—"}
         />
       </Box>
       <Activity
@@ -193,7 +209,7 @@ export const GovernanceSnapshot = () => {
               })
             : ""
         }
-        title={latestTitle ?? t("landing.snapshot.nothingYet")}
+        title={latestTitle ?? (isDecidedKnown ? t("landing.snapshot.nothingYet") : "—")}
       />
       <Activity
         dataTestId="snapshot-voting-on"
@@ -207,7 +223,7 @@ export const GovernanceSnapshot = () => {
         title={
           votingOn
             ? votingOn.title ?? getProposalTypeLabel(votingOn.type)
-            : t("landing.snapshot.nothingYet")
+            : isLiveKnown ? t("landing.snapshot.nothingYet") : "—"
         }
       />
     </Box>

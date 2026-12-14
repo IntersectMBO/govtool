@@ -18,6 +18,8 @@ const mocks = vi.hoisted(() => ({
   decidedActions: [] as unknown[],
   pageArgs: [] as Record<string, unknown>[],
   pageTotal: 0,
+  recordRead: vi.fn(),
+  failed: false,
 }));
 
 vi.mock("@context", () => ({
@@ -32,23 +34,26 @@ vi.mock("@hooks", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@hooks")>()),
   useDebounce: (value: unknown) => value,
   useGetLiveProposalsQuery: () => ({
-    liveProposals: mocks.liveProposals,
-    liveProposalsTotal: mocks.liveTotal ?? mocks.liveProposals.length,
+    liveProposals: mocks.failed ? [] : mocks.liveProposals,
+    liveProposalsTotal: mocks.failed ? 0 : mocks.liveTotal ?? mocks.liveProposals.length,
     areLiveProposalsLoading: false,
-    liveProposalsUpdatedAt: NOW,
+    isLiveProposalsError: mocks.failed,
+    liveProposalsUpdatedAt: mocks.failed ? 0 : NOW,
   }),
   useGetDecidedActionsQuery: () => ({
-    decidedActions: mocks.decidedActions,
+    decidedActions: mocks.failed ? [] : mocks.decidedActions,
     areDecidedActionsLoading: false,
+    isDecidedActionsError: mocks.failed,
   }),
   useGetProposalsPageQuery: (args: Record<string, unknown>) => {
     mocks.pageArgs.push(args);
     const page = args.page as number;
     return {
-      proposals: mocks.liveProposals.slice((page - 1) * 5, page * 5),
-      proposalsTotal: mocks.pageTotal,
+      proposals: mocks.failed ? undefined : mocks.liveProposals.slice((page - 1) * 5, page * 5),
+      proposalsTotal: mocks.failed ? 0 : mocks.pageTotal,
       isProposalsLoading: false,
       isSearchNotReady: false,
+      isLoadFailed: mocks.failed,
     };
   },
   useGetGovernanceActionMetadata: () => ({ metadata: undefined }),
@@ -56,21 +61,19 @@ vi.mock("@hooks", async (importOriginal) => ({
 
 vi.mock("@services", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@services")>()),
-  getGovernanceActionRecord: vi.fn(async () => ({
-    vote_aggregates: [
-      {
-        role: "drep",
-        representation: "stake",
-        yes: "720",
-        no: "280",
-        abstain: "0",
-        notVoted: "0",
-        totalEligible: "1000",
-        threshold: { numerator: 67, denominator: 100 },
-      },
-    ],
-  })),
+  getGovernanceActionRecord: mocks.recordRead,
 }));
+
+const drepTally = {
+  role: "drep",
+  representation: "stake",
+  yes: "720",
+  no: "280",
+  abstain: "0",
+  notVoted: "0",
+  totalEligible: "1000",
+  threshold: { numerator: 67, denominator: 100 },
+};
 
 const proposal = (n: number, over: Record<string, unknown> = {}) => ({
   id: `p${n}`,
@@ -108,6 +111,7 @@ const decided = (
     expired_time: null,
     ...times,
   },
+  vote_aggregates: [drepTally],
   ...over,
 });
 
@@ -122,6 +126,8 @@ const renderPage = () =>
 
 describe("GovernanceActivity", () => {
   beforeEach(() => {
+    mocks.recordRead.mockReset();
+    mocks.failed = false;
     window.innerWidth = 1440;
     mocks.liveTotal = undefined;
     mocks.pageArgs = [];
@@ -218,6 +224,25 @@ describe("GovernanceActivity", () => {
     expect(rows).toHaveLength(2);
     expect(within(rows[0]).getByRole("heading")).toHaveTextContent("Decided action 2");
     expect(within(rows[1]).getAllByText("Enacted")).toHaveLength(1);
+  });
+
+  it("shows unknown figures and a failed list, not zeros, when the reads fail", () => {
+    mocks.failed = true;
+    renderPage();
+    ["open", "deadlines", "ratified", "enacted"].forEach((id) =>
+      expect(screen.getByTestId(`activity-stat-${id}-value`)).toHaveTextContent("—"));
+    expect(screen.getByTestId("activity-type-all")).not.toHaveTextContent("0");
+    expect(screen.getByTestId("active-actions-load-failed")).toBeInTheDocument();
+    expect(screen.queryByText(/No governance actions/i)).toBeNull();
+    expect(screen.queryByText("No governance activity to show yet.")).toBeNull();
+    expect(screen.getByTestId("activity-feed-load-failed")).toBeInTheDocument();
+  });
+
+  it("takes each ratification's tally from its list row, with no read per row", () => {
+    renderPage();
+    const rows = screen.getAllByTestId("ratified-row");
+    expect(rows[0]).toHaveTextContent("DReps 72% Yes");
+    expect(mocks.recordRead).not.toHaveBeenCalled();
   });
 
   it("filters the active list by type and counts each type", () => {

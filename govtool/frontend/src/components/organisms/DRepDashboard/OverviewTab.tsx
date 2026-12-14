@@ -40,8 +40,7 @@ const Label = ({ children }: { children: ReactNode }) => (
 
 const Divider = () => <Box aria-hidden sx={{ borderTop: `1px solid ${ds.gray["200"]}` }} />;
 
-// The frame's rising bars, shown until the backend serves the history.
-const DEFAULT_BARS = [0.3, 0.4, 0.4, 0.55, 0.75, 1];
+const BAR_COUNT = 6;
 const BAR_COLORS = [
   ds.primary["100"],
   ds.primary["100"],
@@ -53,23 +52,27 @@ const BAR_COLORS = [
 
 /**
  * A small bar chart of the DRep's voting power over its last six epochs,
- * scaled to the largest; the frame's rising shape while no history is served.
+ * scaled to the largest. Nothing until the backend serves the history: a
+ * made-up shape would read as a trend.
  */
 const VotingPowerBars = ({ dRepID }: { dRepID: string }) => {
   const { t } = useTranslation();
   const { isServed, data } = useDRepVotingPowerHistory(dRepID);
-  const recent = isServed && data && data.length > 1
-    ? data.slice(-DEFAULT_BARS.length).map((point) => Number(point.votingPower) || 0)
-    : undefined;
-  const max = recent ? Math.max(...recent) : 0;
-  const bars = recent && max > 0 ? recent.map((value) => value / max) : DEFAULT_BARS;
+  const recent = isServed && data
+    ? data
+      .filter((point) => /^\d+$/.test(String(point.votingPower)))
+      .slice(-BAR_COUNT)
+      .map((point) => Number(point.votingPower))
+    : [];
+  if (recent.length < 2) return null;
+  const max = Math.max(...recent);
+  const bars = recent.map((value) => (max > 0 ? value / max : 0));
   const colors = BAR_COLORS.slice(-bars.length);
   return (
     <Box
-      aria-hidden={recent ? undefined : true}
-      aria-label={recent ? t("drepDashboard.overview.representation.trend", { count: recent.length }) : undefined}
+      aria-label={t("drepDashboard.overview.representation.trend", { count: recent.length })}
       data-testid="drep-voting-power-bars"
-      role={recent ? "img" : undefined}
+      role="img"
       sx={{ alignItems: "flex-end", display: "flex", flexShrink: 0, gap: "5px", height: 32 }}
     >
       {bars.map((ratio, index) => (

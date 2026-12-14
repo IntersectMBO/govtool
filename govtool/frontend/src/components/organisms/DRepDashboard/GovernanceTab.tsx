@@ -95,8 +95,10 @@ const VotingHistoryCard = ({ data }: { data: DashboardData }) => {
           <Skeleton width={260} />
         ) : (
           <Box data-testid="drep-voting-history-totals" sx={{ color: ds.gray["600"], fontSize: 14 }}>
-            {t("drepDashboard.governance.history.totals", { total: summary.total })}
-            {segments.map(({ key, count }) => (
+            {/* A failed read is not zero votes; the list below offers a retry. */}
+            {data.votesError && "—"}
+            {!data.votesError && t("drepDashboard.governance.history.totals", { total: summary.total })}
+            {!data.votesError && segments.map(({ key, count }) => (
               <Box key={key} component="span" sx={{ color: VOTE_TEXT[key], fontWeight: 600 }}>
                 {" · "}
                 {t(`drepDashboard.governance.history.${key}`, { count, pct: summary[`${key}Pct`] })}

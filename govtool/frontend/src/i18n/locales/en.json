@@ -1422,7 +1422,8 @@
     "noWalletNeeded": "Open to explore. No wallet needed to start.",
     "snapshot": {
       "title": "Governance Snapshot",
-      "subtitle": "Live signals · Updated just now",
+      "subtitle": "Live signals",
+      "updated": "Live signals · Updated {{ago}}",
       "epoch": "Epoch {{epoch}}",
       "activeActions": "Active actions",
       "acrossTypes_one": "Across {{count}} type",
@@ -2682,7 +2683,7 @@
       "streakValue_one": "{{count}} Epoch",
       "streakValue_other": "{{count}} Epochs",
       "streakDetail": "On-chain voting streak",
-      "noValue": "–",
+      "noValue": "—",
       "heatmap": {
         "title": "Voting Activity — Epoch {{epoch}}",
         "titleNoEpoch": "Voting Activity",

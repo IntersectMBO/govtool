@@ -19,6 +19,7 @@ import {
 import { SortSelect } from "@/components/molecules/SortSelect";
 import { SearchField } from "@/components/molecules/SearchField";
 import { ds, RADIUS } from "@/consts/designTokens";
+import { LoadFailed } from "@/components/molecules/LoadFailed";
 import { clampPage } from "@/utils/clampPage";
 import { daysLeft, formatUtc } from "@/utils/governanceActivity";
 
@@ -132,8 +133,9 @@ export const ActiveActionsList = () => {
   const page = pageState.key === filterKey ? pageState.page : 1;
   const setPage = (next: number) => setPageState({ key: filterKey, page: next });
 
-  const { liveProposals, liveProposalsTotal } = useGetLiveProposalsQuery();
-  const { proposals, proposalsTotal, isProposalsLoading, isSearchNotReady } =
+  const { liveProposals, liveProposalsTotal, areLiveProposalsLoading, isLiveProposalsError } =
+    useGetLiveProposalsQuery();
+  const { proposals, proposalsTotal, isProposalsLoading, isSearchNotReady, isLoadFailed } =
     useGetProposalsPageQuery({
       // Every live action, voted on or not: this is not a to-vote list.
       forDRep: false,
@@ -152,7 +154,9 @@ export const ActiveActionsList = () => {
   }, [page, proposalsTotal, isProposalsLoading]);
 
   // Counts come from the cached live list and show only when it is whole.
-  const isListWhole = liveProposalsTotal <= liveProposals.length;
+  // Counts only from a list that loaded whole: a failed one is not "All 0".
+  const isListWhole =
+    !areLiveProposalsLoading && !isLiveProposalsError && liveProposalsTotal <= liveProposals.length;
   const typeCounts = liveProposals.reduce<Record<string, number>>((counts, proposal) => {
     counts[proposal.type] = (counts[proposal.type] ?? 0) + 1;
     return counts;
@@ -279,7 +283,12 @@ export const ActiveActionsList = () => {
             ))}
           </Box>
         )}
-        {!isProposalsLoading && !proposals?.length && (
+        {!isProposalsLoading && isLoadFailed && (
+          <Box data-testid="active-actions-load-failed" sx={{ textAlign: "center" }}>
+            <LoadFailed />
+          </Box>
+        )}
+        {!isProposalsLoading && !isLoadFailed && !proposals?.length && (
           <Box component="p" sx={{ color: ds.gray["500"], fontSize: 14, m: 0, py: 4, textAlign: "center" }}>
             {isSearchNotReady ? t("activity.active.searchNotReady") : t("activity.active.empty")}
           </Box>

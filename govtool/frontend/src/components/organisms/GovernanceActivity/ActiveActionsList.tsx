@@ -264,7 +264,10 @@ export const ActiveActionsList = () => {
           }}
         >
           <Box aria-live="polite" component="p" data-testid="active-actions-count" sx={{ color: ds.gray["900"], fontSize: 13, fontWeight: 600, lineHeight: "19.5px", m: 0 }}>
-            {isProposalsLoading ? "—" : t("activity.active.count", { count: proposalsTotal })}
+            {/* A failed or not-ready read counted nothing: not "0 active actions". */}
+            {isProposalsLoading || isLoadFailed || isSearchNotReady
+              ? "—"
+              : t("activity.active.count", { count: proposalsTotal })}
           </Box>
           <SortSelect
             dataTestId="activity-sort-button"

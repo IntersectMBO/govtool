@@ -232,6 +232,8 @@ describe("GovernanceActivity", () => {
     ["open", "deadlines", "ratified", "enacted"].forEach((id) =>
       expect(screen.getByTestId(`activity-stat-${id}-value`)).toHaveTextContent("—"));
     expect(screen.getByTestId("activity-type-all")).not.toHaveTextContent("0");
+    // Not "0 active actions" above the failure.
+    expect(screen.getByTestId("active-actions-count")).toHaveTextContent("—");
     expect(screen.getByTestId("active-actions-load-failed")).toBeInTheDocument();
     expect(screen.queryByText(/No governance actions/i)).toBeNull();
     expect(screen.queryByText("No governance activity to show yet.")).toBeNull();

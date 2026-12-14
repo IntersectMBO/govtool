@@ -62,6 +62,7 @@ const dRep = {
   view: "drep1yfhj8e0n8l9xq3wtzpfe9k0d5j2r0k3m4h6z7g8f9e0d1c2b3a4qx2f",
   status: "Active",
   givenName: "Jordan Dyer",
+  registrationDate: "2025-03-15T10:00:00Z",
   latestRegistrationDate: "2025-03-15T10:00:00Z",
   latestTxHash: "8f31c6e279a3b014b3d764fce4867d6dc2f1aa75c12be4f18291bb85f207d90a",
   metadataHash: "81ca64e9e2b4dd1704f",
@@ -105,7 +106,9 @@ const clientWith = (withVotes: boolean) => {
     {
       // A DRep counts as new for 30 days after registering.
       pages: [{
-        elements: [withVotes ? dRep : { ...dRep, latestRegistrationDate: ago(3) }],
+        elements: [
+          withVotes ? dRep : { ...dRep, registrationDate: ago(3), latestRegistrationDate: ago(3) },
+        ],
         page: 0,
         pageSize: 10,
         total: 1,

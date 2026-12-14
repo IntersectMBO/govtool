@@ -2393,7 +2393,7 @@
       "linkedin": "LinkedIn",
       "facebook": "Facebook",
       "email": "Email",
-      "text": "My DRep profile on GovTool",
+      "text": "A DRep profile on GovTool",
       "close": "Close"
     },
     "retired": {
@@ -2429,7 +2429,7 @@
       "body": "Your previous DRep registration was retired. You can register again to become an active DRep and continue participating in governance.",
       "nextTitle": "What happens next",
       "next1": "By continuing, you'll submit a new DRep registration transaction through your connected wallet. Once the transaction is confirmed on-chain, your DRep status will become Active.",
-      "next2": "Your existing DRep identity and profile will remain associated with your registration unless you update your metadata.",
+      "next2": "Your DRep ID stays the same. The new registration publishes the profile you submit next, so fill it in again or reuse your previous metadata file.",
       "beforeTitle": "Before you continue",
       "before": "Make sure your wallet is connected and has enough funds to cover the registration deposit and transaction fee. Your wallet will ask you to review and approve the transaction.",
       "cancel": "Cancel",
@@ -2500,7 +2500,7 @@
         "title": "Identity",
         "drepId": "DRep ID",
         "paymentAddress": "Payment Address",
-        "paymentHint": "This address will receive rewards for your active governance participation.",
+        "paymentHint": "An address where people can send you payments. Cardano does not pay DReps for voting.",
         "metadataUrl": "Metadata URL",
         "metadataHash": "Metadata Hash",
         "links": "Links",

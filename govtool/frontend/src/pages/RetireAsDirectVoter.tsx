@@ -105,7 +105,7 @@ export const RetireAsDirectVoter = () => {
       </Box>
       <Box component="ul" sx={{ backgroundColor: ds.gray["50"], border: `1px solid ${ds.gray["200"]}`, borderRadius: `${RADIUS.lg}px`, display: "flex", flexDirection: "column", gap: 2, listStyle: "none", m: 0, p: 2.5 }}>
         {[
-          t("directVoter.retirePoints.abstain"),
+          t("directVoter.retirePoints.delegation"),
           t("directVoter.retirePoints.again"),
           deposit ? t("directVoter.retirePoints.deposit", { deposit }) : t("directVoter.retirePoints.depositNoAmount"),
         ].map((point) => (

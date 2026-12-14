@@ -79,6 +79,12 @@ describe("RetireAsDirectVoter", () => {
     expect(mocks.navigate).not.toHaveBeenCalledWith("/dashboard", expect.objectContaining({ state: expect.anything() }));
   });
 
+  it("says the stake is left undelegated, not given to Abstain", () => {
+    render(<RetireAsDirectVoter />);
+    expect(screen.getByText(/no longer be delegated to anyone/)).toBeInTheDocument();
+    expect(screen.queryByText(/delegated to Abstain/)).toBeNull();
+  });
+
   it("says a wallet that is not a direct voter cannot retire as one", () => {
     mocks.voter = { isRegisteredAsSoleVoter: false };
     render(<RetireAsDirectVoter />);

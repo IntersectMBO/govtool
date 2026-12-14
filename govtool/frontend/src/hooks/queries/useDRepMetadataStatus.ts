@@ -16,7 +16,7 @@ export const useDRepMetadataStatus = (
   url: string | null | undefined,
   hash: string | null | undefined,
 ) => {
-  const { data, isPending } = useQuery({
+  const { data, isPending, isError } = useQuery({
     // validateMetadata's key (hash, url, whether the url was fetched afresh),
     // so a document a directory card already checked costs no request.
     queryKey: [MUTATION_KEYS.postValidateKey, hash ?? "", url, false],
@@ -25,9 +25,12 @@ export const useDRepMetadataStatus = (
         standard: MetadataStandard.CIP119,
         url: url as string,
         hash: hash ?? "",
-      }).catch(() => ({ valid: false, status: MetadataValidationStatus.INTERNAL_ERROR })),
+      }),
     enabled: !!url,
   });
 
-  return { status: data?.status, isValidating: !!url && isPending };
+  // A request that failed is not a result: the text stays hidden, as for any
+  // failed check, and the query keeps no data, so the next view asks again.
+  const status = isError ? MetadataValidationStatus.INTERNAL_ERROR : data?.status;
+  return { status, isValidating: !!url && isPending };
 };

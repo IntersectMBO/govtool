@@ -14,9 +14,12 @@ const url = "https://example.org/drep.jsonld";
 const hash = "ab".repeat(32);
 
 // The app's defaults (main.tsx): a mounted query does not refetch on its own.
+// No retries, so a failed request settles at once.
 const appClient = () =>
   new QueryClient({
-    defaultOptions: { queries: { refetchOnMount: false, refetchOnWindowFocus: false } },
+    defaultOptions: {
+      queries: { refetchOnMount: false, refetchOnWindowFocus: false, retry: false },
+    },
   });
 
 const render = (client = appClient(), document: string | null = url) => {
@@ -55,6 +58,22 @@ describe("useDRepMetadataStatus", () => {
     const hook = render();
     await waitFor(() =>
       expect(hook.result.current.status).toBe(MetadataValidationStatus.INTERNAL_ERROR));
+  });
+
+  it("checks again on a later view after a failed request, rather than keep the failure", async () => {
+    // One network blip must not hide the DRep's name for the whole session.
+    const client = appClient();
+    mocks.postValidate.mockRejectedValueOnce(new Error("timeout"));
+    const first = render(client);
+    await waitFor(() =>
+      expect(first.result.current.status).toBe(MetadataValidationStatus.INTERNAL_ERROR));
+    first.unmount();
+
+    mocks.postValidate.mockResolvedValue({ valid: true, metadata: {} });
+    const second = render(client);
+    await waitFor(() => expect(second.result.current.isValidating).toBe(false));
+    expect(second.result.current.status).toBeUndefined();
+    expect(mocks.postValidate).toHaveBeenCalledTimes(2);
   });
 
   it("checks nothing for a DRep without a document", () => {

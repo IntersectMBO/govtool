@@ -8,6 +8,7 @@ import { useTranslation } from "@hooks";
 import { VoterInfo } from "@models";
 import { DashboardActionCard, DashboardActionCardProps } from "@molecules";
 import { adaOrUnknown, correctVoteAdaFormat, openInNewTab } from "@utils";
+import { lastRole } from "@/utils/drepDashboard";
 import { LINKS } from "@/consts/links";
 
 type DirectVoterDashboardCardProps = {
@@ -83,7 +84,8 @@ export const DirectVoterDashboardCard = ({
     }
 
     // was registered
-    if (voter?.wasRegisteredAsSoleVoter) {
+    // Retired as a direct voter, not merely registered as one before switching.
+    if (voter && lastRole(voter) === "directVoter") {
       return {
         buttons: [
           {

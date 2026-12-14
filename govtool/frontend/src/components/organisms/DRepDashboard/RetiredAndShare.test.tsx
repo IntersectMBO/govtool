@@ -22,9 +22,12 @@ vi.mock("@/hooks/queries/useGetDrepDetailsQuery", () => ({
   useGetDRepDetailsQuery: () => ({ dRep: mocks.dRep, isLoading: false }),
 }));
 vi.mock("@/hooks/queries/useDRepDashboard", () => ({
-  useDRepDashboardVotes: () => ({ votes: mocks.votes, isLoading: false, isError: false }),
+  useDRepDashboardVotes: () => ({
+    votes: mocks.votesState.isLoading || mocks.votesState.isError ? undefined : mocks.votes,
+    ...mocks.votesState,
+  }),
   useDRepHistory: () => mocks.history,
-  useDRepVotingPowerHistory: () => ({ isServed: false }),
+  useDRepVotingPowerHistory: () => mocks.growth,
 }));
 
 const voter = {
@@ -61,6 +64,8 @@ describe("RetiredDRepDashboard", () => {
       linkReferences: [{ "@type": "Links", label: "Blog", uri: "https://blog.example" }],
     };
     mocks.history = { isServed: false };
+    mocks.growth = { isServed: false };
+    mocks.votesState = { isLoading: false, isError: false };
     mocks.votes = [vote(1, "yes"), vote(2, "no"), vote(3, "abstain"), vote(4, "yes")];
   });
 
@@ -87,10 +92,40 @@ describe("RetiredDRepDashboard", () => {
     expect(screen.getByText("From the DRep record")).toBeInTheDocument();
   });
 
-  it("shows a dash for an unknown final voting power", () => {
-    mocks.dRep = { ...mocks.dRep, votingPower: undefined };
+  it("never shows today's voting power as the final figure", () => {
+    // 3.2M ada today; without a history the figure at retirement is unknown.
     renderRetired();
-    expect(screen.getByTestId("retired-final-power")).toHaveTextContent("–");
+    expect(screen.getByTestId("retired-final-power")).toHaveTextContent("—");
+    expect(screen.getByTestId("retired-peak")).toHaveTextContent("—");
+    expect(screen.getByTestId("retired-final-power")).not.toHaveTextContent("3,200,000");
+  });
+
+  it("takes the final and peak figures from the history up to the retirement", () => {
+    mocks.history = {
+      isServed: true,
+      data: {
+        elements: [{ kind: "retired", status: "retired", at: { epoch: 590, time: "2026-08-20T00:00:00Z" }, txHash: "r", anchor: null }],
+      },
+    };
+    mocks.growth = {
+      isServed: true,
+      data: [
+        { epoch: 580, votingPower: "5000000000", delegators: 4 },
+        { epoch: 585, votingPower: "not a number", delegators: 4 },
+        { epoch: 590, votingPower: "2000000000", delegators: 3 },
+        { epoch: 591, votingPower: "0", delegators: 0 },
+      ],
+    };
+    renderRetired();
+    expect(screen.getByTestId("retired-final-power")).toHaveTextContent("₳ 2,000");
+    expect(screen.getByTestId("retired-peak")).toHaveTextContent("₳ 5,000");
+  });
+
+  it("counts no votes while they load or after the read fails", () => {
+    mocks.votesState = { isLoading: false, isError: true };
+    renderRetired();
+    expect(screen.getByTestId("retired-total-votes")).toHaveTextContent("—");
+    expect(screen.queryByText("No votes were cast during this tenure.")).toBeNull();
   });
 
   it("shows the registration date until the retirement date is known", () => {

@@ -11,6 +11,7 @@ import {
   DashboardActionCardProps,
 } from "@molecules";
 import { adaOrUnknown, correctVoteAdaFormat, openInNewTab } from "@utils";
+import { lastRole } from "@/utils/drepDashboard";
 import { LINKS } from "@/consts/links";
 
 type DRepDashboardCardProps = {
@@ -112,12 +113,15 @@ export const DRepDashboardCard = ({
       };
     }
 
+    // Retired as a DRep, not merely registered as one before switching.
+    const wasDRep = lastRole(voter) === "drep";
+
     // common buttons for was registered or not registered
     const wasRegisteredOrNotRegisteredButtons: DashboardActionCardProps["buttons"] =
       [
         {
           children: t(
-            voter.wasRegisteredAsDRep
+            wasDRep
               ? "dashboard.cards.drep.reRegister"
               : "dashboard.cards.drep.register",
           ),
@@ -125,7 +129,7 @@ export const DRepDashboardCard = ({
           onClick: () => navigate(PATHS.registerAsdRep),
           variant: "contained",
         },
-        voter.wasRegisteredAsDRep
+        wasDRep
           ? {
               children: t("learnMore"),
               dataTestId: "register-learn-more-button",
@@ -135,7 +139,7 @@ export const DRepDashboardCard = ({
       ];
 
     // was registered
-    if (voter?.wasRegisteredAsDRep) {
+    if (wasDRep) {
       return {
         buttons: wasRegisteredOrNotRegisteredButtons,
         description: voter?.givenName ? (

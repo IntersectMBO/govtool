@@ -5,6 +5,7 @@ import type {
   GovernanceActionRecord,
   ProposalData,
   ProposalVote,
+  VotingPowerHistoryPoint,
 } from "@/models";
 
 import { AutomatedVotingOptionCurrentDelegation } from "@/types/automatedVotingOptions";
@@ -365,22 +366,60 @@ export const stakeHexToBech32 = (hex?: string) => {
   return bech32.encode(prefix, bech32.toWords(bytes));
 };
 
+type VoterRoles = {
+  isRegisteredAsDRep: boolean;
+  isRegisteredAsSoleVoter: boolean;
+  wasRegisteredAsDRep: boolean;
+  wasRegisteredAsSoleVoter: boolean;
+  url: string | null;
+};
+
 /**
- * A wallet that was a DRep and is now neither a DRep nor a direct voter, with
- * no registration on its way: it gets the retired DRep dashboard.
+ * The role a wallet holds, or the one it retired from; undefined if it never
+ * registered. GovTool switches between DRep and direct voter with an update
+ * certificate, while the was* flags read only the latest registration
+ * certificate, so after a switch they name the role switched away from. The
+ * anchor in force survives retirement (db-sync, Koios and Blockfrost all keep
+ * the last one), and an anchor is what makes a registration a DRep.
+ */
+export const lastRole = (voter: VoterRoles): "drep" | "directVoter" | undefined => {
+  if (voter.isRegisteredAsDRep) return "drep";
+  if (voter.isRegisteredAsSoleVoter) return "directVoter";
+  if (!voter.wasRegisteredAsDRep && !voter.wasRegisteredAsSoleVoter) return undefined;
+  return voter.url !== null ? "drep" : "directVoter";
+};
+
+/**
+ * A wallet that retired as a DRep and is now neither a DRep nor a direct
+ * voter, with no registration on its way: it gets the retired DRep dashboard.
  */
 export const isRetiredDRep = (
-  voter: {
-    isRegisteredAsDRep: boolean;
-    wasRegisteredAsDRep: boolean;
-    isRegisteredAsSoleVoter: boolean;
-  },
+  voter: VoterRoles,
   pending: { registerAsDrep?: unknown },
 ) =>
-  voter.wasRegisteredAsDRep &&
   !voter.isRegisteredAsDRep &&
-  !voter.isRegisteredAsSoleVoter &&
+  lastRole(voter) === "drep" &&
   !pending.registerAsDrep;
+
+/**
+ * A retired DRep's voting power from its history: the last point at or
+ * before the retirement epoch (the last point when that epoch is unknown) and
+ * the largest up to it. Points that are not lovelace are skipped. Nothing
+ * stands in without a history: today's figure reads 0 once the DRep leaves
+ * the distribution.
+ */
+export const retiredPowerFigures = (
+  points: VotingPowerHistoryPoint[] | undefined,
+  retiredEpoch?: number,
+): { final?: number; peak?: number } => {
+  const tenure = (points ?? [])
+    .filter((point) => /^\d+$/.test(String(point.votingPower)))
+    .filter((point) => retiredEpoch === undefined || point.epoch <= retiredEpoch)
+    .sort((a, b) => a.epoch - b.epoch)
+    .map((point) => Number(point.votingPower));
+  if (!tenure.length) return {};
+  return { final: tenure[tenure.length - 1], peak: Math.max(...tenure) };
+};
 
 /** Whole calendar months from one date to another, in UTC. */
 export const tenureMonths = (from?: string | null, to?: string | null) => {

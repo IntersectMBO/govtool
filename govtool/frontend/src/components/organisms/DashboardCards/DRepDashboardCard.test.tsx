@@ -51,4 +51,34 @@ describe("DRepDashboardCard", () => {
       "refund of — ada",
     );
   });
+
+  const renderIdle = (voter: Partial<VoterInfo>) =>
+    render(
+      <MemoryRouter>
+        <DRepDashboardCard
+          dRepID="drep1abc"
+          pendingTransaction={{} as PendingTransaction}
+          voter={{
+            deposit: 500_000_000,
+            givenName: null,
+            isRegisteredAsDRep: false,
+            isRegisteredAsSoleVoter: false,
+            wasRegisteredAsDRep: false,
+            wasRegisteredAsSoleVoter: false,
+            url: null,
+            ...voter,
+          } as VoterInfo}
+        />
+      </MemoryRouter>,
+    );
+
+  it("says a direct voter that was a DRep is not one now, not that the DRep retired", () => {
+    renderIdle({ isRegisteredAsSoleVoter: true, wasRegisteredAsDRep: true });
+    expect(screen.getByTestId("card-description")).toHaveTextContent(/^Accept delegated voting power/);
+  });
+
+  it("says a DRep that registered as a direct voter first retired as a DRep", () => {
+    renderIdle({ wasRegisteredAsSoleVoter: true, url: "https://example.com/drep.jsonld" });
+    expect(screen.getByTestId("card-description")).toHaveTextContent(/^You are now retired/);
+  });
 });

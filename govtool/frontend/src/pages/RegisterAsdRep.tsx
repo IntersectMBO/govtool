@@ -21,6 +21,7 @@ import {
   WrongRouteInfo,
 } from "@organisms";
 import { checkIsWalletConnected } from "@utils";
+import { lastRole } from "@/utils/drepDashboard";
 import { RegistrationConfirmation } from "@/components/organisms/RegisterAsDRepSteps/RegistrationConfirmation";
 
 /** After Publish: the submitted registration until Cardano confirms it. */
@@ -72,13 +73,18 @@ export const RegisterAsdRep = () => {
     }
   }, []);
 
+  // A DRep that retired, not a direct voter that was once a DRep: becoming
+  // a DRep from direct voting is an update, with no deposit to ask for.
+  const isReturningDRep =
+    !!voter && !voter.isRegisteredAsDRep && lastRole(voter) === "drep";
+
   useEffect(() => {
     // A returning DRep starts at "Register as a DRep again", then the form;
     // not once this registration landed and the voter info caught up.
-    if (voter?.wasRegisteredAsDRep) {
+    if (isReturningDRep) {
       setStep((current) => (current === CONFIRM_STEP ? current : 0));
     }
-  }, [voter?.wasRegisteredAsDRep]);
+  }, [isReturningDRep]);
 
   const pageTitle = t("registration.becomeADRep");
 
@@ -116,7 +122,7 @@ export const RegisterAsdRep = () => {
       onClickBackToDashboard={isConfirming ? leave : confirmLeave}
       stepper={step === 0 ? undefined : {
         // A returning DRep starts at the form; the steps count from there.
-        steps: (voter?.wasRegisteredAsDRep
+        steps: (isReturningDRep
           ? []
           : [t("flow.steps.understand")]
         ).concat([
@@ -125,21 +131,21 @@ export const RegisterAsdRep = () => {
           t("flow.steps.publish"),
           t("flow.steps.confirm"),
         ]),
-        current: voter?.wasRegisteredAsDRep ? step - 1 : step,
+        current: isReturningDRep ? step - 1 : step,
       }}
     >
       {step === 0 && (
         <ReRegisterIntro onCancel={() => confirmLeave()} onContinue={() => setStep(2)} />
       )}
-      {step === 1 && !voter?.wasRegisteredAsDRep && (
+      {step === 1 && !isReturningDRep && (
         <RolesAndResponsibilities setStep={setStep} />
       )}
       <FormProvider {...methods}>
         {step === 2 && (
           <RegisterAsDRepForm
+            isReturningDRep={isReturningDRep}
             onClickCancel={() => confirmLeave()}
             setStep={setStep}
-            voter={voter}
           />
         )}
         {step === 3 && <DRepStoreDataInfo setStep={setStep} />}

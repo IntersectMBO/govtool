@@ -9,8 +9,9 @@ import {
   categoryPattern,
   epochActivity,
   isRetiredDRep,
+  lastRole,
   participation,
-  participationRate,
+  registeredEpochOf,
   pickDelegatorCount,
   registrationEpoch,
   stakeHexToBech32,
@@ -157,25 +158,34 @@ describe("participation", () => {
   it("treats an action as closed from its ratification epoch", () => {
     expect(participation([], actions, 503, 507).votable).toBe(2);
   });
+
+  it("has no rate when the registration epoch is unknown, rather than counting every action", () => {
+    const votes = [vote("ratified", 501)];
+    expect(participation(votes, actions, undefined, 507).rate).toBeNull();
+  });
 });
 
-describe("participationRate", () => {
-  const actions = [
-    action("old", 400, {
-      time: "2025-01-01T00:00:00Z",
-      status: { ...NO_STATUS, expired_epoch: 410 },
-    }),
-    action("new", 500, { time: "2026-01-01T00:00:00Z" }),
+describe("registeredEpochOf", () => {
+  const anchors = [
+    { time: "2025-01-01T00:00:00Z", epoch: 400 },
+    { time: "2026-01-01T00:00:00Z", epoch: 500 },
   ];
-  const votes = [vote("new", 501)];
 
-  it("counts from the epoch the DRep registered in, placed by dated anchors", () => {
-    // Registered mid-2025, after the old action closed: one votable, voted.
-    expect(participationRate(votes, actions, "2025-06-01T00:00:00Z", 507)).toBe(100);
+  it("takes the registration certificate's epoch when the backend sends it", () => {
+    const dRep = { registrationEpoch: 450, registrationDate: null };
+    expect(registeredEpochOf(dRep, anchors)).toBe(450);
   });
 
-  it("counts every action when the registration date is unknown", () => {
-    expect(participationRate(votes, actions, "", 507)).toBe(50);
+  it("places the registration certificate's date among dated anchors", () => {
+    // Five months into a year of 100 epochs.
+    expect(registeredEpochOf({ registrationDate: "2025-06-01T00:00:00Z" }, anchors)).toBe(441);
+  });
+
+  it("never counts from the latest update", () => {
+    // An older backend sends only the newest certificate, which an update moves.
+    const olderBackend = { latestRegistrationDate: "2026-02-01T00:00:00Z" };
+    expect(registeredEpochOf(olderBackend, anchors)).toBeUndefined();
+    expect(registeredEpochOf({ registrationDate: null }, anchors)).toBeUndefined();
   });
 });
 
@@ -307,12 +317,48 @@ describe("stakeHexToBech32", () => {
   });
 });
 
+describe("lastRole", () => {
+  const none = {
+    isRegisteredAsDRep: false,
+    isRegisteredAsSoleVoter: false,
+    wasRegisteredAsDRep: false,
+    wasRegisteredAsSoleVoter: false,
+    url: null,
+  };
+
+  it("is the role held now", () => {
+    expect(lastRole({ ...none, isRegisteredAsDRep: true, url: "https://x" })).toBe("drep");
+    // A DRep that switched to direct voting with an update certificate.
+    expect(lastRole({ ...none, isRegisteredAsSoleVoter: true, wasRegisteredAsDRep: true }))
+      .toBe("directVoter");
+  });
+
+  it("is the role retired from, by the anchor in force, whatever the latest registration was", () => {
+    // Registered as a direct voter, became a DRep, then retired.
+    expect(lastRole({ ...none, wasRegisteredAsSoleVoter: true, url: "https://x" })).toBe("drep");
+    // Registered as a DRep, switched to direct voting, then retired.
+    expect(lastRole({ ...none, wasRegisteredAsDRep: true })).toBe("directVoter");
+  });
+
+  it("is nothing for a wallet that never registered", () => {
+    expect(lastRole(none)).toBeUndefined();
+  });
+});
+
 describe("isRetiredDRep", () => {
   const voter = {
     isRegisteredAsDRep: false,
     wasRegisteredAsDRep: true,
     isRegisteredAsSoleVoter: false,
+    wasRegisteredAsSoleVoter: false,
+    url: "https://example.com/drep.jsonld" as string | null,
   };
+
+  it("follows the anchor in force, not the latest registration certificate", () => {
+    const switchedFirst = { ...voter, wasRegisteredAsDRep: false, wasRegisteredAsSoleVoter: true };
+    expect(isRetiredDRep(switchedFirst, {})).toBe(true);
+    expect(isRetiredDRep({ ...voter, url: null }, {})).toBe(false);
+  });
 
   it("is a former DRep that is neither a DRep nor a direct voter now", () => {
     expect(isRetiredDRep(voter, {})).toBe(true);
@@ -322,7 +368,7 @@ describe("isRetiredDRep", () => {
     expect(isRetiredDRep(voter, { registerAsDrep: { transactionHash: "t" } })).toBe(false);
     expect(isRetiredDRep({ ...voter, isRegisteredAsSoleVoter: true }, {})).toBe(false);
     expect(isRetiredDRep({ ...voter, isRegisteredAsDRep: true }, {})).toBe(false);
-    expect(isRetiredDRep({ ...voter, wasRegisteredAsDRep: false }, {})).toBe(false);
+    expect(isRetiredDRep({ ...voter, wasRegisteredAsDRep: false, url: null }, {})).toBe(false);
   });
 });
 
@@ -387,7 +433,7 @@ describe("currentDelegationIndex", () => {
     dRepHash: null,
     dRepView: null,
     isDRepScriptBased: false,
-    txHash: null,
+    txHash: "",
     ...over,
   });
 

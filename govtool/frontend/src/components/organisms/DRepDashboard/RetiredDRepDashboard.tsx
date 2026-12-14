@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { CircleCheck, TriangleAlert } from "lucide-react";
 
 import { Button } from "@/components/atoms/Button";
+import { LoadFailed } from "@/components/molecules/LoadFailed";
 import { PATHS } from "@/consts/paths";
 import { ds, PILL_TONES, RADIUS, SHADOWS } from "@/consts/designTokens";
 import { useAppContext } from "@/context/appContext";
@@ -15,7 +16,7 @@ import {
   useDRepVotingPowerHistory,
 } from "@/hooks/queries/useDRepDashboard";
 import type { VoterInfo } from "@/models";
-import { registrationDateOf, tenureMonths } from "@/utils/drepDashboard";
+import { registrationDateOf, retiredPowerFigures, tenureMonths } from "@/utils/drepDashboard";
 
 import { twoColumns } from "./OverviewTab";
 import { formatAda, formatLongDate, formatShortDate, Panel } from "./parts";
@@ -49,7 +50,7 @@ export const RetiredDRepDashboard = ({ voter, dRepID, actionCards }: Props) => {
   const { t } = useTranslation();
   const { epochParams } = useAppContext();
   const { dRep } = useGetDRepDetailsQuery(dRepID);
-  const { votes } = useDRepDashboardVotes(dRepID);
+  const { votes, isLoading: votesLoading, isError: votesError } = useDRepDashboardVotes(dRepID);
   const history = useDRepHistory(dRepID, 1, 100, "desc");
   const growth = useDRepVotingPowerHistory(dRepID);
 
@@ -58,17 +59,20 @@ export const RetiredDRepDashboard = ({ voter, dRepID, actionCards }: Props) => {
   const archived = [...cast]
     .sort((a, b) => new Date(b.vote?.date ?? 0).getTime() - new Date(a.vote?.date ?? 0).getTime())
     .slice(0, 3);
-  const retiredAt = history.isServed
-    ? history.data?.elements.find((event) => event.kind === "retired")?.at.time
+  const retirement = history.isServed
+    ? history.data?.elements.find((event) => event.kind === "retired")?.at
     : undefined;
+  const retiredAt = retirement?.time;
   const registeredOn = registrationDateOf(dRep);
   const months = tenureMonths(registeredOn, retiredAt);
-  const finalPower = dRep?.votingPower ?? voter.votingPower ?? undefined;
-  const powerText = (lovelace?: number | null) =>
-    (lovelace === undefined || lovelace === null ? "–" : `₳ ${formatAda(lovelace, 0)}`);
-  const peak = growth.isServed && growth.data?.length
-    ? Math.max(...growth.data.map((point) => Number(point.votingPower) || 0))
-    : undefined;
+  // From the history only: today's voting power is not the figure at retirement.
+  const { final: finalPower, peak } = retiredPowerFigures(
+    growth.isServed ? growth.data : undefined,
+    retirement?.epoch,
+  );
+  const powerText = (lovelace?: number) =>
+    (lovelace === undefined ? "—" : `₳ ${formatAda(lovelace, 0)}`);
+  const votesKnown = !votesLoading && !votesError && votes !== undefined;
   // Registering again costs today's deposit; the refund was the deposit paid.
   const nextDeposit = epochParams?.drep_deposit
     ? formatAda(epochParams.drep_deposit, 0)
@@ -185,9 +189,13 @@ export const RetiredDRepDashboard = ({ voter, dRepID, actionCards }: Props) => {
               {months !== undefined ? (
                 <Tile label={t("drepDashboard.retired.tenure")} testId="retired-tenure" value={t("drepDashboard.retired.tenureMonths", { count: months })} />
               ) : (
-                <Tile label={t("drepDashboard.retired.registeredOn")} testId="retired-tenure" value={formatLongDate(registeredOn) || "–"} />
+                <Tile label={t("drepDashboard.retired.registeredOn")} testId="retired-tenure" value={formatLongDate(registeredOn) || "—"} />
               )}
-              <Tile label={t("drepDashboard.retired.totalVotes")} testId="retired-total-votes" value={t("drepDashboard.retired.totalVotesValue", { count: cast.length })} />
+              <Tile
+                label={t("drepDashboard.retired.totalVotes")}
+                testId="retired-total-votes"
+                value={votesKnown ? t("drepDashboard.retired.totalVotesValue", { count: cast.length }) : "—"}
+              />
               <Tile
                 label={peak !== undefined ? t("drepDashboard.retired.peak") : t("drepDashboard.retired.final")}
                 testId="retired-peak"
@@ -218,8 +226,10 @@ export const RetiredDRepDashboard = ({ voter, dRepID, actionCards }: Props) => {
                   </Box>
                 ))}
               </Box>
-            ) : (
+            ) : votesKnown ? (
               <Box sx={{ color: ds.gray["600"], fontSize: 14 }}>{t("drepDashboard.retired.noVotes")}</Box>
+            ) : (
+              votesError && <LoadFailed />
             )}
           </Panel>
           <Box sx={{ boxShadow: SHADOWS.card, display: "flex", flexDirection: "column", gap: 2.5 }}>{actionCards}</Box>

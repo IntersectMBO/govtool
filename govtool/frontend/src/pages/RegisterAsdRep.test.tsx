@@ -8,7 +8,7 @@ import "@/i18n";
 import { RegisterAsdRep } from "./RegisterAsdRep";
 
 const state = vi.hoisted(() => ({
-  voter: { isRegisteredAsDRep: false, wasRegisteredAsDRep: false },
+  voter: { isRegisteredAsDRep: false, wasRegisteredAsDRep: false } as Record<string, unknown>,
 }));
 
 vi.mock("@context", () => ({
@@ -37,7 +37,7 @@ vi.mock("@organisms", () => ({
   ),
   RegisterAsDRepForm: () => null,
   DRepStoreDataInfo: () => null,
-  ReRegisterIntro: () => null,
+  ReRegisterIntro: () => <p data-testid="re-register-intro" />,
   WrongRouteInfo: ({ title }: { title: string }) => <p>{title}</p>,
 }));
 vi.mock("@/components/organisms/RegisterAsDRepSteps/RegistrationConfirmation", () => ({
@@ -72,6 +72,18 @@ describe("RegisterAsdRep", () => {
     );
     expect(screen.getByTestId("confirm-step")).toBeInTheDocument();
     expect(screen.queryByText("You already are a DRep")).toBeNull();
+  });
+
+  it("asks a retired DRep to register again", () => {
+    state.voter = { wasRegisteredAsDRep: true, url: "https://example.com/drep.jsonld" };
+    render(<MemoryRouter><RegisterAsdRep /></MemoryRouter>);
+    expect(screen.getByTestId("re-register-intro")).toBeInTheDocument();
+  });
+
+  it("does not tell a direct voter that was once a DRep that the DRep retired", () => {
+    state.voter = { isRegisteredAsSoleVoter: true, wasRegisteredAsDRep: true, url: null };
+    render(<MemoryRouter><RegisterAsdRep /></MemoryRouter>);
+    expect(screen.queryByTestId("re-register-intro")).toBeNull();
   });
 
   it("still turns a DRep away who opens the page", () => {

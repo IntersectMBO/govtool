@@ -254,6 +254,9 @@ describe('SingleGovernanceAction', () => {
         );
         expect(screen.getByTestId('see-outcome-link')).toBeInTheDocument();
         expect(screen.queryByTestId('review-and-vote-link')).toBeNull();
+        expect(screen.getByTestId('proposal-status')).toHaveTextContent(
+            'Voting ended'
+        );
     });
 
     it("shows a constitution's URL and guardrails script", async () => {

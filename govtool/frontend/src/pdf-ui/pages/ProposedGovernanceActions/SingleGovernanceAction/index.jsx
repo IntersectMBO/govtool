@@ -770,7 +770,7 @@ const SingleGovernanceAction = ({ id }) => {
         proposal?.attributes?.user_id?.toString();
     const typeName = content?.gov_action_type?.attributes?.gov_action_type_name;
     const username = proposal?.attributes?.user_govtool_username;
-    const status = proposalStatus(isSubmitted);
+    const status = proposalStatus(isSubmitted, Boolean(voteEnd));
     const detailsKind = typeDetailsKind(content);
     const constitution = content?.proposal_constitution_content?.data?.attributes;
     const hardFork = content?.proposal_hard_fork_content?.data?.attributes;

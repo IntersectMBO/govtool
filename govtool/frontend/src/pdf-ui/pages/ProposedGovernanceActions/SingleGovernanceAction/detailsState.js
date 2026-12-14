@@ -17,11 +17,15 @@ export const proposalActionKind = ({
     return 'discuss';
 };
 
-// The status pill, worded and coloured as on the proposals list.
-export const proposalStatus = (submitted) =>
-    submitted
-        ? { label: 'Submitted for vote', tone: 'primary' }
-        : { label: 'Active', tone: 'success' };
+// The status pill, worded and coloured as on the proposals list. The list
+// never shows a decided vote, so once the vote has ended the page says so
+// in a neutral tone instead.
+export const proposalStatus = (submitted, voteEnded = false) => {
+    if (!submitted) return { label: 'Active', tone: 'success' };
+    return voteEnded
+        ? { label: 'Voting ended', tone: 'neutral' }
+        : { label: 'Submitted for vote', tone: 'primary' };
+};
 
 // A count as the page's old badges showed it: MUI's Badge caps at 99+.
 export const cappedCount = (value) => {

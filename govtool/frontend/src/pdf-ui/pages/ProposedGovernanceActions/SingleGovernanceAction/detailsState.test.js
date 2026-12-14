@@ -61,6 +61,17 @@ describe('proposalStatus', () => {
             label: 'Submitted for vote',
             tone: 'primary',
         });
+        expect(proposalStatus(true, false)).toEqual({
+            label: 'Submitted for vote',
+            tone: 'primary',
+        });
+    });
+
+    it('stops saying submitted for vote once the vote has ended', () => {
+        expect(proposalStatus(true, true)).toEqual({
+            label: 'Voting ended',
+            tone: 'neutral',
+        });
     });
 });
 

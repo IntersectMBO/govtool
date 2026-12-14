@@ -163,7 +163,10 @@ export const VotesTab = ({ action }: { action: GovernanceActionRecord }) => {
           const { name, icon: Icon } = ROLE_ROWS[group.role];
           const summary = group.aggregate ? roleSummary(group.aggregate) : undefined;
           let chip: { label: string; tone: keyof typeof PILL_TONES } = { label: t("outcome.breakdown.notRequired"), tone: "neutral" };
-          if (group.applicable) {
+          if (group.applicable && !group.aggregate) {
+            // Votes on this type, but the provider has no tally for it (D158).
+            chip = { label: t("outcome.breakdown.notSupported"), tone: "neutral" };
+          } else if (group.applicable) {
             chip = outcome === "live"
               ? { label: t("outcome.breakdown.active"), tone: "primary" }
               : { label: t("outcome.breakdown.complete"), tone: "success" };

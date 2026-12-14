@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 
@@ -199,6 +199,16 @@ describe("OutcomeDetails", () => {
     const header = screen.getByTestId("single-action-header");
     expect(header).toHaveTextContent("Expired on");
     expect(header).not.toHaveTextContent("Dropped on");
+  });
+
+  it("says Not supported, not complete, for a role that votes but has no tally (D158)", () => {
+    // A treasury withdrawal: the committee votes on it, but only DReps have a tally.
+    renderAt("/actions/history/x?tab=votes");
+    screen.getAllByTestId("CC-voting-results-indicator").forEach((indicator) =>
+      expect(indicator).toHaveTextContent("Not supported"));
+    const breakdown = within(screen.getByTestId("outcome-breakdown"));
+    expect(breakdown.getAllByText("Voting Complete")).toHaveLength(1);
+    expect(breakdown.getByText("Not supported")).toBeInTheDocument();
   });
 
   it("words a DRep count tally as yes and no, not as the committee's", () => {

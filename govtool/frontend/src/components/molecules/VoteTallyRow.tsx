@@ -13,8 +13,13 @@ const mono = { fontFamily: FONT_FAMILY.mono, fontSize: 12, lineHeight: "16px" };
 
 type Props = {
   voterRole: Role;
-  /** None means the role does not vote on this action. */
+  /** None means the role does not vote on this action, unless `applicable`. */
   aggregate?: GovernanceActionVoteAggregate;
+  /**
+   * The role votes on this action: with no tally it is "not supported" (D158)
+   * rather than "not eligible".
+   */
+  applicable?: boolean;
   /** "inline": label, bar and figures on one row; "stacked": bar above them. */
   variant?: "inline" | "stacked";
   /** The tally is still loading or could not be read: no bar, no "not eligible". */
@@ -31,6 +36,7 @@ type Props = {
 export const VoteTallyRow = ({
   voterRole,
   aggregate,
+  applicable = false,
   variant = "inline",
   isUnknown = false,
   showPassing = true,
@@ -44,7 +50,7 @@ export const VoteTallyRow = ({
     <Box
       sx={{
         backgroundColor: ds.gray["100"],
-        backgroundImage: aggregate || isUnknown
+        backgroundImage: aggregate || isUnknown || applicable
           ? "none"
           : `repeating-linear-gradient(135deg, ${ds.gray["200"]} 0 2px, transparent 2px 4px)`,
         borderRadius: "3px",
@@ -71,7 +77,8 @@ export const VoteTallyRow = ({
 
   const figures = (
     <Box component="span" sx={{ ...mono, color: ds.gray["500"], minWidth: isStacked ? undefined : 104, textAlign: "right", whiteSpace: "nowrap" }}>
-      {!aggregate && !isUnknown && t("landing.pulse.notEligible").toUpperCase()}
+      {!aggregate && !isUnknown && !applicable && t("landing.pulse.notEligible").toUpperCase()}
+      {!aggregate && !isUnknown && applicable && t("landing.pulse.notSupported").toUpperCase()}
       {((aggregate && !bar) || (!aggregate && isUnknown)) && "—"}
       {bar && (
         <>

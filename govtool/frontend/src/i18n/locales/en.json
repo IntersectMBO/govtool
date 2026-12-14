@@ -1459,6 +1459,7 @@
       "no": "No",
       "threshold": "Threshold",
       "notEligible": "Not eligible",
+      "notSupported": "Not supported",
       "left": "{{time}} left",
       "epoch": "Epoch {{epoch}}",
       "untitled": "Untitled governance action",
@@ -2876,7 +2877,7 @@
     "noVote": "No vote",
     "noThreshold": "No threshold",
     "notEligible": "Not Eligible",
-    "pending": "Not counted",
+    "pending": "Not supported",
     "statuses": {
       "enacted": "Enacted",
       "ratified": "Ratified",
@@ -2942,7 +2943,8 @@
       "noPower": "No Power:",
       "complete": "Voting Complete",
       "active": "Active Voting",
-      "notRequired": "Not Required"
+      "notRequired": "Not Required",
+      "notSupported": "Not supported"
     },
     "voters": {
       "title": "Votes by voter",

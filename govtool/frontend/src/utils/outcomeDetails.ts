@@ -83,20 +83,35 @@ export const treasuryWithdrawals = (
  * The three voting groups of an action: whether each votes on its type, and
  * its tally when the backend has one.
  */
-export const voterGroups = (action: GovernanceActionRecord) => {
-  const { type } = action;
+/** Which roles vote on an action of this type, with these parameters. */
+export const roleApplicability = ({
+  type,
+  params,
+  aggregates,
+}: {
+  type: string;
+  params?: Partial<EpochParams> | null;
+  aggregates?: GovernanceActionVoteAggregate[];
+}): Record<VoterRole, boolean> => {
   const securityChange = Object.values(SECURITY_RELEVANT_PARAMS_MAP).some(
-    (key) => action.proposal_params?.[key as keyof EpochParams] != null,
+    (key) => params?.[key as keyof EpochParams] != null,
   );
-  const spoApplicable =
-    !!action.vote_aggregates?.some((aggregate) => aggregate.role === "spo") ||
-    ["NoConfidence", "NewCommittee", "HardForkInitiation", "InfoAction"].includes(type) ||
-    (type === "ParameterChange" && securityChange);
-  const applicable: Record<VoterRole, boolean> = {
+  return {
     drep: true,
-    spo: spoApplicable,
+    spo:
+      !!aggregates?.some((aggregate) => aggregate.role === "spo") ||
+      ["NoConfidence", "NewCommittee", "HardForkInitiation", "InfoAction"].includes(type) ||
+      (type === "ParameterChange" && securityChange),
     cc: !["NoConfidence", "NewCommittee"].includes(type),
   };
+};
+
+export const voterGroups = (action: GovernanceActionRecord) => {
+  const applicable = roleApplicability({
+    type: action.type,
+    params: action.proposal_params,
+    aggregates: action.vote_aggregates,
+  });
   return (["drep", "spo", "cc"] as const).map((role) => ({
     role,
     applicable: applicable[role],

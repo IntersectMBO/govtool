@@ -46,3 +46,11 @@ describe("VoteTallyRow pass colouring", () => {
     expect(screen.getByText("70.0%")).toHaveStyle({ color: "#101828" });
   });
 });
+
+describe("VoteTallyRow without a tally", () => {
+  it("says not supported, not not eligible, when the role votes but has no tally", () => {
+    render(<VoteTallyRow applicable dataTestId="row" voterRole="drep" />);
+    expect(screen.getByTestId("row")).toHaveTextContent(/not supported/i);
+    expect(screen.getByTestId("row")).not.toHaveTextContent(/not eligible/i);
+  });
+});

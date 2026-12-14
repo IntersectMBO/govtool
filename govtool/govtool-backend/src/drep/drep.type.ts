@@ -80,6 +80,11 @@ export type DRepListItem = {
   /** Never null: every DRep has a registration. */
   registrationTxHash: string;
   /**
+   * The epoch of that same certificate. Never null: the contract dates every
+   * certificate by its epoch, so this is set where `registrationDate` is not.
+   */
+  registrationEpoch: number;
+  /**
    * Stake addresses delegated to the DRep, from the provider (db-sync and
    * Koios count them); null where it supplies none. Not in the Haskell body.
    */

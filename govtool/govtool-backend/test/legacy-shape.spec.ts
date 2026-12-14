@@ -1111,6 +1111,7 @@ describe('GET /drep/list', () => {
       // The registration certificate itself, which an update never moves.
       registrationTxHash: 'c'.repeat(64),
       registrationDate: '2026-01-01T00:00:00.000Z',
+      registrationEpoch: 500,
       // Optional on the provider; null where it supplies none.
       delegatorCount: null,
       // Every field below is metadata-derived, and chain data carries none.
@@ -1189,6 +1190,7 @@ describe('GET /drep/list', () => {
     expect(body.elements[0]).toMatchObject({
       registrationTxHash: 'c'.repeat(64),
       registrationDate: '2026-01-01T00:00:00.000Z',
+      registrationEpoch: 500,
       latestTxHash: 'e'.repeat(64),
       latestRegistrationDate: '2026-04-01T00:00:00.000Z',
     });
@@ -1197,7 +1199,7 @@ describe('GET /drep/list', () => {
     expect(registrationTxHash).toBe('c'.repeat(64));
   });
 
-  it('reports an undated registration as null, not an empty string', async () => {
+  it('reports an undated registration as null, and still gives its epoch', async () => {
     const undated = fullDRep({
       registration: {
         latest: { txRef: { txHash: 'c'.repeat(64) }, at: { epoch: 500 } },
@@ -1212,6 +1214,8 @@ describe('GET /drep/list', () => {
     expect(body.elements[0]).toMatchObject({
       registrationTxHash: 'c'.repeat(64),
       registrationDate: null,
+      // The contract always dates a certificate by its epoch.
+      registrationEpoch: 500,
       // The legacy field keeps its empty string.
       latestRegistrationDate: '',
     });

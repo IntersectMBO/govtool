@@ -781,6 +781,7 @@ export class DRepService {
       // from it; `activity` counts from the first registration (D185).
       registrationTxHash: drep.registration.latest.txRef.txHash,
       registrationDate: drep.registration.latest.at.time ?? null,
+      registrationEpoch: drep.registration.latest.at.epoch,
       // Optional on the provider: absent means it cannot count, not zero.
       delegatorCount: drep.delegatorCount ?? null,
       // Whether an anchor resolved is the metadata service's answer, and this

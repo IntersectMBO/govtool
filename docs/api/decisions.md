@@ -6103,17 +6103,21 @@ apart from the update since D38 (`Registration.latest` and `Registration.latestU
 the change found "since registration" naming two dates: the db-sync and Koios providers, the two
 that compute the contract's `activity`, start it at a DRep's first registration (the `win` step of
 the db-sync provider's vote listing, `certFacts().first` in Koios's), while the dashboard counts
-from the latest.
+from the latest. Review of the dashboard then found that a registration with no time (the fixture
+dates every certificate by epoch only) left it no start, so it counted every action ever.
 
 - `/drep/list` rows carry `registrationDate`, the ISO time of the DRep's latest registration
-  certificate (`null` when the provider does not date it), and `registrationTxHash`, its
-  transaction, a string: every DRep has a registration. An update never moves them. A
-  registration after retiring does, since the contract keeps only the latest registration (D38).
+  certificate (`null` when the provider does not give a time), `registrationTxHash`, its
+  transaction, and `registrationEpoch`, its epoch. The hash and the epoch are never null: every
+  DRep has a registration, and the contract dates every certificate by its epoch (`at.epoch`), so
+  a registration with no time still has an epoch. An update never moves them. A registration
+  after retiring does, since the contract keeps only the latest registration (D38).
 - Two windows, each named where it is defined:
   - Since the latest registration: these fields. The dashboard counts its participation from
-    here. A retired DRep can vote on nothing, and a retirement takes the votes cast before it out
-    of any tally counted after it (D160), so an earlier start would add the actions open while the
-    DRep was retired and votes that no longer count.
+    `registrationEpoch`, which every provider supplies. A retired DRep can vote on nothing, and a
+    retirement takes the votes cast before it out of any tally counted after it (D160), so an
+    earlier start would add the actions open while the DRep was retired and votes that no longer
+    count.
   - Since the first registration: the contract's `activity`, as db-sync and Koios compute it.
     `votable` runs from the first registration to the retirement, or to now while registered,
     spells retired in between included; `voted` counts every action the DRep has voted on. The

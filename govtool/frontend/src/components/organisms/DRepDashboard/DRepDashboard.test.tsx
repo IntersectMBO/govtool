@@ -209,16 +209,6 @@ describe("DRepDashboard", () => {
     expect(screen.getByTestId("profile-stub")).toHaveTextContent("enteredFromWithinApp");
   });
 
-  it("refreshes the profile once a metadata update confirms", () => {
-    const client = new QueryClient();
-    const invalidate = vi.spyOn(client, "invalidateQueries");
-    const { rerender } = render(tree("/dashboard", client, { updateMetaData: { transactionHash: "u1" } }));
-    expect(invalidate).not.toHaveBeenCalled();
-    rerender(tree("/dashboard", client, {}));
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["useGetDRepInfoKey"] });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["useGetDRepListInfiniteKey"] });
-  });
-
   it("holds the activity figures until the DRep record has loaded", () => {
     mocks.dRep = undefined;
     renderAt("/dashboard?tab=activity");

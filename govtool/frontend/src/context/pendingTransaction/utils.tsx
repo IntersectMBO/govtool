@@ -68,12 +68,26 @@ export const refetchData = async (
   queryKey: QueryKey | undefined,
   resourceId: string | undefined,
 ) => {
+  if (type === "updateMetaData") {
+    // No result to wait for, only the profile to read again: the voter info
+    // and every DRep list row carry it, and no page may be open to do it.
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.useGetDRepInfoKey] }),
+      queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.useGetDRepListInfiniteKey] }),
+    ]);
+    return undefined;
+  }
   if (queryKey === undefined) return;
 
   await queryClient.invalidateQueries({ queryKey });
 
   if (type === "delegate") {
-    const data = await queryClient.getQueryData<CurrentDelegation>(queryKey);
+    // The delegation is also keyed by the stake key after this prefix, so
+    // match by prefix, as for voter info below.
+    const data = queryClient
+      .getQueriesData<CurrentDelegation>({ queryKey })
+      .map(([, value]) => value)
+      .find((value) => value !== undefined);
     if (
       resourceId === AutomatedVotingOptionDelegationId.no_confidence ||
       resourceId === AutomatedVotingOptionDelegationId.abstain

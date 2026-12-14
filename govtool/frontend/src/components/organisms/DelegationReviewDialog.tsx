@@ -115,12 +115,14 @@ export const DelegationReviewDialog = ({ dRep, onClose, onConfirm, onViewDRep }:
 
   const pending = pendingTransaction.delegate;
   // While this transaction is pending the delegation query is keyed by its
-  // hash, and the pending-transaction context refetches that entry until it
-  // shows the change. Read that entry, not the stale unkeyed one.
+  // hash (then the stake key), and the pending-transaction context refetches
+  // that entry until it shows the change. Read that entry, not the stale
+  // unkeyed one.
   const settledDelegation = txHash
     ? queryClient.getQueryData<CurrentDelegation>([
         QUERY_KEYS.getAdaHolderCurrentDelegationKey,
         txHash,
+        stakeKey,
       ])
     : undefined;
   const delegation = settledDelegation ?? currentDelegation;

@@ -1,5 +1,4 @@
-import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { ReactNode, useMemo, useState } from "react";
 import { Box, ButtonBase } from "@mui/material";
 import { Link as RouterLink, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
@@ -8,7 +7,6 @@ import { CircleCheck, UserRoundX } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
 import { PageTabs } from "@/components/molecules/PageTabs";
 import { PATHS } from "@/consts/paths";
-import { QUERY_KEYS } from "@/consts/queryKeys";
 import { ds, PILL_TONES, RADIUS, SHADOWS } from "@/consts/designTokens";
 import { useAppContext } from "@/context/appContext";
 import type { PendingTransaction } from "@/context/pendingTransaction";
@@ -76,20 +74,8 @@ export const DRepDashboard = ({
   const [params] = useSearchParams();
   const [isWelcomeDismissed, setWelcomeDismissed] = useState(() => readDismissed(dRepID));
 
-  const queryClient = useQueryClient();
   const { dRep, isLoading: dRepLoading } = useGetDRepDetailsQuery(dRepID);
 
-  // Nothing refetches the profile when a metadata update confirms, so do it
-  // here once the pending update clears.
-  const pendingUpdate = pendingTransaction.updateMetaData?.transactionHash;
-  const lastUpdate = useRef(pendingUpdate);
-  useEffect(() => {
-    if (lastUpdate.current && !pendingUpdate) {
-      queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.useGetDRepInfoKey] });
-      queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.useGetDRepListInfiniteKey] });
-    }
-    lastUpdate.current = pendingUpdate;
-  }, [pendingUpdate, queryClient]);
   const votesQuery = useDRepDashboardVotes(dRepID);
   const actionsQuery = useDRepDashboardActions();
   const currentEpoch =

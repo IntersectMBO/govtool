@@ -37,6 +37,8 @@ const commonArgs = {
     id: "1",
     index: 1,
     txHash: "exampleTxHash",
+    // Undecided, so the card reads no record from a backend the stories lack.
+    status: { ratified_epoch: null, enacted_epoch: null, dropped_epoch: null, expired_epoch: null },
     createdDate: new Date().toISOString(),
     createdEpochNo: 1000000,
     expiryEpochNo: 1000001,

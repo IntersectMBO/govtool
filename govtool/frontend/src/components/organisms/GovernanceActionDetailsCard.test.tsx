@@ -7,6 +7,26 @@ import "@/i18n";
 import type { ProposalData } from "@/models";
 
 const context = vi.hoisted(() => ({ epoch: 500 }));
+const record = vi.hoisted(() => ({
+  id: undefined as string | undefined,
+  state: {} as {
+    governanceAction?: { status: Record<string, number | null> };
+    isGovernanceActionLoading?: boolean;
+    governanceActionError?: unknown;
+  },
+}));
+
+vi.mock("@/hooks/queries/useGetGovernanceActionRecordQuery", () => ({
+  useGetGovernanceActionRecordQuery: (id: string) => {
+    record.id = id;
+    return {
+      governanceAction: undefined,
+      isGovernanceActionLoading: false,
+      governanceActionError: null,
+      ...(id ? record.state : {}),
+    };
+  },
+}));
 
 vi.mock("@/context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/context")>()),
@@ -52,6 +72,8 @@ const renderCard = (overrides: Partial<ProposalData> = {}) =>
 describe("GovernanceActionDetailsCard voting", () => {
   beforeEach(() => {
     context.epoch = 500;
+    record.id = undefined;
+    record.state = {};
   });
 
   it("offers the vote form while voting is open", () => {
@@ -67,6 +89,49 @@ describe("GovernanceActionDetailsCard voting", () => {
     expect(screen.queryByTestId("vote-action-form")).not.toBeInTheDocument();
     expect(screen.queryByTestId("vote-on-action-button")).not.toBeInTheDocument();
     expect(screen.getByTestId("governance-action-status")).toHaveTextContent("Enacted");
+  });
+
+  it("reads no record when the row already says how the action ended", () => {
+    renderCard({
+      status: {
+        ratified_epoch: null,
+        enacted_epoch: null,
+        dropped_epoch: null,
+        expired_epoch: null,
+      },
+    });
+    expect(record.id).toBe("");
+  });
+
+  it("offers no vote form on an action its record says was decided, though its row cannot say", () => {
+    // List rows carry no status yet, so a ratified action still inside its
+    // expiry epoch would otherwise read as open.
+    record.state = {
+      governanceAction: {
+        status: {
+          ratified_epoch: 499,
+          enacted_epoch: null,
+          dropped_epoch: null,
+          expired_epoch: null,
+        },
+      },
+    };
+    renderCard();
+    expect(record.id).toBe(`${"ab".repeat(32)}#0`);
+    expect(screen.queryByTestId("vote-action-form")).not.toBeInTheDocument();
+    expect(screen.getByTestId("governance-action-status")).toHaveTextContent("Ratified");
+  });
+
+  it("offers no vote form until the record says whether the action was decided", () => {
+    record.state = { isGovernanceActionLoading: true };
+    renderCard();
+    expect(screen.queryByTestId("vote-action-form")).not.toBeInTheDocument();
+  });
+
+  it("still offers the vote form when the record cannot be read", () => {
+    record.state = { governanceActionError: new Error("501") };
+    renderCard();
+    expect(screen.getByTestId("vote-action-form")).toBeInTheDocument();
   });
 
   it("offers no vote form after the expiry epoch has passed", () => {

@@ -15,6 +15,7 @@ import {
 } from "@models";
 import { ds, PILL_TONES, RADIUS, SHADOWS } from "@/consts/designTokens";
 import { actionPhase, timeLeft } from "@/utils/governanceActionFormat";
+import { useGetGovernanceActionRecordQuery } from "@/hooks/queries/useGetGovernanceActionRecordQuery";
 
 type GovernanceActionDetailsCardProps = {
   isDashboard?: boolean;
@@ -86,14 +87,22 @@ export const GovernanceActionDetailsCard = ({
       ),
     [proposal.protocolParams],
   );
+  // How the action ended: its row's status where the row carries one, else
+  // its record, read once for this page and never polled. A failed read
+  // leaves the phase to the expiry epoch, as before.
+  const { governanceAction: record, isGovernanceActionLoading: isRecordLoading } =
+    useGetGovernanceActionRecordQuery(
+      proposal.status ? "" : `${proposal.txHash}#${proposal.index}`,
+    );
   // A decided action, or one past its expiry epoch, takes no more votes.
   const phase = actionPhase(
-    proposal,
+    { ...proposal, status: proposal.status ?? record?.status },
     typeof epochParams?.epoch_no === "number" ? epochParams.epoch_no : undefined,
   );
   const showVoteForm =
     !!isVoter &&
     phase === "live" &&
+    !isRecordLoading &&
     areDRepVoteTotalsDisplayed(proposal.type, isSecurityGroup());
   const left = timeLeft(proposal.expiryDate);
 

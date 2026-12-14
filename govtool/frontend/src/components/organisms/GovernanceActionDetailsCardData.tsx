@@ -169,8 +169,9 @@ export const GovernanceActionDetailsCardData = ({
   const label = getProposalTypeLabel(type);
   const govActionId = getFullGovActionId(txHash, index);
   const cip129GovernanceActionId = getGovActionCIP129Id(txHash, index);
+  // Index 0 is an action's first proposal, not a missing one.
   const prevGovActionId =
-    prevGovActionIndex && prevGovActionTxHash
+    prevGovActionIndex !== null && prevGovActionIndex !== undefined && prevGovActionTxHash
       ? getFullGovActionId(prevGovActionTxHash, prevGovActionIndex)
       : null;
 

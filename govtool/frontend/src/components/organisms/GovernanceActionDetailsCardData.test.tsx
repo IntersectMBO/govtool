@@ -82,3 +82,24 @@ describe("GovernanceActionDetailsCardData authors", () => {
     ).toHaveTextContent("Alice");
   });
 });
+
+describe("GovernanceActionDetailsCardData hard fork", () => {
+  it("names the previous action even when its index is 0", () => {
+    const previous = "ef".repeat(32);
+    render(
+      <MemoryRouter>
+        <GovernanceActionDetailsCardData
+          proposal={{
+            ...proposal,
+            type: "HardForkInitiation",
+            details: { major: 11, minor: 0 },
+            prevGovActionIndex: 0,
+            prevGovActionTxHash: previous,
+          } as unknown as ProposalData}
+          section="main"
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(`${previous}#0`)).toBeInTheDocument();
+  });
+});

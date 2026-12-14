@@ -148,6 +148,8 @@ describe('sentimentButton', () => {
         expect(state.action).toBeNull();
     });
 
+    // Without a forum sign-in a vote cannot be recorded, so the buttons stay
+    // disabled; the page's sentiment UserValidation offers the sign-in.
     it('asks for a wallet, then for verification', () => {
         expect(sentimentButton({ ...base, hasWallet: false })).toMatchObject({
             tooltip: 'Connect wallet to like this proposal',
@@ -157,9 +159,16 @@ describe('sentimentButton', () => {
             sentimentButton({ ...base, user: null, isAuthor: true })
         ).toMatchObject({
             tooltip: 'Verify yourself to like this proposal',
-            disabled: false,
-            action: 'vote',
+            disabled: true,
+            action: null,
             active: false,
+        });
+        expect(
+            sentimentButton({ ...base, like: false, user: null })
+        ).toMatchObject({
+            tooltip: 'Verify yourself to dislike this proposal',
+            disabled: true,
+            action: null,
         });
     });
 

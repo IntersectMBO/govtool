@@ -52,6 +52,8 @@ export const typeDetailsKind = (content) => {
 // The like or dislike button: its tooltip, whether it is disabled, what a
 // click does ('username' asks for a display name, 'vote' records the
 // sentiment, null does nothing) and whether it shows the user's own vote.
+// A wallet not yet signed in to the forum cannot record a vote, so the
+// buttons stay disabled; the page's sentiment UserValidation signs it in.
 export const sentimentButton = ({
     like,
     submitted,
@@ -73,14 +75,12 @@ export const sentimentButton = ({
     else tooltip = `${Verb} this proposal\n\nClick to ${verb} this proposal`;
 
     let disabled;
-    if (!hasWallet || submitted) disabled = true;
-    else if (!user) disabled = false;
+    if (!hasWallet || submitted || !user) disabled = true;
     else if (isAuthor) disabled = true;
     else disabled = Boolean(vote) && isOwnVote;
 
     let action;
-    if (submitted) action = null;
-    else if (!user) action = 'vote';
+    if (submitted || !user) action = null;
     else if (!user?.user?.govtool_username) action = 'username';
     else if (isAuthor) action = null;
     else if (vote && vote?.attributes?.vote_result === null) action = null;

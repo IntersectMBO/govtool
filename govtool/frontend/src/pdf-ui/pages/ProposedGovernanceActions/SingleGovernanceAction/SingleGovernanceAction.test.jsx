@@ -57,6 +57,7 @@ vi.mock('@/context/snackbar', () => ({
 }));
 
 import {
+    createProposalLikeOrDislike,
     getComments,
     getPolls,
     getSingleProposal,
@@ -170,6 +171,15 @@ describe('SingleGovernanceAction', () => {
         expect(
             screen.getByRole('textbox', { name: 'Add a comment' })
         ).toBeInTheDocument();
+    });
+
+    it('disables sentiment for a wallet not yet signed in to the forum', async () => {
+        ctx.walletAPI = { address: 'addr1' };
+        await renderPage(treasury());
+        fireEvent.click(screen.getByTestId('like-button'));
+        expect(screen.getByTestId('like-button')).toBeDisabled();
+        expect(screen.getByTestId('dislike-button')).toBeDisabled();
+        expect(createProposalLikeOrDislike).not.toHaveBeenCalled();
     });
 
     it('gives the author the menu, submission and a poll', async () => {

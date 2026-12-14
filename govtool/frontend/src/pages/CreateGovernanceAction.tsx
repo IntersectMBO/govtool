@@ -33,12 +33,13 @@ export const CreateGovernanceAction = () => {
     }
   }, []);
 
-  const backToDashboard = () => {
-    navigate(PATHS.dashboard);
+  // To the top nav link the user chose, or the dashboard.
+  const leave = (to?: string) => {
+    navigate(to ?? PATHS.dashboard);
     closeModal();
   };
 
-  const onClickBackToDashboard = () =>
+  const onClickBackToDashboard = (to?: string) =>
     openModal({
       type: "statusModal",
       state: {
@@ -48,7 +49,7 @@ export const CreateGovernanceAction = () => {
         cancelText: t("createGA.modals.cancelBack"),
         title: t("createGA.modals.cancelTitle"),
         dataTestId: "cancel-governance-action-creation-modal",
-        onSubmit: backToDashboard,
+        onSubmit: () => leave(to),
       },
     });
 
@@ -72,7 +73,7 @@ export const CreateGovernanceAction = () => {
       <FormProvider {...methods}>
         {step === 1 && (
           <WhatGovernanceActionIsAbout
-            onClickCancel={onClickBackToDashboard}
+            onClickCancel={() => onClickBackToDashboard()}
             setStep={setStep}
           />
         )}

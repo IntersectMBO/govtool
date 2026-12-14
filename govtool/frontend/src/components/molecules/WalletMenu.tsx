@@ -18,7 +18,12 @@ const shortenStakeKey = (stakeKey?: string) =>
     ? `${stakeKey.slice(0, 7)}…${stakeKey.slice(-3)}`
     : stakeKey ?? "");
 
-export const WalletMenu = () => {
+export const WalletMenu = ({
+  onNavigateAway,
+}: {
+  /** Inside a wallet flow: leaving asks first, as TopNav's links do. */
+  onNavigateAway?: (to?: string) => void;
+} = {}) => {
   const { stakeKey } = useCardano();
   const { isMobile } = useScreenDimension();
   const navigate = useNavigate();
@@ -111,7 +116,9 @@ export const WalletMenu = () => {
         <ConnectedWalletCard
           onViewProfile={() => {
             setAnchorEl(null);
-            if (!requestProfileMenu()) navigate(PATHS.dashboard);
+            // A wallet flow renders no profile menu, so this would leave it.
+            if (onNavigateAway) onNavigateAway(PATHS.dashboard);
+            else if (!requestProfileMenu()) navigate(PATHS.dashboard);
           }}
         />
       </Popover>

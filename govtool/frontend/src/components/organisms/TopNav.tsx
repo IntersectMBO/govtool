@@ -86,7 +86,7 @@ export const TopNav = ({ isConnectButton = true, onNavigateAway }: TopNavProps) 
     if (isConnected) {
       return (
         <>
-          <WalletMenu />
+          <WalletMenu onNavigateAway={onNavigateAway} />
           {!onNavigateAway && <NotificationBell />}
           {!onNavigateAway && <ProfileMenu />}
         </>

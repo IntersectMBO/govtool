@@ -109,8 +109,10 @@ export const DrawerMobile = ({
               <ConnectedWalletCard
                 onViewProfile={() => {
                   close();
-                  // Phones show no avatar, so no profile menu to open.
-                  if (!requestProfileMenu()) navigate(PATHS.dashboard);
+                  // Inside a wallet flow, leaving asks first. Phones show no
+                  // avatar, so no profile menu to open.
+                  if (onNavigateAway) onNavigateAway(PATHS.dashboard);
+                  else if (!requestProfileMenu()) navigate(PATHS.dashboard);
                 }}
               />
             </Box>

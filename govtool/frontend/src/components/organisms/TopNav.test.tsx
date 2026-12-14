@@ -230,6 +230,18 @@ describe("TopNav (desktop)", () => {
       expect(screen.queryByTestId("global-search-button")).toBeNull();
     });
 
+    it("asks before View profile leaves a wallet flow, as the nav links do", () => {
+      const onNavigateAway = vi.fn();
+      render(
+        <MemoryRouter initialEntries={["/my/drep/register"]}>
+          <TopNav onNavigateAway={onNavigateAway} />
+        </MemoryRouter>,
+      );
+      fireEvent.click(screen.getByTestId("wallet-menu-button"));
+      fireEvent.click(screen.getByTestId("view-profile-button"));
+      expect(onNavigateAway).toHaveBeenCalledWith("/dashboard");
+    });
+
     it("uses the connected nav ids", () => {
       renderAt("/dashboard");
       expect(screen.getByTestId("governance-actions-link")).toHaveAttribute(

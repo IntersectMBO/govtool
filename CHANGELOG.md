@@ -57,6 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A hard fork's Details tab shows the previous governance action when that action's index is 0, instead of leaving it out
+- Choosing another stake key without reloading shows that key's voting power, not the previous key's
 - Submitting a forum draft that holds unpublished changes to a published proposal updates that proposal instead of creating a new one and deleting the original with its comments, votes and polls
 - Dependencies patched for open security advisories in cross-spawn, ws, websocket-driver, react-router, effect, glob, minimatch, terser, joi, http-proxy-middleware and fflate
 - The DRep votes on a governance action no longer show negative shares and a not-voted figure above 100%. `/network/total-stake` answered 501 for every figure when the data source had no SPO stake total for the epoch, and the page then divided by minus the action's abstain stake. The db-sync and Koios providers now count a pool that db-sync leaves without a voting power, such as one that retired during the epoch, as 0 instead of dropping the SPO total; the route reports a figure it lacks as `null`; the page shows a role's amounts and says its percentages are not available while its total is unknown; and the DRep directory's Abstain and No Confidence options, which were blank, show their stake again [Issue 4321](https://github.com/IntersectMBO/govtool/issues/4321)

@@ -38,6 +38,26 @@ describe("useGetAdaHolderVotingPowerQuery", () => {
     expect(hook.result.current.votingPower).toBeUndefined();
   });
 
+  it("reads the new stake key's figure after a switch, not the old key's", async () => {
+    // /my/stake-key switches keys without a reload, and the bell reads once.
+    mocks.getAdaHolderVotingPower.mockImplementation(async ({ stakeKey }) => {
+      if (stakeKey === "stake_test1") return 1;
+      return 2;
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+    const hook = renderHook(
+      ({ stakeKey }) => useGetAdaHolderVotingPowerQuery(stakeKey, { refetchInterval: false }),
+      { initialProps: { stakeKey: "stake_test1" }, wrapper },
+    );
+    await waitFor(() => expect(hook.result.current.votingPower).toBe(1));
+
+    hook.rerender({ stakeKey: "stake_test2" });
+    await waitFor(() => expect(hook.result.current.votingPower).toBe(2));
+  });
+
   it("reports a figure it read, a real 0 included", async () => {
     mocks.getAdaHolderVotingPower.mockResolvedValue(0);
     const hook = render();

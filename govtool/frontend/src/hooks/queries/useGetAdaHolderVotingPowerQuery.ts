@@ -15,7 +15,8 @@ export const useGetAdaHolderVotingPowerQuery = (
   { refetchInterval = REFRESH_TIME }: Options = {},
 ) => {
   const { data, error, isLoading } = useQuery({
-    queryKey: [QUERY_KEYS.getAdaHolderVotingPowerKey],
+    // The stake key is in the key: /my/stake-key switches it without a reload.
+    queryKey: [QUERY_KEYS.getAdaHolderVotingPowerKey, stakeKey],
     queryFn: () => getAdaHolderVotingPower({ stakeKey }),
     enabled: !!stakeKey,
     refetchInterval,

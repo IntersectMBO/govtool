@@ -23,7 +23,7 @@ The 2025 Budget Proposals are a read-only [archive](./cardano-budget-proposals.m
 
 ## Verification of users by signing a message
 
-To enable GovTool to clearly identify users on the discussion forums and Proposal areas, the first time a user either proposes a Governance Action Proposal or participates in the discussion forum, they will be required to sign a message in their wallet ("Sign a transaction" in the Proposed Governance Actions tab's header, or "verify yourself by signing a transaction" in the forum). This is not a transaction: nothing is submitted to the blockchain. This identification of the users persists for the length of the user session. In other words, if you close your browser and come back, it's likely that you will be asked for another signing to re-identify yourself. There is no charge for this.
+To enable GovTool to clearly identify users on the discussion forums and Proposal areas, the first time a user either proposes a Governance Action Proposal or participates in the discussion forum, they will be required to sign a message in their wallet ("Sign a transaction" in the Proposed Governance Actions tab's header, or "verify yourself by signing a transaction" in the forum). This is not a transaction: nothing is submitted to the blockchain. This identification outlasts the browser session: if you close your browser and come back, reconnecting the same wallet signs you back in without another signature, for up to 7 days. After that, or if you have since signed in with a different wallet in the same browser, you will be asked to sign again to re-identify yourself. There is no charge for this.
 
 ## For DReps
 

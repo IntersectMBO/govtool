@@ -1,6 +1,7 @@
 import { Infinite, ProposalData } from "@models";
 
-import { API } from "../API";
+// Not API: a failed list read is the page's to show, not the error page's.
+import { GovernanceActionsAPI } from "../GovernanceActionsAPI";
 import { decodeCIP129Identifier, getFullGovActionId } from "@/utils";
 
 export type GetProposalsArguments = {
@@ -30,7 +31,7 @@ export const getProposals = async ({
 
     return rawSearchPhrase;
   })();
-  const response = await API.get<Infinite<ProposalData>>("/proposal/list", {
+  const response = await GovernanceActionsAPI.get<Infinite<ProposalData>>("/proposal/list", {
     params: {
       page,
       pageSize,

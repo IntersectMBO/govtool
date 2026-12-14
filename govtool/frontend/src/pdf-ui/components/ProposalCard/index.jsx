@@ -14,7 +14,8 @@ import { formatIsoDate } from '../../lib/utils';
 import EditProposalDialog from '../EditProposalDialog';
 import DeleteProposalModal from '../DeleteProposalModal';
 import { PdfStatusModal } from '../PdfModal';
-import { deleteProposal, getSingleProposal } from '../../lib/api';
+import { deleteProposal } from '../../lib/api';
+import { getDraftKind } from '../../lib/draftKind';
 import MarkdownTypography from '../../lib/markdownRenderer';
 import {
     cardBodySx,
@@ -70,22 +71,15 @@ const ProposalCard = ({
         setOpenEditDialog(false);
     };
 
-    // A draft row's id is its proposal's. "Save Draft" while editing a
-    // published proposal adds a draft revision under that proposal's id, and
-    // deleting it would delete the published proposal with its comments,
-    // votes and polls. Only a draft-only proposal is deleted: the public read
-    // refuses it (400), and returns content for a published one.
+    // Only a draft-only proposal is deleted: a draft revision shares its
+    // published proposal's id (lib/draftKind.js).
     const handleDeleteDraftClick = async () => {
         setLoading(true);
         try {
-            const published = await getSingleProposal(proposal?.id);
-            setDraftDeleteStep(
-                published?.attributes?.content ? 'revision' : 'confirm'
-            );
-        } catch (error) {
-            setDraftDeleteStep(
-                error?.response?.status === 400 ? 'confirm' : 'failed'
-            );
+            const kind = await getDraftKind(proposal?.id);
+            setDraftDeleteStep(kind === 'revision' ? 'revision' : 'confirm');
+        } catch {
+            setDraftDeleteStep('failed');
         } finally {
             setLoading(false);
         }

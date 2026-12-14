@@ -13,7 +13,12 @@ import {
     FlowPage,
 } from '../CreationGoveranceAction/StepLayout';
 import { useAppContext } from '../../context/context';
-import { createProposal, deleteProposal } from '../../lib/api';
+import {
+    createProposal,
+    createProposalContent,
+    deleteProposal,
+} from '../../lib/api';
+import { getDraftKind } from '../../lib/draftKind';
 import { isBlankValue } from '../../lib/utils';
 import CreateGA2 from '../../assets/svg/CreateGA2.jsx';
 import { useLocation } from 'react-router';
@@ -173,37 +178,51 @@ const CreateGovernanceActionDialog = ({ open = false, onClose = false }) => {
     // useEffect(() => {
     //     handleIsContinueDisabled()
     // },[proposalData])
+    // A draft opened from the list is either a proposal that exists only as
+    // a draft, which a new proposal replaces before it is deleted, or a
+    // draft revision of a published proposal, which shares that proposal's
+    // id (lib/draftKind.js). A revision is saved or published as new content
+    // of its proposal and never deleted: deleting it would delete the
+    // published proposal. A draft that cannot be identified saves nothing.
     const handleCreateProposal = async (isDraft = false) => {
         setLoading(true);
         try {
-            if (
-                !(
-                    proposalData?.proposal_id &&
-                    proposalData?.proposal_content_id
-                )
-            ) {
-                const { data } = await createProposal({
+            const draftKind = selectedDraftId
+                ? await getDraftKind(selectedDraftId)
+                : null;
+
+            if (draftKind === 'revision') {
+                const response = await createProposalContent({
                     ...proposalData,
+                    proposal_id: selectedDraftId,
                     is_draft: isDraft,
                 });
-                if (data && data?.attributes && data?.attributes?.proposal_id) {
-                    if (isDraft) {
-                        setShowDraftSuccessfulModal(true);
-                    } else {
-                        navigate(
-                            `/proposals/${data?.attributes?.proposal_id}`
-                        );
-                    }
+                if (!response) return undefined;
+                if (isDraft) {
+                    setShowDraftSuccessfulModal(true);
+                } else {
+                    navigate(`/proposals/${selectedDraftId}`);
+                }
+                return selectedDraftId;
+            }
 
-                    if (selectedDraftId) {
-                        handleDeleteProposal();
-                    }
+            const { data } = await createProposal({
+                ...proposalData,
+                is_draft: isDraft,
+            });
+            if (data && data?.attributes && data?.attributes?.proposal_id) {
+                if (isDraft) {
+                    setShowDraftSuccessfulModal(true);
+                } else {
+                    navigate(`/proposals/${data?.attributes?.proposal_id}`);
                 }
 
-                return data?.attributes?.proposal_id;
+                if (draftKind === 'draftOnly') {
+                    handleDeleteProposal();
+                }
             }
-        } catch (error) {
-            throw error;
+
+            return data?.attributes?.proposal_id;
         } finally {
             setLoading(false);
         }

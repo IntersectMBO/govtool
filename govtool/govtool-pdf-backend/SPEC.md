@@ -1177,10 +1177,14 @@ For the frontend work (D138: pdf-ui moves into `govtool/frontend`).
    `buildHardForkGovernanceAction`: submitting a hard-fork GA throws.
 5. `InformationStorageStep` reads `proposal_hard_fork_content.previous_ga_hash`
    etc. without `.data.attributes`, so hard-fork GA fields are `undefined`.
-6. Editing a published proposal and choosing "Save Draft" creates a draft
-   revision; opening that draft from the drafts list and submitting it creates a
-   **new** proposal and then `deleteProposal(selectedDraftId)` deletes the
-   original, with its comments, votes and polls.
+6. Fixed in the frontend: editing a published proposal and choosing "Save
+   Draft" creates a draft revision, and opening that draft from the drafts list
+   and submitting it used to create a **new** proposal and then delete the
+   original, with its comments, votes and polls. The dialog now asks
+   (`lib/draftKind.js`) and saves a revision as new content on the same
+   proposal. Saving a revision draft again still leaves the earlier draft
+   active, since no route retires a content row; both stay in the drafts list
+   until the revision is published.
 7. `createProposalContent(data, publish)`: `publish` is never passed.
 8. Comment reporting is broken end to end: `handleProceedReport` references an
    undefined `curComment` (and is undefined in `Subcomponent`), the report

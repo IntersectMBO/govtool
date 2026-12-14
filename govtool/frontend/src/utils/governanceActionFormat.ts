@@ -100,8 +100,9 @@ export type ActionPhase = "live" | "enacted" | "ratified" | "expired" | "dropped
 
 /**
  * Where an action stands for a card: its outcome when the row carries one
- * (/drep/getVotes rows do), else live until its expiry epoch has passed and
- * "closed" after, since expiry alone cannot tell ratified from expired.
+ * (no list row does yet; a details page passes its record's), else live until
+ * its expiry epoch has passed and "closed" after, since expiry alone cannot
+ * tell ratified from expired.
  */
 export const actionPhase = (
   { status, expiryEpochNo }: { status?: GovernanceActionStatus; expiryEpochNo?: number },

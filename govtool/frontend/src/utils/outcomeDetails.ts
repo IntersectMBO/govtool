@@ -79,10 +79,6 @@ export const treasuryWithdrawals = (
   );
 };
 
-/**
- * The three voting groups of an action: whether each votes on its type, and
- * its tally when the backend has one.
- */
 /** Which roles vote on an action of this type, with these parameters. */
 export const roleApplicability = ({
   type,

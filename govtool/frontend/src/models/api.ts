@@ -269,11 +269,11 @@ export type ProposalData = {
   }[];
   json?: Record<string, unknown>;
   /**
-   * Each role's tally, from the backend's cached snapshot; absent from a
-   * backend that does not send it yet, and empty where the provider has none.
+   * Each role's tally, once /proposal/list rows carry it (no backend sends it
+   * yet); empty where the provider has none.
    */
   voteAggregates?: GovernanceActionVoteAggregate[];
-  /** How the action ended; sent on /drep/getVotes rows, absent elsewhere. */
+  /** How the action ended, once /drep/getVotes rows carry it; no backend sends it yet. */
   status?: GovernanceActionStatus;
 } & SubmittedVotesData;
 

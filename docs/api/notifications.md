@@ -190,9 +190,10 @@ email off or removes it, and say so in the privacy policy before launch.
 
 ## What local mode does instead
 
-The frontend derives `drepChange` (inactive only: the ledger clears
-delegations to a DRep that retires, so a retirement shows as the delegation
-being removed), `delegationChange` (one per change against a stored snapshot,
+The frontend derives `drepChange` (inactive, or retired where a provider
+still reports the delegation; the ledger clears delegations to a DRep that
+retires and the providers then report none, so a retirement usually shows as
+the delegation being removed), `delegationChange` (one per change against a stored snapshot,
 and one per delegation transaction when the backend names it),
 `actionActivity` (actions voted on, decided in the past 30 days; those decided
 before the browser's first visit arrive read), `relevantAction` (for DReps and

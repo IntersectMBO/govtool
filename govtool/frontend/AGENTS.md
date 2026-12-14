@@ -67,8 +67,15 @@ validateStatus: () => true and check the status yourself, as
 getSystemFeatures.ts does. The live list (/proposal/list) and the DRep list
 (/drep/list) read through GovernanceActionsAPI: Home, /activity and the
 directory show their failure as LoadFailed or "—" instead of leaving the page.
-A governance action card takes its tallies and status from its list row
-(voteAggregates, status), never one record read per card.
+A governance action card takes its tallies and status from its list row,
+never one record read per card: voteAggregates on /proposal/list rows,
+vote_aggregates on /governance-actions rows and status on /drep/getVotes rows.
+No backend sends those list-row fields yet (only a /governance-actions detail
+has vote_aggregates and status), so until the backend change lands a card's
+tallies read "—", an Outcomes card shows none, and a decided action on the
+Voted on tab reads live until its expiry epoch passes, then closed. An
+action's details page reads its record once for the status
+(GovernanceActionDetailsCard), so it offers no vote form on a decided action.
 
 main.tsx turns off refetchOnMount and refetchOnWindowFocus, so a remount never
 refreshes data: every value a query depends on belongs in its queryKey.
@@ -241,7 +248,7 @@ inside the Dashboard route.
 
 A DRep directory card (organisms/DRepCard) reads nothing per card but its
 delegators (useDRepCardStats): participation needs that DRep's votes and every
-/governance-actions row, so only the profile and the dashboard show it.
+/governance-actions row, so only the DRep's own dashboard shows it.
 Delegators come from the row's delegatorCount (db-sync and Koios fill it), else
 the delegators route once drep.delegatorList is served; with neither, the
 registration date stands in.

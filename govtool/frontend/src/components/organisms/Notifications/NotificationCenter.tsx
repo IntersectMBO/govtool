@@ -18,6 +18,7 @@ import { describeNotification } from "./notificationContent";
 import {
   ActionLink,
   IconTile,
+  NotificationBoundary,
   SignInPanel,
   StatePanel,
   StatusChip,
@@ -138,7 +139,7 @@ const NotificationCard = ({
 };
 
 /** The Notification Center: filters, day groups, read state and paging. */
-export const NotificationCenter = () => {
+const NotificationCenterContent = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [filter, setFilter] = useState<NotificationFilter>("all");
@@ -330,3 +331,26 @@ export const NotificationCenter = () => {
     </PageContainer>
   );
 };
+
+/** Shown when the feed cannot be drawn (say, an item the screen cannot read). */
+const NotificationCenterFailed = () => {
+  const { t } = useTranslation();
+  return (
+    <PageContainer sx={{ py: 4 }}>
+      <StatePanel
+        body={t("notifications.errorBody")}
+        icon={<AlertTriangle size={22} />}
+        testId="notifications-render-failed"
+        title={t("notifications.errorTitle")}
+        tone="error"
+      />
+    </PageContainer>
+  );
+};
+
+/** The Notification Center, whose failure stays on this page, not the app. */
+export const NotificationCenter = () => (
+  <NotificationBoundary fallback={<NotificationCenterFailed />}>
+    <NotificationCenterContent />
+  </NotificationBoundary>
+);

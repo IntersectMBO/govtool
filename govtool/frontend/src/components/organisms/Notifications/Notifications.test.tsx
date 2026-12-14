@@ -163,6 +163,16 @@ describe("NotificationCenter", () => {
     expect(mocks.feed.signIn).toHaveBeenCalled();
   });
 
+  it("says the feed could not be shown rather than blanking the app when its data is unusable", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.feed = { ...feed(), throws: true };
+    renderIn(<NotificationCenter />);
+    expect(screen.getByTestId("notifications-render-failed")).toHaveTextContent(
+      "Notifications could not be loaded",
+    );
+    error.mockRestore();
+  });
+
   it("loads more", () => {
     mocks.feed = feed({ hasMore: true, total: 12 });
     renderIn(<NotificationCenter />);

@@ -48,6 +48,8 @@ const ProposedGovernanceActions = () => {
     const [types, setTypes] = useState([]);
     const [selectedTypes, setSelectedTypes] = useState([]);
     const [counts, setCounts] = useState(undefined);
+    // Bumped when a row is edited or deleted, which can change the counts.
+    const [countsKey, setCountsKey] = useState(0);
     const [areFiltersOpen, setAreFiltersOpen] = useState(false);
     const [showCreateGADialog, setShowCreateGADialog] = useState(false);
     const countsRequest = useRef(0);
@@ -75,7 +77,8 @@ const ProposedGovernanceActions = () => {
 
     const typeIds = useMemo(() => types.map((type) => type?.id), [types]);
 
-    // The sidebar counts follow the search; a later search wins.
+    // The sidebar counts follow the search and the rows' changes; a later
+    // request wins.
     useEffect(() => {
         if (!typeIds.length) return;
         const current = countsRequest.current + 1;
@@ -91,7 +94,7 @@ const ProposedGovernanceActions = () => {
             .catch(() => {
                 if (countsRequest.current === current) setCounts(undefined);
             });
-    }, [search, typeIds]);
+    }, [search, typeIds, countsKey]);
 
     const sort = (
         dateOptions.find((option) => option.key === dateKey) ?? dateOptions[0]
@@ -204,6 +207,7 @@ const ProposedGovernanceActions = () => {
                 )}
                 <Box sx={{ minWidth: 0 }}>
                     <ProposalRows
+                        onChange={() => setCountsKey((key) => key + 1)}
                         search={search}
                         sort={sort}
                         statuses={STATUSES}

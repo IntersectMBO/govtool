@@ -12,8 +12,10 @@ import {
 } from '../../lib/proposalList';
 import ProposalRow from '../ProposalRow';
 
-// The proposals matching the page's filters, one page at a time.
-const ProposalRows = ({ search, typeIds, statuses, sort }) => {
+// The proposals matching the page's filters, one page at a time. onChange
+// runs when a row was edited or deleted, so the page can refresh what it
+// derives from the same proposals (the type counts).
+const ProposalRows = ({ search, typeIds, statuses, sort, onChange }) => {
     const filterKey = JSON.stringify({ search, typeIds, statuses, sort });
     const [paging, setPaging] = useState({ key: filterKey, page: 1 });
     const [rows, setRows] = useState([]);
@@ -61,7 +63,9 @@ const ProposalRows = ({ search, typeIds, statuses, sort }) => {
     }, [filterKey, page, refreshKey]);
 
     const refresh = (value) => {
-        if (value) setRefreshKey((key) => key + 1);
+        if (!value) return;
+        setRefreshKey((key) => key + 1);
+        onChange?.();
     };
 
     if (state === 'loading' && rows.length === 0) {

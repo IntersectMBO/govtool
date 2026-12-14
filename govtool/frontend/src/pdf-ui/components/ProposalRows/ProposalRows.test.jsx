@@ -13,9 +13,16 @@ vi.mock('../../lib/api', () => ({
         }),
 }));
 
+// A row reports an edit or a delete through setShouldRefresh(true).
 vi.mock('../ProposalRow', () => ({
-    default: ({ proposal }) => (
-        <div data-testid='row'>{proposal.attributes.content.attributes.prop_name}</div>
+    default: ({ proposal, setShouldRefresh }) => (
+        <div data-testid='row'>
+            {proposal.attributes.content.attributes.prop_name}
+            <button
+                data-testid={`change-${proposal.id}`}
+                onClick={() => setShouldRefresh(true)}
+            />
+        </div>
     ),
 }));
 
@@ -89,6 +96,15 @@ describe('ProposalRows', () => {
         await answer(api.resolvers.length - 1, [], 20);
         await waitFor(() => expect(api.calls.at(-1)).toContain('pagination[page]=2'));
         expect(screen.queryByTestId('proposals-empty-state')).toBeNull();
+    });
+
+    it('reloads and tells the page when a row changed', async () => {
+        const onChange = vi.fn();
+        render(<ProposalRows {...props} onChange={onChange} />);
+        await answer(0, ['P0', 'P1']);
+        fireEvent.click(screen.getByTestId('change-0-1'));
+        expect(onChange).toHaveBeenCalledTimes(1);
+        await waitFor(() => expect(api.calls).toHaveLength(2));
     });
 
     it('says so when the forum cannot be reached', async () => {

@@ -42,6 +42,7 @@ const mocks = vi.hoisted(() => ({
   delegators: {} as Record<string, unknown>,
   history: {} as Record<string, unknown>,
   delegationHistory: {} as Record<string, unknown>,
+  documentStatus: undefined as string | undefined,
   growth: {} as Record<string, unknown>,
   discussions: {} as Record<string, unknown>,
   rationale: { voteContextText: "Because it funds tooling.", isLoading: false, valid: true },
@@ -54,6 +55,9 @@ vi.mock("@/context/featureFlag", () => ({
 }));
 vi.mock("@/context/snackbar", () => ({ useSnackbar: () => ({ addSuccessAlert: vi.fn() }) }));
 vi.mock("@/components/molecules/Share", () => ({ Share: () => null }));
+vi.mock("@/hooks/queries/useDRepMetadataStatus", () => ({
+  useDRepMetadataStatus: () => ({ status: mocks.documentStatus, isValidating: false }),
+}));
 vi.mock("@/hooks/queries/useGetDrepDetailsQuery", () => ({
   useGetDRepDetailsQuery: () => ({ dRep: mocks.dRep, isLoading: mocks.dRep === undefined }),
 }));
@@ -178,6 +182,7 @@ beforeEach(() => {
   mocks.delegators = query();
   mocks.history = query();
   mocks.delegationHistory = query();
+  mocks.documentStatus = undefined;
   mocks.growth = query();
   mocks.discussions = query({ isForumEnabled: false });
 });
@@ -345,6 +350,33 @@ describe("DRepDashboard", () => {
     expect(rows[1]).toHaveTextContent("Yourself");
     // An undated delegation shows its epoch, as the History Log does.
     expect(rows[1]).toHaveTextContent("Epoch 8");
+  });
+
+  it("names a past DRep only from a document that passed its check", () => {
+    const cip129 = (hash: string) =>
+      bech32.encode("drep", bech32.toWords(Buffer.concat([Buffer.from([0x22]), Buffer.from(hash, "hex")])));
+    mocks.dRep = { ...mocks.dRep, givenName: "Robin" };
+    mocks.delegationHistory = query({
+      isServed: true,
+      data: {
+        elements: [
+          { target: { type: "drep", dRepId: cip129("ef".repeat(28)) }, at: { epoch: 10, time: null }, txHash: "t2" },
+        ],
+        total: 1,
+        page: 1,
+        pageSize: 100,
+      },
+    });
+    const showRow = () => {
+      renderAt("/dashboard?tab=governance");
+      fireEvent.click(screen.getByTestId("drep-activity-tab-delegations"));
+      return screen.getAllByTestId("drep-delegation-row")[0];
+    };
+    expect(showRow()).toHaveTextContent("Robin");
+    cleanup();
+
+    mocks.documentStatus = "INVALID_HASH";
+    expect(showRow()).not.toHaveTextContent("Robin");
   });
 
   it("lists only the wallet's own submissions, once records carry a return address", async () => {

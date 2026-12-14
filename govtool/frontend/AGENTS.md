@@ -253,10 +253,13 @@ sent. Never latestRegistrationDate, which an update moves
 (docs/api/drep-dashboard.md).
 Participation counts from registeredEpochOf: the row's registrationEpoch, else
 the registration date placed by epoch; never latestRegistrationDate. With
-neither, the rate is unknown ("—"), not counted from epoch 0. A DRep's name
-and bio show nowhere once its CIP-119 document failed its check
-(hooks/queries/useDRepMetadataStatus.ts, which shares validateMetadata's cache
-key, and utils/dRepDocument.ts trustedDRepText).
+neither, the rate is unknown ("—"), not counted from epoch 0. Another DRep's
+name, initials and bio show nowhere once its CIP-119 document failed its check
+(cards, profile, breadcrumb, Home's leaderboard, search, the delegation review,
+delegation history and notifications), through
+hooks/queries/useDRepMetadataStatus.ts, which shares validateMetadata's cache
+key and asks again after a failed request, and utils/dRepDocument.ts
+trustedDRepText. A wallet's own dashboard still greets it by its own name.
 
 A registered DRep's /dashboard is organisms/DRepDashboard, tabbed by the tab
 query parameter; DashboardCards still builds its wallet and action cards, and

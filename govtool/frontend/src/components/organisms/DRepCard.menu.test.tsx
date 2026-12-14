@@ -19,6 +19,7 @@ const stats = vi.hoisted(() => ({
   },
 }));
 const alerts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), openModal: vi.fn() }));
+const validation = vi.hoisted(() => ({ status: undefined as string | undefined }));
 
 vi.mock("@hooks", () => ({ useTranslation }));
 vi.mock("@context", () => ({
@@ -26,7 +27,9 @@ vi.mock("@context", () => ({
   useSnackbar: () => ({ addErrorAlert: alerts.error, addSuccessAlert: alerts.success }),
 }));
 vi.mock("@/hooks/mutations", () => ({
-  useValidateMutation: () => ({ validateMetadata: vi.fn() }),
+  useValidateMutation: () => ({
+    validateMetadata: async () => ({ status: validation.status }),
+  }),
 }));
 vi.mock("@/hooks/queries/useDRepDashboard", () => ({
   useDRepCardStats: () => stats.value,
@@ -57,6 +60,18 @@ const renderCard = (isConnected = false) =>
 describe("DRepCard", () => {
   beforeEach(() => {
     stats.value = { ...stats.value, delegators: 920, areDelegatorsServed: true };
+    validation.status = undefined;
+  });
+
+  it("takes no initials from a document that failed its check", async () => {
+    validation.status = "INVALID_HASH";
+    render(
+      <MemoryRouter>
+        <DRepCard dRep={{ ...dRep, url: "https://example.org/drep.jsonld" }} isConnected={false} onDelegate={vi.fn()} />
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(screen.getByText("DR")).toBeInTheDocument());
+    expect(screen.queryByText("AR")).toBeNull();
   });
 
   it("shows voting power and delegators, leaving participation to the profile", () => {

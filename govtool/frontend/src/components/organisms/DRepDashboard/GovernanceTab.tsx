@@ -27,6 +27,8 @@ import { useSnackbar } from "@/context/snackbar";
 import { useGetAdaHolderCurrentDelegationQuery } from "@/hooks/queries/useGetAdaHolderCurrentDelegationQuery";
 import { useGetAdaHolderVotingPowerQuery } from "@/hooks/queries/useGetAdaHolderVotingPowerQuery";
 import { useGetDRepDetailsQuery } from "@/hooks/queries/useGetDrepDetailsQuery";
+import { useDRepMetadataStatus } from "@/hooks/queries/useDRepMetadataStatus";
+import { trustedDRepText } from "@/utils/dRepDocument";
 import { useGetVoteContextTextFromFile } from "@/hooks/queries/useGetVoteContextTextFromFile";
 import {
   useDelegationHistory,
@@ -575,9 +577,12 @@ const DelegationName = ({ row, ownId }: { row: DelegationRowData; ownId: string 
   // hashes; every older row is looked up too, for its name.
   const isOwn = row.type === "drep" && sameDRep(row.dRepId, ownId);
   const { dRep } = useGetDRepDetailsQuery(row.type === "drep" ? row.dRepId : undefined, { enabled: row.type === "drep" && !!row.dRepId && !isOwn });
+  // No name from a document that failed its check.
+  const { status } = useDRepMetadataStatus(dRep?.url, dRep?.metadataHash);
   if (row.type !== "drep") return <>{t(`drepDashboard.governance.delegations.${row.type}`)}</>;
   if (isOwn || sameDRep(dRep?.drepId, ownId)) return <>{t("drepDashboard.governance.delegations.yourself")}</>;
-  return <>{dRep?.givenName || shortId(row.dRepId ?? "", 10, 6)}</>;
+  const givenName = dRep ? trustedDRepText(dRep, status).givenName : undefined;
+  return <>{givenName || shortId(row.dRepId ?? "", 10, 6)}</>;
 };
 
 const MyDelegations = ({ data }: { data: DashboardData }) => {

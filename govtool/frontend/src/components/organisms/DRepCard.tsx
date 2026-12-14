@@ -274,7 +274,8 @@ export const DRepCard = ({
               width: 40,
             }}
           >
-            {dRepInitials(givenName)}
+            {/* Not from a document that failed its check. */}
+            {dRepInitials(metadataStatus ? undefined : givenName)}
           </Avatar>
         )}
         <Box sx={{ display: "flex", flex: 1, flexDirection: "column", gap: 0.5, minWidth: 0 }}>

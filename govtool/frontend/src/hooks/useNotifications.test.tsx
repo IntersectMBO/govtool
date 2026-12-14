@@ -29,6 +29,7 @@ const mocks = vi.hoisted(() => ({
   actions: {} as Record<string, unknown>,
   votingPowerArgs: [] as unknown[][],
   actionsArgs: [] as unknown[][],
+  documentStatus: undefined as string | undefined,
 }));
 
 vi.mock("@context", () => ({
@@ -56,6 +57,9 @@ vi.mock("@/services/requests/governanceActions", () => ({
 
 vi.mock("@/hooks/queries/useGetAdaHolderCurrentDelegationQuery", () => ({
   useGetAdaHolderCurrentDelegationQuery: () => mocks.delegation,
+}));
+vi.mock("@/hooks/queries/useDRepMetadataStatus", () => ({
+  useDRepMetadataStatus: () => ({ status: mocks.documentStatus, isValidating: false }),
 }));
 vi.mock("@/hooks/queries/useGetDrepDetailsQuery", () => ({
   useGetDRepDetailsQuery: (id?: string) => ({
@@ -126,6 +130,7 @@ describe("useNotifications", () => {
     mocks.actions = { actions: [], isError: false };
     mocks.votingPowerArgs = [];
     mocks.actionsArgs = [];
+    mocks.documentStatus = undefined;
   });
 
   it("works out notifications in the browser while no service runs", async () => {
@@ -136,6 +141,18 @@ describe("useNotifications", () => {
     expect(result.current.unread).toBe(1);
     expect(result.current.capabilities.email).toBe(false);
     expect(result.current.isError).toBe(false);
+  });
+
+  it("names the delegated DRep only from a document that passed its check", async () => {
+    const named = renderHook(() => useNotifications(), { wrapper });
+    await waitFor(() => expect(named.result.current.items).toHaveLength(1));
+    expect(named.result.current.items[0].data).toMatchObject({ dRepName: "Hazel Pool" });
+    named.unmount();
+
+    mocks.documentStatus = "INVALID_HASH";
+    const unnamed = renderHook(() => useNotifications(), { wrapper });
+    await waitFor(() => expect(unnamed.result.current.items).toHaveLength(1));
+    expect(unnamed.result.current.items[0].data).toMatchObject({ dRepName: null });
   });
 
   it("reads the voting power once rather than polling it from the bell", async () => {

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { useTranslation } from "react-i18next";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,6 +14,7 @@ import { DRepDetailsCard } from "./DRepDetailsCard";
 const mocks = vi.hoisted(() => ({
   votingPower: undefined as number | undefined,
   isVotingPowerUnavailable: false,
+  validationStatus: undefined as string | undefined,
 }));
 
 vi.mock("@hooks", () => ({
@@ -37,7 +38,9 @@ vi.mock("@context", () => ({
 }));
 
 vi.mock("@/hooks/mutations", () => ({
-  useValidateMutation: () => ({ validateMetadata: vi.fn() }),
+  useValidateMutation: () => ({
+    validateMetadata: async () => ({ status: mocks.validationStatus }),
+  }),
 }));
 
 // The votes table, the delegation review and the share dialog read through
@@ -67,6 +70,23 @@ const renderCard = (props: { isMe?: boolean; isMyDrep?: boolean }) =>
       <DRepDetailsCard dRepData={dRep} isConnected {...props} />
     </MemoryRouter>,
   );
+
+describe("DRepDetailsCard document check", () => {
+  it("takes no initials from a document that failed its check", async () => {
+    mocks.validationStatus = "INVALID_HASH";
+    render(
+      <MemoryRouter>
+        <DRepDetailsCard
+          dRepData={{ ...dRep, givenName: "Alice Brown", url: "https://example.org/drep.jsonld" }}
+          isConnected
+        />
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(screen.getByText("DR")).toBeInTheDocument());
+    expect(screen.queryByText("AB")).toBeNull();
+    mocks.validationStatus = undefined;
+  });
+});
 
 describe("DRepDetailsCard delegation banner", () => {
   beforeEach(() => {

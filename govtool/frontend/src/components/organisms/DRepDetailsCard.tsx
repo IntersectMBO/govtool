@@ -180,7 +180,8 @@ export const DRepDetailsCard = ({
                 width: 64,
               }}
             >
-              {dRepInitials(dRepData.givenName)}
+              {/* Not from a document that failed its check. */}
+              {dRepInitials(metadataStatus ? undefined : dRepData.givenName)}
             </Avatar>
           )}
           <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5, minWidth: 0 }}>

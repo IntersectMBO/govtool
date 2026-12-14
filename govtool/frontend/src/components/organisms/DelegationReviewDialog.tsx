@@ -23,6 +23,8 @@ import {
 } from "@utils";
 import { ds, PILL_TONES, RADIUS } from "@/consts/designTokens";
 import { TransactionProgress } from "@/components/molecules/TransactionProgress";
+import { useDRepMetadataStatus } from "@/hooks/queries/useDRepMetadataStatus";
+import { trustedDRepText } from "@/utils/dRepDocument";
 
 export type DelegationStep =
   | "review"
@@ -37,7 +39,7 @@ const TAKING_LONGER_AFTER_MS = 60_000;
 
 type Props = {
   /** The DRep to delegate to; the dialog is closed while this is undefined. */
-  dRep?: Pick<DRepData, "drepId" | "view" | "givenName" | "isScriptBased">;
+  dRep?: Pick<DRepData, "drepId" | "view" | "givenName" | "isScriptBased" | "url" | "metadataHash">;
   onClose: () => void;
   /** Builds, signs and submits the delegation (useDelegateTodRep's delegate). */
   onConfirm: () => Promise<void>;
@@ -107,6 +109,8 @@ export const DelegationReviewDialog = ({ dRep, onClose, onConfirm, onViewDRep }:
   const { voter } = useGetVoterInfo();
   const { votingPower } = useGetAdaHolderVotingPowerQuery(stakeKey);
   const { currentDelegation } = useGetAdaHolderCurrentDelegationQuery(stakeKey);
+  // The directory card already checked this document, so this costs no request.
+  const { status: documentStatus } = useDRepMetadataStatus(dRep?.url, dRep?.metadataHash);
   const [step, setStep] = useState<DelegationStep>("review");
   const [isDelegating, setIsDelegating] = useState(false);
   const [txHash, setTxHash] = useState<string>();
@@ -173,7 +177,10 @@ export const DelegationReviewDialog = ({ dRep, onClose, onConfirm, onViewDRep }:
 
   if (!dRep) return null;
 
-  const name = dRep.givenName || `${dRep.view.slice(0, 12)}…${dRep.view.slice(-6)}`;
+  // No name from a document that failed its check, as the card shows none.
+  const name =
+    trustedDRepText(dRep, documentStatus).givenName ||
+    `${dRep.view.slice(0, 12)}…${dRep.view.slice(-6)}`;
   const cip129Id = encodeCIP129Identifier({
     txID: `${dRep.isScriptBased ? "23" : "22"}${dRep.drepId}`,
     bech32Prefix: "drep",

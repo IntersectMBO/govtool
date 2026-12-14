@@ -13,6 +13,7 @@ import { useGetAdaHolderCurrentDelegationQuery } from "@/hooks/queries/useGetAda
 import { useGetAdaHolderVotingPowerQuery } from "@/hooks/queries/useGetAdaHolderVotingPowerQuery";
 import { useDRepDashboardActions } from "@/hooks/queries/useDRepDashboard";
 import { useGetDRepDetailsQuery } from "@/hooks/queries/useGetDrepDetailsQuery";
+import { useDRepMetadataStatus } from "@/hooks/queries/useDRepMetadataStatus";
 import { useGetDRepVotesByIdQuery } from "@/hooks/queries/useGetDRepVotesByIdQuery";
 import { useGetLiveProposalsQuery } from "@/hooks/queries/useGetLiveProposalsQuery";
 import { useGetVoterInfo } from "@/hooks/queries/useGetVoterInfoQuery";
@@ -36,6 +37,7 @@ import {
   signInToNotifications,
 } from "@/services/requests/notifications";
 import { AutomatedVotingOptionCurrentDelegation } from "@/types/automatedVotingOptions";
+import { trustedDRepText } from "@/utils/dRepDocument";
 import { decidedStatus } from "@/utils/governanceActionFormat";
 import { hasLoadFailed } from "@/utils/loadFailed";
 import {
@@ -184,6 +186,8 @@ export const useNotifications = ({
       ? view
       : undefined;
   const { dRep } = useGetDRepDetailsQuery(isLocal ? delegatedView : undefined);
+  // No name from a document that failed its check, as the directory shows none.
+  const { status: dRepDocumentStatus } = useDRepMetadataStatus(dRep?.url, dRep?.metadataHash);
   // Read once: the bell is on every page, and a card's figure need not tick.
   const { votingPower } = useGetAdaHolderVotingPowerQuery(isLocal ? stakeKey : undefined, {
     refetchInterval: false,
@@ -256,7 +260,7 @@ export const useNotifications = ({
         delegatedDRep: dRep && {
           view: dRep.view,
           status: dRep.status,
-          givenName: dRep.givenName || null,
+          givenName: trustedDRepText(dRep, dRepDocumentStatus).givenName ?? null,
         },
         votes: dRepVotes,
         voteRelation: isVoter ? "voted" : "dRepVoted",
@@ -275,6 +279,7 @@ export const useNotifications = ({
     isDelegationSettled,
     currentDelegation,
     dRep,
+    dRepDocumentStatus,
     dRepVotes,
     isVoter,
     live,

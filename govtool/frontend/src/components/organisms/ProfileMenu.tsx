@@ -193,7 +193,9 @@ export const ProfileMenu = () => {
   const isVoter = isDRep || isDirectVoter;
 
   // Read only while the menu is open: it is the only place showing them.
-  const { dRep } = useGetDRepDetailsQuery(dRepID, { enabled: isOpen && isDRep && !!dRepID });
+  // A direct voter is a DRep without an anchor to the ledger: an exact id
+  // finds its row too, and it goes inactive the same way.
+  const { dRep } = useGetDRepDetailsQuery(dRepID, { enabled: isOpen && isVoter && !!dRepID });
   const { votes } = useDRepDashboardVotes(isOpen && isVoter ? dRepID : undefined);
   const close = () => setIsOpen(false);
   const { liveProposals, liveProposalsTotal, areLiveProposalsLoading } = useGetLiveProposalsQuery();
@@ -215,20 +217,19 @@ export const ProfileMenu = () => {
     : address && `${address.slice(0, 9)}…${address.slice(-4)}`;
 
   const roles: Role[] = [];
+  // No badge until the DRep list says whether the voter is active.
+  const isInactive = dRep?.status === "Inactive";
+  const activity = {
+    status: dRep
+      ? t(isInactive ? "accountMenu.statuses.inactive" : "accountMenu.statuses.active")
+      : undefined,
+    tone: isInactive ? "neutral" : "success",
+  } as const;
   if (isDirectVoter) {
-    roles.push({ id: "direct-voter", label: t("accountMenu.directVoter"), status: t("accountMenu.statuses.active"), tone: "success" });
+    roles.push({ id: "direct-voter", label: t("accountMenu.directVoter"), ...activity });
   }
   if (isDRep) {
-    // No badge until the DRep list says whether it is active.
-    const isInactive = dRep?.status === "Inactive";
-    roles.push({
-      id: "drep",
-      label: t("accountMenu.drep"),
-      status: dRep
-        ? t(isInactive ? "accountMenu.statuses.inactive" : "accountMenu.statuses.active")
-        : undefined,
-      tone: isInactive ? "neutral" : "success",
-    });
+    roles.push({ id: "drep", label: t("accountMenu.drep"), ...activity });
   } else if (isRetired) {
     roles.push({ id: "drep", label: t("accountMenu.drep"), status: t("accountMenu.statuses.retired"), tone: "warning" });
   }

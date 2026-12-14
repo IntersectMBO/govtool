@@ -11,6 +11,13 @@ import { RegisterAsDirectVoter } from "./RegisterAsDirectVoter";
 
 const state = vi.hoisted(() => ({
   voter: { isRegisteredAsSoleVoter: false, isRegisteredAsDRep: false },
+  pending: {} as Record<string, { transactionHash: string }>,
+  navigate: vi.fn(),
+}));
+
+vi.mock("react-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("react-router")>()),
+  useNavigate: () => state.navigate,
 }));
 
 vi.mock("@emurgo/cardano-serialization-lib-asmjs", () => ({
@@ -26,6 +33,7 @@ vi.mock("@context", () => ({
     buildVoteDelegationCert: async () => ({}),
     dRepID: "ab".repeat(28),
     isStakeKeyRegistered: () => true,
+    pendingTransaction: state.pending,
   }),
 }));
 vi.mock("@hooks", () => ({
@@ -48,8 +56,8 @@ vi.mock("@organisms", () => ({
   WrongRouteInfo: ({ title }: { title: string }) => <p>{title}</p>,
 }));
 vi.mock("@/components/organisms/DirectVoterRegistrationDialog", () => ({
-  DirectVoterRegistrationDialog: ({ txHash }: { txHash: string }) => (
-    <p data-testid="direct-voter-dialog">{txHash}</p>
+  DirectVoterRegistrationDialog: ({ txHash, onClose }: { txHash: string; onClose: () => void }) => (
+    <button data-testid="direct-voter-dialog" onClick={onClose} type="button">{txHash}</button>
   ),
 }));
 
@@ -63,6 +71,27 @@ const renderPage = () =>
 describe("RegisterAsDirectVoter", () => {
   beforeEach(() => {
     state.voter = { isRegisteredAsSoleVoter: false, isRegisteredAsDRep: false };
+    state.pending = {};
+    state.navigate.mockReset();
+  });
+
+  it("follows a registration still pending when the page is opened again", () => {
+    state.pending = { registerAsDirectVoter: { transactionHash: "tx-0" } };
+    const { rerender } = renderPage();
+    expect(screen.getByTestId("direct-voter-dialog")).toHaveTextContent("tx-0");
+
+    // It lands: no longer pending, and the voter is a direct voter now.
+    state.pending = {};
+    state.voter = { isRegisteredAsSoleVoter: true, isRegisteredAsDRep: false };
+    rerender(<MemoryRouter><RegisterAsDirectVoter /></MemoryRouter>);
+    expect(screen.getByTestId("direct-voter-dialog")).toHaveTextContent("tx-0");
+  });
+
+  it("leaves for the dashboard when the dialog closes, not back to a second Register", async () => {
+    renderPage();
+    fireEvent.click(screen.getByText("register"));
+    fireEvent.click(await screen.findByTestId("direct-voter-dialog"));
+    expect(state.navigate).toHaveBeenCalledWith("/dashboard");
   });
 
   it("follows the submitted registration in its dialog, even once it lands", async () => {

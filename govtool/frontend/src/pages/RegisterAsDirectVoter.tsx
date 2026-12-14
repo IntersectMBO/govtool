@@ -41,7 +41,15 @@ export const RegisterAsDirectVoter = () => {
     buildVoteDelegationCert,
     dRepID,
     isStakeKeyRegistered,
+    pendingTransaction,
   } = useCardano();
+  // This visit's registration, or one still pending from an earlier visit,
+  // kept once seen so the dialog stays when it lands and stops pending.
+  const pendingTx = pendingTransaction?.registerAsDirectVoter?.transactionHash;
+  const followedTx = submittedTx ?? pendingTx;
+  useEffect(() => {
+    if (pendingTx) setSubmittedTx((current) => current ?? pendingTx);
+  }, [pendingTx]);
 
   const onRegister = useCallback(async () => {
     setIsLoading(true);
@@ -103,7 +111,7 @@ export const RegisterAsDirectVoter = () => {
     );
 
   // Not while the dialog follows this registration: it lands mid-way.
-  if (voter?.isRegisteredAsSoleVoter && !submittedTx)
+  if (voter?.isRegisteredAsSoleVoter && !followedTx)
     return (
       <CenteredBoxPageWrapper pageTitle={pageTitle}>
         <WrongRouteInfo
@@ -150,12 +158,14 @@ export const RegisterAsDirectVoter = () => {
         isLoadingActionButton={isLoading}
         backButtonText={t("cancel")}
       />
-      {submittedTx && (
+      {followedTx && (
         <DirectVoterRegistrationDialog
           onBackToDashboard={() => navigate(PATHS.dashboard)}
-          onClose={() => setSubmittedTx(undefined)}
+          // Back on this page would offer a second registration while the
+          // first is pending; the dashboard card follows it instead.
+          onClose={() => navigate(PATHS.dashboard)}
           onViewGovernanceActions={() => navigate(PATHS.governanceActions)}
-          txHash={submittedTx}
+          txHash={followedTx}
         />
       )}
     </CenteredBoxPageWrapper>

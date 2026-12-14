@@ -35,7 +35,9 @@ vi.mock("@/hooks/queries/useGetVoterInfoQuery", () => ({
   useGetVoterInfo: () => ({ voter: mocks.voter }),
 }));
 vi.mock("@/hooks/queries/useGetDrepDetailsQuery", () => ({
-  useGetDRepDetailsQuery: () => ({ dRep: mocks.dRep }),
+  useGetDRepDetailsQuery: (_id: unknown, options?: { enabled?: boolean }) => ({
+    dRep: options?.enabled ? mocks.dRep : undefined,
+  }),
 }));
 vi.mock("@/hooks/queries/useDRepDashboard", () => ({
   useDRepDashboardVotes: (dRepID?: string) => ({ votes: dRepID ? mocks.votes : undefined }),
@@ -116,8 +118,15 @@ describe("ProfileMenu", () => {
     expect(within(menu).queryByTestId("profile-menu-history")).toBeNull();
   });
 
+  it("marks an inactive direct voter, as the ledger does any DRep", () => {
+    mocks.voter = { ...NOT_A_VOTER, isRegisteredAsSoleVoter: true };
+    mocks.dRep = { status: "Inactive" };
+    expect(within(open()).getByTestId("profile-role-direct-voter")).toHaveTextContent("Inactive");
+  });
+
   it("shows a direct voter's role and what is left to vote on", () => {
     mocks.voter = { ...NOT_A_VOTER, isRegisteredAsSoleVoter: true };
+    mocks.dRep = { status: "Active" };
     mocks.live = [{ txHash: "a", index: 0 }, { txHash: "b", index: 0 }, { txHash: "c", index: 0 }];
     mocks.votes = [{ proposal: { txHash: "a", index: 0 } }];
     const menu = open();

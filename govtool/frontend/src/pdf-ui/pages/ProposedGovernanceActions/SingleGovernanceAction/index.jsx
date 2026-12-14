@@ -441,15 +441,6 @@ const SingleGovernanceAction = ({ id }) => {
         }, 2000);
     };
 
-    // ShareDialog copies the link itself. A click on its copy button reaches
-    // this wrapper through React's tree (the dialog is a portal), so the page
-    // still confirms the copy beside the share button, as its menu did.
-    const handleShareDialogClick = (event) => {
-        if (event.target?.closest?.('[data-testid="copy-link"]')) {
-            disableShareClick();
-        }
-    };
-
     const [anchorEl, setAnchorEl] = useState(null);
     const open = Boolean(anchorEl);
     const handleClick = () => {
@@ -1034,18 +1025,16 @@ const SingleGovernanceAction = ({ id }) => {
                                         Link copied
                                     </Box>
                                 )}
-                                <Box
-                                    component='span'
-                                    onClick={handleShareDialogClick}
-                                    sx={{ display: 'inline-flex' }}
-                                >
-                                    <ShareDialog
-                                        buttonTestId='share-button'
-                                        copyTestId='copy-link'
-                                        kind='proposal'
-                                        link={`${proposalLink}${id}`}
-                                    />
-                                </Box>
+                                {/* ShareDialog copies the link itself; the page
+                                    confirms it beside the share button only
+                                    once the clipboard has it. */}
+                                <ShareDialog
+                                    buttonTestId='share-button'
+                                    copyTestId='copy-link'
+                                    kind='proposal'
+                                    link={`${proposalLink}${id}`}
+                                    onCopied={disableShareClick}
+                                />
                                 {user && isAuthor && !isSubmitted && (
                                     <>
                                         <ButtonBase

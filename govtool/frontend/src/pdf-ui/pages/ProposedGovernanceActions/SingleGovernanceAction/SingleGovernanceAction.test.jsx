@@ -200,6 +200,19 @@ describe('SingleGovernanceAction', () => {
         );
     });
 
+    it('confirms nothing when the browser refuses the copy', async () => {
+        const writeText = vi.fn().mockRejectedValue(new Error('denied'));
+        Object.assign(navigator, { clipboard: { writeText } });
+        await renderPage(treasury());
+        fireEvent.click(screen.getByTestId('share-button'));
+        await act(async () => {
+            fireEvent.click(screen.getByTestId('copy-link'));
+        });
+        expect(writeText).toHaveBeenCalled();
+        expect(screen.queryByTestId('copy-link-text')).toBeNull();
+        expect(screen.queryByText(/copied/i)).toBeNull();
+    });
+
     it('links a submitted proposal to its vote', async () => {
         await renderPage(
             treasury({

@@ -1,17 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 
 import "@/i18n";
 import type { VoterInfo } from "@/models";
 
 import { RetiredDRepDashboard } from "./RetiredDRepDashboard";
-import { ShareDRepDialog } from "./ShareDRepDialog";
+import { ShareDialog, ShareDRepDialog } from "./ShareDRepDialog";
 
 const mocks = vi.hoisted(() => ({
   history: {} as Record<string, unknown>,
   votes: [] as unknown[],
   dRep: {} as Record<string, unknown>,
+  growth: { isServed: false } as Record<string, unknown>,
+  votesState: { isLoading: false, isError: false },
 }));
 
 vi.mock("@/context/appContext", () => ({
@@ -176,8 +178,35 @@ describe("ShareDRepDialog", () => {
     expect(writeText).toHaveBeenCalledWith(link);
     const x = screen.getByTestId("share-drep-x");
     expect(x.getAttribute("href")).toContain(encodeURIComponent(link));
+    // Also shared from other people's profiles, so never "My DRep profile".
+    expect(x.getAttribute("href")).toContain(encodeURIComponent("A DRep profile on GovTool"));
     expect(x).toHaveAttribute("rel", "noopener noreferrer");
     expect(x).toHaveAttribute("target", "_blank");
     expect(screen.getByTestId("share-drep-email").getAttribute("href")).toMatch(/^mailto:\?/);
+  });
+
+  it("reports a copy to onCopied only once the clipboard took it", async () => {
+    const onCopied = vi.fn();
+    Object.assign(navigator, { clipboard: { writeText: vi.fn(() => Promise.resolve()) } });
+    render(<ShareDialog link={link} onCopied={onCopied} />);
+    fireEvent.click(screen.getByTestId("share-drep-button"));
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("share-drep-copy"));
+    });
+    expect(onCopied).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports nothing and keeps Copy when the clipboard refuses", async () => {
+    const onCopied = vi.fn();
+    const writeText = vi.fn(() => Promise.reject(new Error("denied")));
+    Object.assign(navigator, { clipboard: { writeText } });
+    render(<ShareDialog link={link} onCopied={onCopied} />);
+    fireEvent.click(screen.getByTestId("share-drep-button"));
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("share-drep-copy"));
+    });
+    expect(writeText).toHaveBeenCalledWith(link);
+    expect(onCopied).not.toHaveBeenCalled();
+    expect(screen.getByTestId("share-drep-copy")).not.toHaveTextContent(/copied/i);
   });
 });

@@ -83,6 +83,8 @@ type ShareDialogProps = {
   displayId?: string;
   buttonTestId?: string;
   copyTestId?: string;
+  /** Called once the link is on the clipboard, never when the copy fails. */
+  onCopied?: () => void;
 };
 
 /** A round share button and its dialog: copy the link, or share it on. */
@@ -92,6 +94,7 @@ export const ShareDialog = ({
   displayId,
   buttonTestId = "share-drep-button",
   copyTestId = "share-drep-copy",
+  onCopied,
 }: ShareDialogProps) => {
   const { t: translate } = useTranslation();
   const own = new Set(["open", "title", "body", "urlLabel", "hint", "text"]);
@@ -117,6 +120,7 @@ export const ShareDialog = ({
       await navigator.clipboard.writeText(link);
       setCopied(true);
       addSuccessAlert(t("alerts.copiedToClipboard"));
+      onCopied?.();
     } catch {
       setCopied(false);
     }

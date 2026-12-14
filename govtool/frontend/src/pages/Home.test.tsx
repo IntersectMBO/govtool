@@ -15,6 +15,19 @@ const mocks = vi.hoisted(() => ({
   liveProposals: [] as unknown[],
   decidedActions: [] as unknown[],
   dReps: [] as unknown[],
+  recordRead: vi.fn(),
+  dRepsFailed: false,
+  liveFailed: false,
+  decidedFailed: false,
+  metadataStatus: {} as Record<string, string>,
+  liveUpdatedAt: 0,
+}));
+
+vi.mock("@/hooks/queries/useDRepMetadataStatus", () => ({
+  useDRepMetadataStatus: (url?: string | null) => ({
+    status: url ? mocks.metadataStatus[url] : undefined,
+    isValidating: false,
+  }),
 }));
 
 vi.mock("@context", () => ({
@@ -28,15 +41,21 @@ vi.mock("@context", () => ({
 vi.mock("@hooks", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@hooks")>()),
   useGetLiveProposalsQuery: () => ({
-    liveProposals: mocks.liveProposals,
-    liveProposalsTotal: mocks.liveProposals.length,
+    liveProposals: mocks.liveFailed ? [] : mocks.liveProposals,
+    liveProposalsTotal: mocks.liveFailed ? 0 : mocks.liveProposals.length,
     areLiveProposalsLoading: false,
+    isLiveProposalsError: mocks.liveFailed,
+    liveProposalsUpdatedAt: mocks.liveUpdatedAt,
   }),
   useGetDecidedActionsQuery: () => ({
-    decidedActions: mocks.decidedActions,
+    decidedActions: mocks.decidedFailed ? [] : mocks.decidedActions,
     areDecidedActionsLoading: false,
+    isDecidedActionsError: mocks.decidedFailed,
   }),
-  useGetDRepListPaginatedQuery: () => ({ dRepData: mocks.dReps }),
+  useGetDRepListPaginatedQuery: () => ({
+    dRepData: mocks.dRepsFailed ? undefined : mocks.dReps,
+    isLoadFailed: mocks.dRepsFailed,
+  }),
   useGetGovernanceActionMetadata: () => ({ metadata: undefined }),
 }));
 
@@ -51,21 +70,19 @@ vi.mock("@/hooks/queries/useNewsletterPosts", () => ({
 
 vi.mock("@services", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@services")>()),
-  getGovernanceActionRecord: vi.fn(async () => ({
-    vote_aggregates: [
-      {
-        role: "drep",
-        representation: "stake",
-        yes: "600",
-        no: "200",
-        abstain: "100",
-        notVoted: "200",
-        totalEligible: "1100",
-        threshold: { numerator: 67, denominator: 100 },
-      },
-    ],
-  })),
+  getGovernanceActionRecord: mocks.recordRead,
 }));
+
+const drepTally = {
+  role: "drep",
+  representation: "stake",
+  yes: "600",
+  no: "200",
+  abstain: "100",
+  notVoted: "200",
+  totalEligible: "1100",
+  threshold: { numerator: 67, denominator: 100 },
+};
 
 const proposal = (n: number, over: Record<string, unknown> = {}) => ({
   id: `gov_action${n}`,
@@ -83,6 +100,7 @@ const proposal = (n: number, over: Record<string, unknown> = {}) => ({
   dRepYesVotes: 3_600_000_000_000_000,
   dRepNoVotes: 1,
   ccYesVotes: 2,
+  voteAggregates: [drepTally],
   ...over,
 });
 
@@ -107,6 +125,7 @@ const decided = (n: number, status: Record<string, number | null>, time: string)
     dropped_time: null,
     expired_time: status.expired_epoch ? time : null,
   },
+  vote_aggregates: [drepTally],
 });
 
 const renderHome = () =>
@@ -120,6 +139,12 @@ const renderHome = () =>
 
 describe("Home", () => {
   beforeEach(() => {
+    mocks.recordRead.mockReset();
+    mocks.dRepsFailed = false;
+    mocks.liveFailed = false;
+    mocks.decidedFailed = false;
+    mocks.metadataStatus = {};
+    mocks.liveUpdatedAt = 0;
     window.innerWidth = 1440;
     mocks.liveProposals = [
       proposal(1, { expiryEpochNo: 660 }),
@@ -195,6 +220,70 @@ describe("Home", () => {
     expect(cards).toHaveLength(2);
     expect(screen.queryByText("Hidden")).toBeNull();
     expect(within(cards[0]).getByText("₳ 12.4M")).toBeInTheDocument();
+  });
+
+  it("takes every tally from the list rows, with no read per card", () => {
+    renderHome();
+    expect(within(screen.getAllByTestId("pulse-row")[0]).getByTestId("pulse-drep-row")).toHaveTextContent("60.0%");
+    // DRep stake that voted over stake eligible: 900 of 1,100.
+    expect(screen.getByText("DRep voting participation").previousSibling).toHaveTextContent("82%");
+    expect(mocks.recordRead).not.toHaveBeenCalled();
+  });
+
+  it("says the leaderboard could not load rather than leaving it blank", () => {
+    mocks.dRepsFailed = true;
+    renderHome();
+    expect(screen.queryAllByTestId("leaderboard-drep-card")).toHaveLength(0);
+    expect(screen.getByTestId("leaderboard-load-failed")).toBeInTheDocument();
+  });
+
+  it("shows no name or bio from a leaderboard DRep's document that failed its check", () => {
+    mocks.dReps = [
+      { view: "drep1a", givenName: "Sarah Jenkins", url: "https://bad", status: "Active", votingPower: 1, objectives: "Scaling", doNotList: false },
+    ];
+    mocks.metadataStatus = { "https://bad": "INVALID_HASH" };
+    renderHome();
+    const card = screen.getByTestId("leaderboard-drep-card");
+    expect(card).not.toHaveTextContent("Sarah Jenkins");
+    expect(card).not.toHaveTextContent("Scaling");
+  });
+
+  it("shows unknown figures, not zeros, when the lists could not be read", () => {
+    mocks.liveFailed = true;
+    mocks.decidedFailed = true;
+    renderHome();
+    const snapshot = within(screen.getByTestId("governance-snapshot"));
+    expect(snapshot.queryByText("0")).toBeNull();
+    expect(snapshot.queryByText("Nothing yet")).toBeNull();
+    expect(snapshot.getAllByText("—").length).toBeGreaterThanOrEqual(3);
+    expect(screen.getByText("Actions decided · 30 days").previousSibling).toHaveTextContent("—");
+    expect(screen.queryByText("No governance actions are open for voting right now.")).toBeNull();
+    expect(screen.getByTestId("pulse-load-failed")).toBeInTheDocument();
+  });
+
+  it("says when the live list was read, not always just now", () => {
+    mocks.liveUpdatedAt = Date.now() - 5 * 60_000;
+    renderHome();
+    const snapshot = within(screen.getByTestId("governance-snapshot"));
+    expect(snapshot.getByText("Live signals · Updated 5 minutes ago")).toBeInTheDocument();
+  });
+
+  it("dates a decision by its ratification, not its enactment", () => {
+    mocks.decidedActions = [
+      {
+        ...decided(4, { ratified_epoch: 640, enacted_epoch: 641 }, daysAgo(40)),
+        status_times: {
+          ratified_time: daysAgo(40),
+          enacted_time: daysAgo(5),
+          dropped_time: null,
+          expired_time: null,
+        },
+      },
+    ];
+    renderHome();
+    expect(screen.getByText("Actions decided · 30 days").previousSibling).toHaveTextContent("0");
+    const snapshot = within(screen.getByTestId("governance-snapshot"));
+    expect(snapshot.getByText("Recently ratified").parentElement?.nextSibling).toHaveTextContent("0");
   });
 
   it("summarises recent outcomes", () => {

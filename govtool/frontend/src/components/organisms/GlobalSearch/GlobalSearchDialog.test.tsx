@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   addSuccessAlert: vi.fn(),
   forum: true,
   search: {} as Record<string, unknown>,
+  metadataStatus: {} as Record<string, string>,
 }));
 
 vi.mock("react-router", async (importOriginal) => ({
@@ -83,6 +84,12 @@ const searchFor = (query: string) => {
   };
 };
 
+vi.mock("@/hooks/queries/useDRepMetadataStatus", () => ({
+  useDRepMetadataStatus: (url?: string | null) => ({
+    status: url ? mocks.metadataStatus[url] : undefined,
+    isValidating: false,
+  }),
+}));
 vi.mock("@/hooks/queries/useGlobalSearch", () => ({
   useGlobalSearch: (query: string) => searchFor(query),
 }));
@@ -124,6 +131,19 @@ describe("GlobalSearch", () => {
     expect(screen.getByText("Browse by type")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("global-search-browse-dreps"));
     expect(mocks.navigate).toHaveBeenCalledWith("/dreps");
+  });
+
+  it("shows no name or objectives from a DRep's document that failed its check", () => {
+    mocks.metadataStatus = { "https://bad": "URL_NOT_FOUND" };
+    mocks.search = {
+      dreps: category({ items: [{ ...dRep(1), url: "https://bad" }], total: 1 }),
+    };
+    const input = openDialog();
+    fireEvent.change(input, { target: { value: "drep" } });
+    const result = screen.getByTestId("global-search-result");
+    expect(result).not.toHaveTextContent("DRep 1");
+    expect(result).not.toHaveTextContent("Objectives");
+    expect(result).toHaveTextContent(dRep(1).view.slice(0, 6));
   });
 
   it("leaves Proposals out while the forum is off", () => {

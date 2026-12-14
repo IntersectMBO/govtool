@@ -4,9 +4,12 @@ import { useNavigate } from "react-router";
 import { Button } from "@atoms";
 import { PATHS } from "@consts";
 import { useGetDRepListPaginatedQuery, useTranslation } from "@hooks";
-import { DRepListSort, DRepStatus } from "@models";
-import { correctAdaFormatWithSuffix } from "@utils";
+import { DRepData, DRepListSort, DRepStatus } from "@models";
+import { correctAdaFormatWithSuffix, getMetadataDataMissingStatusTranslation } from "@utils";
 import { ds, RADIUS } from "@/consts/designTokens";
+import { LoadFailed } from "@/components/molecules/LoadFailed";
+import { useDRepMetadataStatus } from "@/hooks/queries/useDRepMetadataStatus";
+import { trustedDRepText } from "@/utils/dRepDocument";
 
 import { DisplayHeading, Eyebrow, HomeColumn, Lead } from "./homeParts";
 
@@ -25,12 +28,69 @@ const initials = (name: string) =>
     .map((part) => part[0]?.toUpperCase())
     .join("");
 
+/** One leaderboard DRep: no text from a document that failed its check. */
+const LeaderboardCard = ({ dRep, index }: { dRep: DRepData; index: number }) => {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { status } = useDRepMetadataStatus(dRep.url, dRep.metadataHash);
+  const { givenName, summary: bio } = trustedDRepText(dRep, status);
+  const name = givenName || t("landing.leaderboard.anonymous");
+  const tint = TINTS[index % TINTS.length];
+  return (
+    <Box
+      data-testid="leaderboard-drep-card"
+      sx={{
+        backgroundColor: "#FFFFFF",
+        border: `1px solid ${ds.gray["200"]}`,
+        borderRadius: `${RADIUS.lg}px`,
+        boxShadow: "0px 1px 2px 0px rgba(16, 24, 40, 0.04)",
+        display: "flex",
+        flexDirection: "column",
+        gap: 2,
+        p: 2,
+      }}
+    >
+      <Box sx={{ alignItems: "center", display: "flex", gap: 1.5 }}>
+        <Box aria-hidden sx={{ alignItems: "center", backgroundColor: tint.bg, borderRadius: "50%", color: tint.text, display: "flex", flexShrink: 0, fontSize: 18, fontWeight: 700, height: 44, justifyContent: "center", width: 44 }}>
+          {initials(name)}
+        </Box>
+        <Box sx={{ minWidth: 0 }}>
+          <Box component="p" sx={{ color: status ? ds.error["600"] : ds.gray["900"], fontSize: 16, fontWeight: 600, letterSpacing: "-0.18px", lineHeight: "24px", m: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {status ? getMetadataDataMissingStatusTranslation(status) : name}
+          </Box>
+          <Box component="span" sx={{ alignItems: "center", backgroundColor: ds.success["50"], borderRadius: `${RADIUS.pill}px`, color: ds.success["700"], display: "inline-flex", fontSize: 10, fontWeight: 700, gap: 0.5, lineHeight: "13px", px: 0.75, py: 0.25, textTransform: "uppercase" }}>
+            <Box component="span" sx={{ backgroundColor: ds.success["600"], borderRadius: "50%", height: 5, width: 5 }} />
+            {dRep.status}
+          </Box>
+        </Box>
+      </Box>
+      <Box>
+        <Box component="span" sx={{ color: ds.gray["500"], display: "block", fontSize: 10, fontWeight: 600, lineHeight: "13px", textTransform: "uppercase" }}>
+          {t("landing.leaderboard.votingPower")}
+        </Box>
+        <Box component="span" sx={{ color: ds.primary["600"], fontSize: 14, fontWeight: 600, lineHeight: "20px" }}>
+          {`₳ ${typeof dRep.votingPower === "number" ? correctAdaFormatWithSuffix(dRep.votingPower, 1) : "—"}`}
+        </Box>
+      </Box>
+      <Lead sx={{ display: "-webkit-box", flex: 1, overflow: "hidden", WebkitBoxOrient: "vertical", WebkitLineClamp: 3, whiteSpace: "normal" }}>
+        {bio}
+      </Lead>
+      <Button
+        onClick={() => navigate(PATHS.dRepDirectoryDRep.replace(":dRepId", dRep.view))}
+        sx={{ color: ds.gray["900"], width: "100%" }}
+        variant="outlined"
+      >
+        {t("landing.leaderboard.viewProfile")}
+      </Button>
+    </Box>
+  );
+};
+
 /** The three active DReps holding the most voting power. */
 export const HomeDRepLeaderboard = () => {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   // A few extra, so the three shown can skip DReps that asked not to be listed.
-  const { dRepData } = useGetDRepListPaginatedQuery({
+  const { dRepData, isLoadFailed } = useGetDRepListPaginatedQuery({
     page: 0,
     pageSize: 6,
     sorting: DRepListSort.VotingPower,
@@ -55,61 +115,15 @@ export const HomeDRepLeaderboard = () => {
           <DisplayHeading sx={{ maxWidth: 520, mt: 2 }}>{t("landing.leaderboard.title")}</DisplayHeading>
           <Lead sx={{ maxWidth: 340, mt: 2 }}>{t("landing.leaderboard.description")}</Lead>
         </Box>
+        {isLoadFailed && (
+          <Box data-testid="leaderboard-load-failed" sx={{ display: "flex", justifyContent: "center" }}>
+            <LoadFailed />
+          </Box>
+        )}
         <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xxs: "1fr", md: "repeat(3, 1fr)" }, mt: 4 }}>
-          {dReps.map((dRep, index) => {
-            const name = dRep.givenName || t("landing.leaderboard.anonymous");
-            const tint = TINTS[index % TINTS.length];
-            const bio = dRep.objectives || dRep.motivations || dRep.qualifications;
-            return (
-              <Box
-                key={dRep.view}
-                data-testid="leaderboard-drep-card"
-                sx={{
-                  backgroundColor: "#FFFFFF",
-                  border: `1px solid ${ds.gray["200"]}`,
-                  borderRadius: `${RADIUS.lg}px`,
-                  boxShadow: "0px 1px 2px 0px rgba(16, 24, 40, 0.04)",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 2,
-                  p: 2,
-                }}
-              >
-                <Box sx={{ alignItems: "center", display: "flex", gap: 1.5 }}>
-                  <Box aria-hidden sx={{ alignItems: "center", backgroundColor: tint.bg, borderRadius: "50%", color: tint.text, display: "flex", flexShrink: 0, fontSize: 18, fontWeight: 700, height: 44, justifyContent: "center", width: 44 }}>
-                    {initials(name)}
-                  </Box>
-                  <Box sx={{ minWidth: 0 }}>
-                    <Box component="p" sx={{ color: ds.gray["900"], fontSize: 16, fontWeight: 600, letterSpacing: "-0.18px", lineHeight: "24px", m: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {name}
-                    </Box>
-                    <Box component="span" sx={{ alignItems: "center", backgroundColor: ds.success["50"], borderRadius: `${RADIUS.pill}px`, color: ds.success["700"], display: "inline-flex", fontSize: 10, fontWeight: 700, gap: 0.5, lineHeight: "13px", px: 0.75, py: 0.25, textTransform: "uppercase" }}>
-                      <Box component="span" sx={{ backgroundColor: ds.success["600"], borderRadius: "50%", height: 5, width: 5 }} />
-                      {dRep.status}
-                    </Box>
-                  </Box>
-                </Box>
-                <Box>
-                  <Box component="span" sx={{ color: ds.gray["500"], display: "block", fontSize: 10, fontWeight: 600, lineHeight: "13px", textTransform: "uppercase" }}>
-                    {t("landing.leaderboard.votingPower")}
-                  </Box>
-                  <Box component="span" sx={{ color: ds.primary["600"], fontSize: 14, fontWeight: 600, lineHeight: "20px" }}>
-                    {`₳ ${typeof dRep.votingPower === "number" ? correctAdaFormatWithSuffix(dRep.votingPower, 1) : "—"}`}
-                  </Box>
-                </Box>
-                <Lead sx={{ display: "-webkit-box", flex: 1, overflow: "hidden", WebkitBoxOrient: "vertical", WebkitLineClamp: 3, whiteSpace: "normal" }}>
-                  {bio}
-                </Lead>
-                <Button
-                  onClick={() => navigate(PATHS.dRepDirectoryDRep.replace(":dRepId", dRep.view))}
-                  sx={{ color: ds.gray["900"], width: "100%" }}
-                  variant="outlined"
-                >
-                  {t("landing.leaderboard.viewProfile")}
-                </Button>
-              </Box>
-            );
-          })}
+          {dReps.map((dRep, index) => (
+            <LeaderboardCard key={dRep.view} dRep={dRep} index={index} />
+          ))}
         </Box>
       </HomeColumn>
     </Box>

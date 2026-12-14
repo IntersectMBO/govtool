@@ -13,6 +13,8 @@ import { Breadcrumbs, EmptyStateDrepDirectory, LoadFailed } from "@molecules";
 import { isSameDRep } from "@utils";
 import { DRepDetailsCard } from "@organisms";
 import { ds } from "@/consts/designTokens";
+import { useDRepMetadataStatus } from "@/hooks/queries/useDRepMetadataStatus";
+import { trustedDRepText } from "@/utils/dRepDocument";
 
 type DRepDetailsProps = {
   isConnected?: boolean;
@@ -29,6 +31,10 @@ export const DRepDetails = ({ isConnected = false }: DRepDetailsProps) => {
   const displayBackButton = location.state?.enteredFromWithinApp || false;
 
   const { dRep, isLoading, isLoadFailed } = useGetDRepDetailsQuery(dRepParam);
+  // The document's name only once it passed its check, as the card shows it;
+  // the card's own check shares this one's request.
+  const { status: metadataStatus } = useDRepMetadataStatus(dRep?.url, dRep?.metadataHash);
+  const trustedName = dRep ? trustedDRepText(dRep, metadataStatus).givenName : undefined;
 
   if (isLoading)
     return (
@@ -65,7 +71,7 @@ export const DRepDetails = ({ isConnected = false }: DRepDetailsProps) => {
       <Breadcrumbs
         elementOne={t("dRepDirectory.title")}
         elementOnePath={PATHS.dRepDirectory}
-        elementTwo={dRep.givenName || `${dRep.view.slice(0, 12)}…`}
+        elementTwo={trustedName || `${dRep.view.slice(0, 12)}…`}
         isDataMissing={null}
       />
       <Box

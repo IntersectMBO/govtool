@@ -2,6 +2,7 @@ import { ReactNode } from "react";
 import type { TFunction } from "i18next";
 
 import { GOV_ACTION_HISTORY_PATHS, PATHS, PDF_PATHS } from "@/consts/paths";
+import { useDRepMetadataStatus } from "@/hooks/queries/useDRepMetadataStatus";
 import { useGetGovernanceActionMetadata } from "@/hooks/queries/useGetGovernanceActionMetadata";
 import type { SearchCategory, useGlobalSearch } from "@/hooks/queries/useGlobalSearch";
 import type {
@@ -20,6 +21,7 @@ import { getGovernanceActionCIP129Id } from "@/utils/governanceActions";
 import { decidedStatus } from "@/utils/governanceActionFormat";
 import { formatUtc } from "@/utils/governanceActivity";
 import { shortId, stakeAddressOf } from "@/utils/globalSearch";
+import { trustedDRepText } from "@/utils/dRepDocument";
 import { trustedDocumentText } from "@/utils/outcomeDetails";
 
 import type { ResultBadge } from "./searchParts";
@@ -48,6 +50,18 @@ const STATUS_TONES: Record<string, ResultBadge["tone"]> = {
   Active: "primary",
   Inactive: "neutral",
   Retired: "error",
+};
+
+/** A DRep's name, or its short id when its document failed its check. */
+const DRepTitle = ({ item }: { item: DRepData }) => {
+  const { status } = useDRepMetadataStatus(item.url, item.metadataHash);
+  return <>{trustedDRepText(item, status).givenName || shortId(item.view)}</>;
+};
+
+/** A DRep's objectives, none from a document that failed its check. */
+const DRepSummary = ({ item }: { item: DRepData }) => {
+  const { status } = useDRepMetadataStatus(item.url, item.metadataHash);
+  return <>{trustedDRepText(item, status).summary}</>;
 };
 
 /** An outcome's title, from its metadata when the list row has none. */
@@ -84,8 +98,8 @@ const action = (proposal: ProposalData, { t }: Context): SearchResult => {
 const dRep = (item: DRepData, { t }: Context): SearchResult => ({
   key: `dreps-${item.view}`,
   category: "dreps",
-  title: item.givenName || shortId(item.view),
-  description: item.objectives ?? item.motivations ?? undefined,
+  title: <DRepTitle item={item} />,
+  description: trustedDRepText(item, undefined).summary && <DRepSummary item={item} />,
   meta: [
     shortId(item.view),
     t("globalSearch.votingPower", {

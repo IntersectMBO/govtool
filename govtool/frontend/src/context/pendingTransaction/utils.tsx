@@ -62,6 +62,16 @@ export const getQueryKey = (
   }
 };
 
+/**
+ * Reads every entry under these prefixes again: an open page now, a closed
+ * one when it next opens. main.tsx turns refetchOnMount off, so an entry
+ * nothing observes is dropped rather than only marked stale.
+ */
+const readAgainEverywhere = (queryClient: QueryClient, prefixes: QueryKey[]) => {
+  prefixes.forEach((queryKey) => queryClient.removeQueries({ queryKey, type: "inactive" }));
+  return Promise.all(prefixes.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+};
+
 export const refetchData = async (
   type: TransactionType,
   queryClient: QueryClient,
@@ -69,15 +79,26 @@ export const refetchData = async (
   resourceId: string | undefined,
 ) => {
   if (type === "updateMetaData") {
-    // No result to wait for, only the profile to read again: the voter info
-    // and every DRep list row carry it, and no page may be open to do it.
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.useGetDRepInfoKey] }),
-      queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.useGetDRepListInfiniteKey] }),
+    // No result to wait for, only the profile to read again: the voter info,
+    // every DRep list row and the DRep's history carry it, and no page may be
+    // open to do it.
+    await readAgainEverywhere(queryClient, [
+      [QUERY_KEYS.useGetDRepInfoKey],
+      [QUERY_KEYS.useGetDRepListInfiniteKey],
+      [QUERY_KEYS.drepDashboardHistoryKey],
     ]);
     return undefined;
   }
   if (queryKey === undefined) return;
+
+  if (type === "vote") {
+    // The vote lists are keyed by the pending vote, so an open one moves to a
+    // fresh entry; a closed one would come back to its pre-vote entry.
+    await readAgainEverywhere(queryClient, [
+      [QUERY_KEYS.useGetDRepVotesByIdKey],
+      [QUERY_KEYS.drepDashboardVotesKey],
+    ]);
+  }
 
   await queryClient.invalidateQueries({ queryKey });
 

@@ -48,7 +48,6 @@ export default class ProposalSubmissionPage {
     "propose-a-governance-action-button"
   );
   readonly registerBtn = this.page.getByTestId("register-button");
-  readonly skipBtn = this.page.getByTestId("skip-button");
   readonly confirmBtn = this.page.getByTestId("confirm-modal-button");
 
   readonly continueBtn = this.page.getByTestId("continue-button");

@@ -7,7 +7,6 @@ import { withTxConfirmation } from "lib/transaction.decorator";
 
 export default class DRepDirectoryPage {
   readonly otherOptionsBtn = this.page.getByText("Other options");
-  readonly nextStepBtn = this.page.getByTestId("next-step-button");
   readonly dRepInput = this.page.getByRole("textbox");
   readonly searchInput = this.page.getByTestId("search-input");
   readonly filterBtn = this.page.getByTestId("filters-button");
@@ -27,7 +26,6 @@ export default class DRepDirectoryPage {
     "automated-voting-options-accordion"
   );
 
-  readonly delegateToDRepCard = this.page.getByTestId("delegate-to-drep-card");
   readonly signalNoConfidenceCard = this.page.getByTestId(
     "no-confidence-delegation-card"
   );
@@ -57,8 +55,18 @@ export default class DRepDirectoryPage {
     );
   }
 
-  @withTxConfirmation
+  /** Delegates, waits for the transaction to confirm, then closes the review dialog. */
   async delegateToDRep(dRepId: string) {
+    await this.submitDelegation(dRepId);
+    // The dialog stays open over the page: Close once confirmed, Hide before.
+    await this.page
+      .getByTestId("delegation-review-done")
+      .or(this.page.getByTestId("delegation-review-hide"))
+      .click();
+  }
+
+  @withTxConfirmation
+  private async submitDelegation(dRepId: string) {
     await this.searchInput.fill(dRepId);
     const delegateBtn = this.page.getByTestId(`${dRepId}-delegate-button`);
     await expect(delegateBtn).toBeVisible();

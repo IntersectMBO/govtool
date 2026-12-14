@@ -15,8 +15,6 @@ export * from "./Footer";
 export * from "./GovernanceActionDetailsCard";
 export * from "./GovernanceActionDetailsCardData";
 export * from "./GovernanceActionsToVote";
-export * from "./Hero";
-export * from "./HomeCards";
 export * from "./Modal";
 export * from "./RegisterAsDRepSteps";
 export * from "./Slider";

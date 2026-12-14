@@ -249,7 +249,7 @@ for (const sample of samples) {
         const doesNotVote = (
           await section.getByRole("status").innerText()
         ).includes("do not vote");
-        let expected = "Not counted";
+        let expected = "Not supported";
         if (doesNotVote) expected = "No vote";
         else if (type === "InfoAction") expected = "No threshold";
         // The label is the first span; the role name and figure follow it.

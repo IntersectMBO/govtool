@@ -170,7 +170,9 @@ test("4L. Should search governance actions", async ({ page }) => {
 
       for (const proposalCard of proposalCards) {
         await expect(
-          proposalCard.getByTestId(`${governanceActionId}-id`)
+          proposalCard.getByTestId(
+            `govaction-${governanceActionId}-view-detail`
+          )
         ).toBeVisible();
       }
     },
@@ -225,9 +227,11 @@ test("4H. Should verify none of the displayed governance actions have expired", 
       const proposalCards = await govActionsPage.getAllProposals();
       for (const proposalCard of proposalCards) {
         await expect(proposalCard).toBeVisible();
-        const expiryDateEl = proposalCard.getByTestId("expiry-date");
-        const expiryDateTxt = await expiryDateEl.innerText();
-        const expiryDate = extractExpiryDateFromText(expiryDateTxt);
+        // The card shows the expiry date only as its info icon's label.
+        const expiryDateTxt = await proposalCard
+          .getByTestId("expiry-date")
+          .getAttribute("aria-label");
+        const expiryDate = extractExpiryDateFromText(expiryDateTxt ?? "");
         const today = new Date();
         expect(today <= expiryDate).toBeTruthy();
       }

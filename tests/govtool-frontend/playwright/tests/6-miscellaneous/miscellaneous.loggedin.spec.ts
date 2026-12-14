@@ -99,6 +99,7 @@ test.describe("Logged in user", () => {
     page,
   }) => {
     await page.goto("/");
+    await page.getByTestId("governance-actions-link").click();
     await page.getByTestId("proposal-discussion-link").click();
     await page.getByTestId("verify-user-link").first().click();
 

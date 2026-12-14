@@ -203,7 +203,9 @@ test.describe("Temporary DReps", () => {
       timeout: 20_000,
     });
 
-    await expect(dRepPage.getByTestId("dRep-id-display")).not.toBeVisible();
+    await expect(
+      dRepPage.getByTestId("dRep-id-display-card-dashboard")
+    ).not.toBeVisible();
 
     const governanceActionsPage = new GovernanceActionsPage(dRepPage);
     await governanceActionsPage.goto();

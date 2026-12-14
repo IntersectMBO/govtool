@@ -97,8 +97,9 @@ test("2N. Should show DRep information on details page", async ({
   // a boundary mid-test; then only the wallet's own stake is right, and only
   // in a later epoch than the registration.
   const votingPower = dRepPage.getByTestId("voting-power");
-  await expect(votingPower).toHaveText(/^₳ [\d,]+$/);
-  if ((await votingPower.textContent()) !== "₳ 0") {
+  // The page puts a no-break space after ₳.
+  await expect(votingPower).toHaveText(/^₳\s[\d,]+$/);
+  if ((await votingPower.textContent())?.replace(/\s/g, " ") !== "₳ 0") {
     expect(await currentEpoch()).toBeGreaterThan(registrationEpoch);
     const ownStake = Number(
       (await adaBalance(wallet)).toFixed(0)

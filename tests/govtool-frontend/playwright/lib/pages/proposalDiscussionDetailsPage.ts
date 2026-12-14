@@ -17,11 +17,9 @@ export default class ProposalDiscussionDetailsPage {
   readonly reviewVersionsBtn = this.page.getByTestId("review-versions");
   readonly closePollBtn = this.page.getByTestId("close-poll-button");
   readonly sortBtn = this.page.getByTestId("sort-comments");
-  readonly proposeGovernanceAction = this.page.getByTestId("propose-GA-button");
   readonly replyBtn = this.page.getByTestId("reply-button");
   readonly pollYesBtn = this.page.getByTestId("poll-yes-button");
   readonly pollNoBtn = this.page.getByTestId("poll-no-button");
-  readonly showReplyBtn = this.page.getByTestId("show-more-reply");
   readonly closePollYesBtn = this.page.getByTestId("close-the-poll-button");
   readonly changeVoteBtn = this.page.getByTestId("change-vote-button");
   readonly verifyIdentityBtn = this.page

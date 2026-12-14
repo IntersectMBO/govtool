@@ -233,6 +233,8 @@ test.describe("Multiple delegations", () => {
     await expect(page.getByTestId("alert-warning")).toHaveText(/in progress/i, {
       timeout: 60_000,
     });
+    // The review dialog stays open over the directory until hidden.
+    await page.getByTestId("delegation-review-hide").click();
 
     // The directory disables Delegate while a delegation is pending, rather
     // than let the user sign a second one and then say it must wait.

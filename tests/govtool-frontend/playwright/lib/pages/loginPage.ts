@@ -8,7 +8,6 @@ export default class LoginPage {
     .getByTestId("confirm-modal-button")
     .nth(0);
   readonly disconnectWalletBtn = this.page.getByTestId("disconnect-button");
-  readonly dRepIdDisplay = this.page.getByTestId("dRep-id-display");
 
   constructor(private readonly page: Page) {}
 

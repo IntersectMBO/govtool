@@ -439,10 +439,23 @@ describe("DRepDashboard", () => {
     expect(screen.getByTestId("drep-representation-voting-power")).toHaveTextContent("₳ —");
   });
 
-  it("reports participation and the voting streak", () => {
+  it("reports participation from the registration epoch and the voting streak", () => {
+    mocks.dRep = { ...mocks.dRep, registrationDate: null, registrationEpoch: 8 };
     renderAt("/dashboard?tab=activity");
     expect(screen.getByTestId("drep-activity-participation")).toHaveTextContent("100%");
+    expect(screen.getByTestId("drep-activity-participation")).toHaveTextContent(
+      "2 of 2 actions since registering in epoch 8",
+    );
     expect(screen.getByTestId("drep-activity-streak")).toHaveTextContent("2 Epochs");
     expect(screen.getAllByTestId("drep-epoch-row")[0]).toHaveTextContent("10 (Current)");
+  });
+
+  it("reports no participation while the registration epoch is unknown", () => {
+    // Only the newest certificate's date, which a profile update moves.
+    renderAt("/dashboard?tab=activity");
+    expect(screen.getByTestId("drep-activity-participation")).toHaveTextContent("—");
+    expect(screen.getByTestId("drep-activity-participation")).toHaveTextContent("Registration date unknown");
+    expect(screen.getByTestId("drep-activity-participation")).not.toHaveTextContent("%");
+    expect(screen.getByTestId("drep-activity-pattern")).toHaveTextContent("Registration date unknown");
   });
 });

@@ -55,8 +55,9 @@ const byWhen = ({ at: a }: DRepHistoryRow, { at: b }: DRepHistoryRow) => {
  * registration, from the DRep record.
  */
 export const fallbackHistory = (data: DashboardData): DRepHistoryRow[] => {
-  const time = registrationDateOf(data.dRep);
-  if (!time) return [];
+  const time = registrationDateOf(data.dRep) ?? null;
+  // A registration the provider cannot date still has its epoch.
+  if (!time && data.registeredEpoch === undefined) return [];
   const status = (data.dRep?.status ?? "Active").toLowerCase();
   return [{
     kind: "registered",

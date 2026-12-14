@@ -37,4 +37,15 @@ describe("fallbackHistory", () => {
     );
     expect(row.txHash).toBe("newest-certificate-tx");
   });
+
+  it("keeps a registration the provider cannot date, by its epoch", () => {
+    const [row] = fallbackHistory(data({ registrationDate: null, latestRegistrationDate: "2026-06-01T00:00:00Z" }));
+    expect(row.at).toEqual({ epoch: 600, time: null });
+  });
+
+  it("shows no row when neither the date nor the epoch is known", () => {
+    expect(
+      fallbackHistory({ ...data({ registrationDate: null }), registeredEpoch: undefined } as Data),
+    ).toEqual([]);
+  });
 });

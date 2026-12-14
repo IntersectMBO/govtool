@@ -2673,7 +2673,8 @@
     },
     "activity": {
       "participation": "Participation Rate",
-      "participationDetail": "{{voted}} of {{votable}} actions since registration",
+      "participationDetail": "{{voted}} of {{votable}} actions since registering in epoch {{epoch}}",
+      "registrationUnknown": "Registration date unknown",
       "responseTime": "Average Response Time",
       "responseValue": "{{days}} days",
       "responseDetail": "From submission to your vote",

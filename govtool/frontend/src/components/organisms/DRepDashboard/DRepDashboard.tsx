@@ -22,7 +22,7 @@ import {
   actionKey,
   epochAnchors,
   registrationDateOf,
-  registrationEpoch,
+  registeredEpochOf,
 } from "@/utils/drepDashboard";
 
 import { formatLongDate } from "./parts";
@@ -117,7 +117,7 @@ export const DRepDashboard = ({
       actionsLoading: actionsQuery.isLoading,
       actionsError: actionsQuery.isError,
       retryActions: () => { actionsQuery.refetch(); },
-      registeredEpoch: registrationEpoch(registrationDateOf(dRep), anchors),
+      registeredEpoch: registeredEpochOf(dRep, anchors),
       updatedAt: Math.max(votesQuery.dataUpdatedAt, actionsQuery.dataUpdatedAt),
       profileLink: dRep?.view
         ? `${window.location.origin}${PATHS.dRepDirectoryDRep.replace(":dRepId", encodeURIComponent(dRep.view))}`

@@ -178,6 +178,8 @@ export type DrepDataDTO = {
    * registrationDateOf (utils/drepDashboard.ts).
    */
   registrationDate?: string | null;
+  /** That certificate's epoch, known even where its date is not. */
+  registrationEpoch?: number | null;
   registrationTxHash?: string | null;
   latestTxHash?: string;
   metadataHash?: string;

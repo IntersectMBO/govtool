@@ -139,6 +139,8 @@ export const participation = (
   fromEpoch: number | undefined,
   currentEpoch: number,
 ) => {
+  // Counting every action ever submitted would not be "since registration".
+  if (fromEpoch === undefined) return { voted: 0, votable: 0, rate: null };
   const voted = new Set(votes.filter((row) => row.vote).map(voteKey));
   const votable = votableSince(actions, fromEpoch, currentEpoch);
   const count = votable.filter((record) => voted.has(recordKey(record))).length;
@@ -161,17 +163,24 @@ export const epochAnchors = (
 ];
 
 /**
- * A directory card's participation: the dashboard's rate, counted from the
- * epoch the DRep registered in, or over every action when that is unknown.
+ * The epoch of the DRep's registration certificate: the backend's
+ * registrationEpoch, else its registrationDate placed among dated anchors.
+ * Never the newest certificate's date, which a profile update moves, so a
+ * backend that sends neither leaves it unknown.
  */
-export const participationRate = (
-  votes: DashboardVote[],
-  actions: DashboardAction[],
-  registeredAt: string | undefined,
-  currentEpoch: number,
+export const registeredEpochOf = (
+  dRep:
+    | {
+        registrationEpoch?: number | null;
+        registrationDate?: string | null;
+        /** The newest certificate's date: never used here. */
+        latestRegistrationDate?: string;
+      }
+    | undefined,
+  anchors: { time: string; epoch: number }[],
 ) => {
-  const fromEpoch = registrationEpoch(registeredAt, epochAnchors(actions, votes, currentEpoch));
-  return participation(votes, actions, fromEpoch, currentEpoch).rate;
+  if (typeof dRep?.registrationEpoch === "number") return dRep.registrationEpoch;
+  return dRep?.registrationDate ? registrationEpoch(dRep.registrationDate, anchors) : undefined;
 };
 
 /**

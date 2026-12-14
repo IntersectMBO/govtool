@@ -85,15 +85,24 @@ const Stats = ({ data }: { data: DashboardData }) => {
     ? participation(votes, data.actions ?? [], data.registeredEpoch, current)
     : undefined;
   const response = averageResponseDays(votes);
-  const streak = current !== undefined ? votingStreak(votes, current) : 0;
+  const streak = current !== undefined ? votingStreak(votes, current) : undefined;
+  let participationDetail: string | undefined;
+  if (data.registeredEpoch === undefined) participationDetail = t("drepDashboard.activity.registrationUnknown");
+  else if (rate && rate.votable > 0) {
+    participationDetail = t("drepDashboard.activity.participationDetail", {
+      voted: rate.voted,
+      votable: rate.votable,
+      epoch: data.registeredEpoch,
+    });
+  }
   return (
     <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xxs: "minmax(0, 1fr)", md: "repeat(3, minmax(0, 1fr))" } }}>
       <Tile
-        detail={rate && rate.votable > 0 ? t("drepDashboard.activity.participationDetail", { voted: rate.voted, votable: rate.votable }) : undefined}
+        detail={participationDetail}
         label={t("drepDashboard.activity.participation")}
-        lead={<Donut rate={rate?.rate ?? 0} />}
+        lead={typeof rate?.rate === "number" ? <Donut rate={rate.rate} /> : undefined}
         testId="drep-activity-participation"
-        value={`${rate?.rate ?? 0}%`}
+        value={typeof rate?.rate === "number" ? `${rate.rate}%` : t("drepDashboard.activity.noValue")}
       />
       <Tile
         detail={response !== null ? t("drepDashboard.activity.responseDetail") : undefined}
@@ -102,7 +111,7 @@ const Stats = ({ data }: { data: DashboardData }) => {
         value={response === null ? t("drepDashboard.activity.noValue") : t("drepDashboard.activity.responseValue", { days: response })}
       />
       <Tile
-        detail={streak > 0 ? (
+        detail={streak !== undefined && streak > 0 ? (
           <Box component="span" sx={{ alignItems: "center", color: ds.success["700"], display: "inline-flex", fontWeight: 500, gap: 0.5 }}>
             <Flame aria-hidden color={ds.orange["600"]} size={14} />
             {t("drepDashboard.activity.streakDetail")}
@@ -110,7 +119,9 @@ const Stats = ({ data }: { data: DashboardData }) => {
         ) : undefined}
         label={t("drepDashboard.activity.streak")}
         testId="drep-activity-streak"
-        value={streak > 0 ? t("drepDashboard.activity.streakValue", { count: streak }) : "0"}
+        value={streak === undefined
+          ? t("drepDashboard.activity.noValue")
+          : streak > 0 ? t("drepDashboard.activity.streakValue", { count: streak }) : "0"}
       />
     </Box>
   );
@@ -181,11 +192,23 @@ const Heatmap = ({ data }: { data: DashboardData }) => {
 
 const Pattern = ({ data }: { data: DashboardData }) => {
   const { t } = useTranslation();
-  const rows = data.currentEpoch !== undefined
-    ? categoryPattern(data.votes ?? [], data.actions ?? [], data.registeredEpoch, data.currentEpoch)
+  // Shares since registration need its epoch; all-time shares would be another figure.
+  const isKnown = data.currentEpoch !== undefined && data.registeredEpoch !== undefined;
+  const rows = isKnown
+    ? categoryPattern(
+      data.votes ?? [],
+      data.actions ?? [],
+      data.registeredEpoch,
+      data.currentEpoch as number,
+    )
     : [];
   return (
     <Panel testId="drep-activity-pattern" title={t("drepDashboard.activity.pattern.title")} titleId="drep-pattern-title">
+      {!isKnown && (
+        <Box component="p" sx={{ color: ds.gray["600"], fontSize: 14, m: 0 }}>
+          {t("drepDashboard.activity.registrationUnknown")}
+        </Box>
+      )}
       <Box component="ul" sx={{ display: "flex", flexDirection: "column", gap: 2, listStyle: "none", m: 0, p: 0 }}>
         {rows.map(({ key, voted, votable }) => {
           const pct = votable ? Math.round((voted / votable) * 100) : 0;

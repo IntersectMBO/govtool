@@ -14,7 +14,7 @@ import {
   ProposalVote,
 } from "@models";
 import { ds, PILL_TONES, RADIUS, SHADOWS } from "@/consts/designTokens";
-import { timeLeft } from "@/utils/governanceActionFormat";
+import { actionPhase, timeLeft } from "@/utils/governanceActionFormat";
 
 type GovernanceActionDetailsCardProps = {
   isDashboard?: boolean;
@@ -86,17 +86,32 @@ export const GovernanceActionDetailsCard = ({
       ),
     [proposal.protocolParams],
   );
+  // A decided action, or one past its expiry epoch, takes no more votes.
+  const phase = actionPhase(
+    proposal,
+    typeof epochParams?.epoch_no === "number" ? epochParams.epoch_no : undefined,
+  );
   const showVoteForm =
-    !!isVoter && areDRepVoteTotalsDisplayed(proposal.type, isSecurityGroup());
+    !!isVoter &&
+    phase === "live" &&
+    areDRepVoteTotalsDisplayed(proposal.type, isSecurityGroup());
   const left = timeLeft(proposal.expiryDate);
 
-  const statusPill = isInProgress ? (
-    <StatusPill label={t("govActions.details.voteInProgress")} tone="warning" />
-  ) : isVoteSubmitted ? (
-    <StatusPill label={t("govActions.voteSubmitted")} tone="success" />
-  ) : (
-    <StatusPill label={t("govActions.details.votingOpen")} tone="success" />
-  );
+  let statusPill = <StatusPill label={t("govActions.details.votingOpen")} tone="success" />;
+  if (isInProgress) {
+    statusPill = <StatusPill label={t("govActions.details.voteInProgress")} tone="warning" />;
+  } else if (phase === "closed") {
+    statusPill = <StatusPill label={t("govActions.card.closed")} tone="neutral" />;
+  } else if (phase !== "live") {
+    statusPill = (
+      <StatusPill
+        label={t(`govActions.card.phase.${phase}`)}
+        tone={phase === "enacted" || phase === "ratified" ? "primary" : "neutral"}
+      />
+    );
+  } else if (isVoteSubmitted) {
+    statusPill = <StatusPill label={t("govActions.voteSubmitted")} tone="success" />;
+  }
 
   const dataProps = {
     isDataMissing,

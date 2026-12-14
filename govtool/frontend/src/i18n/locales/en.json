@@ -1326,6 +1326,13 @@
     },
     "card": {
       "active": "Active",
+      "closed": "Voting closed",
+      "phase": {
+        "enacted": "Enacted",
+        "ratified": "Ratified",
+        "expired": "Expired",
+        "dropped": "Not ratified"
+      },
       "submitted": "Submitted",
       "expires": "Expires",
       "left": "{{time}} left",

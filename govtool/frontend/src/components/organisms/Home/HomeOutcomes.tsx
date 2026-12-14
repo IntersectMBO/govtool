@@ -1,11 +1,10 @@
 import { ReactNode } from "react";
 import { Box, IconButton } from "@mui/material";
-import { useQueries } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { BadgeCheck, Flag, MoreVertical, UsersRound } from "lucide-react";
 
 import { Button } from "@atoms";
-import { GOV_ACTION_HISTORY_PATHS, QUERY_KEYS } from "@consts";
+import { GOV_ACTION_HISTORY_PATHS } from "@consts";
 import {
   useGetDecidedActionsQuery,
   useGetGovernanceActionMetadata,
@@ -15,12 +14,7 @@ import type {
   GovernanceActionRecord,
   GovernanceActionVoteAggregate,
 } from "@models";
-import { getGovernanceActionRecord } from "@services";
-import {
-  correctAdaFormatWithSuffix,
-  getProposalTypeLabel,
-  toGovernanceActionId,
-} from "@utils";
+import { correctAdaFormatWithSuffix, getProposalTypeLabel } from "@utils";
 import { ds, FONT_FAMILY, PILL_TONES, RADIUS } from "@/consts/designTokens";
 
 import { decidedStatus } from "@/utils/governanceActionFormat";
@@ -99,23 +93,17 @@ const tallyText = (aggregate: GovernanceActionVoteAggregate) => {
   return `${amount} - ${share}`;
 };
 
-const OutcomeCard = ({
-  action,
-  record,
-}: {
-  action: GovernanceActionRecord;
-  record?: GovernanceActionRecord;
-}) => {
+const OutcomeCard = ({ action }: { action: GovernanceActionRecord }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const decided = decidedStatus(action);
-  const { metadata } = useGetGovernanceActionMetadata(record ?? action);
+  const { metadata } = useGetGovernanceActionMetadata(action);
   const title =
-    trustedDocumentText(metadata, record?.title, metadata?.data?.title) ??
+    trustedDocumentText(metadata, action.title, metadata?.data?.title) ??
     getProposalTypeLabel(action.type);
   const abstract = trustedDocumentText(
     metadata,
-    record?.abstract,
+    action.abstract,
     metadata?.data?.abstract,
   );
   const ratified = decided?.ratified ?? false;
@@ -187,9 +175,9 @@ const OutcomeCard = ({
             {abstract}
           </Lead>
         )}
-        {!!record?.vote_aggregates?.length && (
+        {!!action.vote_aggregates?.length && (
           <Box sx={{ color: ds.gray["500"], display: "flex", flexWrap: "wrap", fontFamily: FONT_FAMILY.mono, fontSize: 12, gap: 2, lineHeight: "18px", mt: 1.5 }}>
-            {record.vote_aggregates.map((aggregate) => (
+            {action.vote_aggregates.map((aggregate) => (
               <Box key={aggregate.role} component="span">
                 {`${aggregate.role === "drep" ? "DRep" : aggregate.role.toUpperCase()} `}
                 <Box component="span" sx={{ color: ds.gray["900"] }}>
@@ -208,31 +196,24 @@ const OutcomeCard = ({
 export const HomeOutcomes = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { decidedActions } = useGetDecidedActionsQuery();
+  const { decidedActions, areDecidedActionsLoading, isDecidedActionsError } =
+    useGetDecidedActionsQuery();
+  const isKnown = !areDecidedActionsLoading && !isDecidedActionsError;
   const shown = decidedActions.slice(0, SHOWN);
-  const records = useQueries({
-    queries: shown.map((action) => {
-      const actionId = toGovernanceActionId(`${action.tx_hash}#${action.index}`);
-      return {
-        queryKey: [QUERY_KEYS.useGetGovernanceActionRecordKey, actionId],
-        queryFn: () => getGovernanceActionRecord(actionId),
-      };
-    }),
-  });
 
   const now = Date.now();
   const recent = decidedActions
     .map((action) => decidedStatus(action))
     .filter(
       (decided) =>
-        decided?.time && now - new Date(decided.time).getTime() <= THIRTY_DAYS,
+        decided?.decidedAt && now - new Date(decided.decidedAt).getTime() <= THIRTY_DAYS,
     );
   const ratifiedShare = recent.length
     ? `${Math.round((recent.filter((decided) => decided?.ratified).length / recent.length) * 100)}%`
     : "—";
   // DRep participation on the outcomes shown: stake that voted over stake eligible.
-  const participations = records
-    .map((query) => query.data?.vote_aggregates?.find((a) => a.role === "drep"))
+  const participations = shown
+    .map((action) => action.vote_aggregates?.find((a) => a.role === "drep"))
     .filter((a): a is GovernanceActionVoteAggregate => !!a && Number(a.totalEligible) > 0)
     .map((a) => 1 - Number(a.notVoted) / Number(a.totalEligible));
   const participation = participations.length
@@ -257,13 +238,13 @@ export const HomeOutcomes = () => {
           </Button>
         </Box>
         <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xxs: "1fr", md: "repeat(3, 1fr)" }, mt: 4 }}>
-          <Stat icon={<Flag aria-hidden size={16} />} label={t("landing.outcomes.decidedThirtyDays")} value={String(recent.length)} />
+          <Stat icon={<Flag aria-hidden size={16} />} label={t("landing.outcomes.decidedThirtyDays")} value={isKnown ? String(recent.length) : "—"} />
           <Stat icon={<BadgeCheck aria-hidden size={16} />} label={t("landing.outcomes.ratificationRate")} value={ratifiedShare} />
           <Stat icon={<UsersRound aria-hidden size={16} />} label={t("landing.outcomes.votingParticipation")} value={participation} />
         </Box>
         <Box sx={{ mt: 3 }}>
-          {shown.map((action, index) => (
-            <OutcomeCard key={action.id} action={action} record={records[index]?.data} />
+          {shown.map((action) => (
+            <OutcomeCard key={action.id} action={action} />
           ))}
         </Box>
       </HomeColumn>

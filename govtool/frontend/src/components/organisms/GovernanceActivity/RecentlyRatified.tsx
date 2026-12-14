@@ -1,19 +1,13 @@
 import { Box } from "@mui/material";
-import { useQueries } from "@tanstack/react-query";
 
-import { GOV_ACTION_HISTORY_PATHS, QUERY_KEYS } from "@consts";
+import { GOV_ACTION_HISTORY_PATHS } from "@consts";
 import {
   useGetDecidedActionsQuery,
   useGetGovernanceActionMetadata,
   useTranslation,
 } from "@hooks";
 import type { GovernanceActionRecord } from "@models";
-import { getGovernanceActionRecord } from "@services";
-import {
-  getGovernanceActionCIP129Id,
-  getProposalTypeLabel,
-  toGovernanceActionId,
-} from "@utils";
+import { getGovernanceActionCIP129Id, getProposalTypeLabel } from "@utils";
 import { ds } from "@/consts/designTokens";
 import { voteBar } from "@/utils/governanceActionFormat";
 import { formatUtc } from "@/utils/governanceActivity";
@@ -37,10 +31,10 @@ export const shortActionId = (id: string) =>
 
 /** "DReps 72% Yes · SPOs 61% Yes" from the roles that voted on the action. */
 const outcomeText = (
-  record: GovernanceActionRecord | undefined,
+  action: GovernanceActionRecord,
   yes: (role: string, value: string) => string,
 ) => {
-  const parts = (record?.vote_aggregates ?? [])
+  const parts = (action.vote_aggregates ?? [])
     .map((aggregate) => {
       const bar = voteBar(aggregate);
       return bar && Number(aggregate.totalEligible) > 0
@@ -51,19 +45,12 @@ const outcomeText = (
   return parts.length ? parts.join(" · ") : "—";
 };
 
-const RatifiedRow = ({
-  action,
-  record,
-}: {
-  action: GovernanceActionRecord;
-  record?: GovernanceActionRecord;
-}) => {
+const RatifiedRow = ({ action }: { action: GovernanceActionRecord }) => {
   const { t } = useTranslation();
-  const { metadata } = useGetGovernanceActionMetadata(record ?? action);
+  const { metadata } = useGetGovernanceActionMetadata(action);
   const typeLabel = getProposalTypeLabel(action.type);
   const title =
-    trustedDocumentText(metadata, record?.title, action.title, metadata?.data?.title) ??
-    typeLabel;
+    trustedDocumentText(metadata, action.title, metadata?.data?.title) ?? typeLabel;
 
   return (
     <Box
@@ -101,7 +88,7 @@ const RatifiedRow = ({
       </LabelledValue>
       <LabelledValue label={t("activity.ratified.outcome")}>
         <Box component="span" sx={{ color: ds.gray["900"], fontSize: 13, fontWeight: 600, lineHeight: "19.5px" }}>
-          {outcomeText(record, (role, value) =>
+          {outcomeText(action, (role, value) =>
             t("activity.ratified.yes", { role: t(`activity.ratified.roles.${role}`), value }))}
         </Box>
       </LabelledValue>
@@ -129,16 +116,6 @@ export const RecentlyRatified = () => {
         new Date(a.status_times.ratified_time ?? 0).getTime(),
     )
     .slice(0, SHOWN);
-  // The same keys as Home's outcomes, so the records are shared.
-  const records = useQueries({
-    queries: shown.map((action) => {
-      const actionId = toGovernanceActionId(`${action.tx_hash}#${action.index}`);
-      return {
-        queryKey: [QUERY_KEYS.useGetGovernanceActionRecordKey, actionId],
-        queryFn: () => getGovernanceActionRecord(actionId),
-      };
-    }),
-  });
 
   if (!shown.length) return null;
 
@@ -156,8 +133,8 @@ export const RecentlyRatified = () => {
       />
       <ActivityCard dataTestId="recently-ratified">
         <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
-          {shown.map((action, index) => (
-            <RatifiedRow key={action.id} action={action} record={records[index]?.data} />
+          {shown.map((action) => (
+            <RatifiedRow key={action.id} action={action} />
           ))}
         </Box>
       </ActivityCard>

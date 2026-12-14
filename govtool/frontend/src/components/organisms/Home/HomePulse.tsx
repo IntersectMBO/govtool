@@ -1,27 +1,22 @@
 import { Box } from "@mui/material";
-import { useQueries } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { formatDistanceToNow } from "date-fns";
 
 import { Button } from "@atoms";
-import { PATHS, QUERY_KEYS } from "@consts";
+import { PATHS } from "@consts";
 import { useGetLiveProposalsQuery, useTranslation } from "@hooks";
-import type {
-  GovernanceActionRecord,
-  GovernanceActionVoteAggregate,
-  ProposalData,
-} from "@models";
-import { getGovernanceActionRecord } from "@services";
+import type { GovernanceActionVoteAggregate, ProposalData } from "@models";
 import {
   correctAdaFormatWithSuffix,
   getGovActionPath,
   getProposalTypeLabel,
-  toGovernanceActionId,
 } from "@utils";
 import { ds, FONT_FAMILY, RADIUS } from "@/consts/designTokens";
+import { LoadFailed } from "@/components/molecules/LoadFailed";
 
 import { VoteTallyRow } from "@/components/molecules/VoteTallyRow";
 import { timeLeft, treasuryTotal } from "@/utils/governanceActionFormat";
+import { roleApplicability } from "@/utils/outcomeDetails";
 import { DisplayHeading, Eyebrow, HomeColumn } from "./homeParts";
 
 const ROLES: GovernanceActionVoteAggregate["role"][] = ["drep", "spo", "cc"];
@@ -36,16 +31,15 @@ const Dot = ({ color }: { color: string }) => (
   <Box component="span" sx={{ backgroundColor: color, borderRadius: "2px", display: "inline-block", height: 8, width: 8 }} />
 );
 
-const PulseRow = ({
-  proposal,
-  record,
-  isRecordUnknown = false,
-}: {
-  proposal: ProposalData;
-  record?: GovernanceActionRecord;
-  isRecordUnknown?: boolean;
-}) => {
+const PulseRow = ({ proposal }: { proposal: ProposalData }) => {
   const { t } = useTranslation();
+  // The live list row's own tallies; a backend that sends none leaves them unknown.
+  const { voteAggregates } = proposal;
+  const applicable = roleApplicability({
+    type: proposal.type,
+    params: proposal.protocolParams,
+    aggregates: voteAggregates,
+  });
   const navigate = useNavigate();
   const amount = treasuryTotal(proposal.details);
   const left = timeLeft(proposal.expiryDate);
@@ -98,9 +92,10 @@ const PulseRow = ({
         {ROLES.map((role) => (
           <VoteTallyRow
             key={role}
-            aggregate={record?.vote_aggregates?.find((aggregate) => aggregate.role === role)}
+            aggregate={voteAggregates?.find((aggregate) => aggregate.role === role)}
+            applicable={applicable[role]}
             dataTestId={`pulse-${role}-row`}
-            isUnknown={isRecordUnknown}
+            isUnknown={voteAggregates === undefined}
             showPassing={proposal.type !== "InfoAction"}
             voterRole={role}
           />
@@ -125,17 +120,9 @@ const PulseRow = ({
 export const HomePulse = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { liveProposals, areLiveProposalsLoading } = useGetLiveProposalsQuery();
+  const { liveProposals, areLiveProposalsLoading, isLiveProposalsError } =
+    useGetLiveProposalsQuery();
   const shown = liveProposals.slice(0, 3);
-  const records = useQueries({
-    queries: shown.map((proposal) => {
-      const actionId = toGovernanceActionId(`${proposal.txHash}#${proposal.index}`);
-      return {
-        queryKey: [QUERY_KEYS.useGetGovernanceActionRecordKey, actionId],
-        queryFn: () => getGovernanceActionRecord(actionId),
-      };
-    }),
-  });
 
   return (
     <Box component="section" sx={{ backgroundColor: "#FCFCFA", py: { xxs: 6, md: 10 } }}>
@@ -150,21 +137,18 @@ export const HomePulse = () => {
           </Button>
         </Box>
         <Box sx={{ mt: 3 }}>
-          {!areLiveProposalsLoading && shown.length === 0 && (
+          {isLiveProposalsError && shown.length === 0 && (
+            <Box data-testid="pulse-load-failed">
+              <LoadFailed />
+            </Box>
+          )}
+          {!areLiveProposalsLoading && !isLiveProposalsError && shown.length === 0 && (
             <Box component="p" sx={{ color: ds.gray["500"], fontSize: 14, py: 4 }}>
               {t("landing.pulse.empty")}
             </Box>
           )}
-          {shown.map((proposal, index) => (
-            <PulseRow
-              key={proposal.id}
-              isRecordUnknown={
-                !records[index]?.data &&
-                (records[index]?.isLoading || records[index]?.isError)
-              }
-              proposal={proposal}
-              record={records[index]?.data}
-            />
+          {shown.map((proposal) => (
+            <PulseRow key={proposal.id} proposal={proposal} />
           ))}
         </Box>
       </HomeColumn>

@@ -1,4 +1,8 @@
 import { GovernanceActionType } from "@/types/governanceAction";
+import type {
+  GovernanceActionStatus,
+  GovernanceActionVoteAggregate,
+} from "./governanceActions";
 
 export type EpochParams = {
   block_id: number | null;
@@ -262,6 +266,13 @@ export type ProposalData = {
     signature?: string;
   }[];
   json?: Record<string, unknown>;
+  /**
+   * Each role's tally, from the backend's cached snapshot; absent from a
+   * backend that does not send it yet, and empty where the provider has none.
+   */
+  voteAggregates?: GovernanceActionVoteAggregate[];
+  /** How the action ended; sent on /drep/getVotes rows, absent elsewhere. */
+  status?: GovernanceActionStatus;
 } & SubmittedVotesData;
 
 export type NewConstitutionAnchor = {

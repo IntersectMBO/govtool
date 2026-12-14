@@ -8,7 +8,8 @@ import {
   GovernanceActionCardHeader,
   VoteTallyRow,
 } from "@molecules";
-import { useGetGovernanceActionRecordQuery, useTranslation } from "@hooks";
+import { useTranslation } from "@hooks";
+import { useAppContext } from "@context";
 import {
   formatDisplayDate,
   getFullGovActionId,
@@ -25,7 +26,8 @@ import {
 } from "@models";
 import { GOVERNANCE_ACTION_TYPE_PARAM } from "@consts";
 import { ds, PILL_TONES, RADIUS, SHADOWS } from "@/consts/designTokens";
-import { timeLeft } from "@/utils/governanceActionFormat";
+import { actionPhase, timeLeft, type ActionPhase } from "@/utils/governanceActionFormat";
+import { roleApplicability } from "@/utils/outcomeDetails";
 import { GovernanceActionType } from "@/types/governanceAction";
 
 type ActionTypeProps = Omit<ProposalData, "id"> & {
@@ -43,6 +45,15 @@ type ActionTypeProps = Omit<ProposalData, "id"> & {
 };
 
 const ROLES: GovernanceActionVoteAggregate["role"][] = ["drep", "spo", "cc"];
+
+const PHASE_TONES: Record<ActionPhase, keyof typeof PILL_TONES> = {
+  live: "success",
+  enacted: "primary",
+  ratified: "primary",
+  expired: "neutral",
+  dropped: "neutral",
+  closed: "neutral",
+};
 
 const pillSx = (tone: { bg: string; border: string; text: string }) => ({
   backgroundColor: tone.bg,
@@ -87,15 +98,24 @@ export const GovernanceActionCard: FC<ActionTypeProps> = ({
   myVote,
   myVoteTxUrl,
   link,
+  voteAggregates,
+  status,
   ...otherProposalData
 }) => {
   const { t } = useTranslation();
+  const { epochParams } = useAppContext();
   const govActionId = getFullGovActionId(txHash, index);
-  const {
-    governanceAction: record,
-    isGovernanceActionLoading,
-    governanceActionError,
-  } = useGetGovernanceActionRecordQuery(govActionId, { refetchInterval: 60000 });
+  // The row's own tallies: no per-card read. A backend that does not send
+  // them yet leaves every role unknown rather than "not eligible".
+  const applicable = roleApplicability({
+    type,
+    params: otherProposalData.protocolParams,
+    aggregates: voteAggregates,
+  });
+  const phase = actionPhase(
+    { status, expiryEpochNo },
+    typeof epochParams?.epoch_no === "number" ? epochParams.epoch_no : undefined,
+  );
   const typeId = getProposalTypeNoEmptySpaces(type);
   const left = timeLeft(expiryDate);
 
@@ -124,8 +144,15 @@ export const GovernanceActionCard: FC<ActionTypeProps> = ({
     >
       <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, minWidth: 0, p: { xxs: 2, md: 2.5 } }}>
         <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1 }}>
-          <Box component="span" sx={pillSx(inProgress ? PILL_TONES.warning : PILL_TONES.success)}>
-            {inProgress ? t("inProgress") : t("govActions.card.active")}
+          <Box
+            component="span"
+            data-testid="governance-action-phase"
+            sx={pillSx(PILL_TONES[inProgress ? "warning" : PHASE_TONES[phase]])}
+          >
+            {inProgress && t("inProgress")}
+            {!inProgress && phase === "live" && t("govActions.card.active")}
+            {!inProgress && phase === "closed" && t("govActions.card.closed")}
+            {!inProgress && phase !== "live" && phase !== "closed" && t(`govActions.card.phase.${phase}`)}
           </Box>
           {myVote && (
             <Box
@@ -196,6 +223,8 @@ export const GovernanceActionCard: FC<ActionTypeProps> = ({
                 title,
                 isValidating,
                 metadataStatus,
+                voteAggregates,
+                status,
                 ...otherProposalData,
               },
               openedFromCategoryPage: isCategoryView,
@@ -241,6 +270,7 @@ export const GovernanceActionCard: FC<ActionTypeProps> = ({
                 <Box
                   aria-label={formatDisplayDate(expiryDate, "do MMM yyyy, HH:mm")}
                   component="span"
+                  data-testid="expiry-date"
                   sx={{ display: "inline-flex", position: "relative", zIndex: 1 }}
                   tabIndex={0}
                 >
@@ -267,9 +297,10 @@ export const GovernanceActionCard: FC<ActionTypeProps> = ({
         {ROLES.map((role) => (
           <VoteTallyRow
             key={role}
-            aggregate={record?.vote_aggregates?.find((aggregate) => aggregate.role === role)}
+            aggregate={voteAggregates?.find((aggregate) => aggregate.role === role)}
+            applicable={applicable[role]}
             dataTestId={`govaction-${govActionId}-${role}-tally`}
-            isUnknown={!record && (isGovernanceActionLoading || !!governanceActionError)}
+            isUnknown={voteAggregates === undefined}
             showPassing={type !== GovernanceActionType.InfoAction}
             voterRole={role}
             variant="stacked"

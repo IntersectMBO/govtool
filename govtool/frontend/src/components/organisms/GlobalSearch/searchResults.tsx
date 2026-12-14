@@ -125,6 +125,7 @@ const outcome = (record: GovernanceActionRecord, { t }: Context): SearchResult =
     enacted: t("activity.feed.kinds.enacted"),
     ratified: t("activity.feed.kinds.ratified"),
     expired: t("activity.feed.kinds.expired"),
+    dropped: t("activity.feed.kinds.dropped"),
   };
   return {
     key: `outcomes-${record.id}`,

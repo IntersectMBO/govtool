@@ -32,7 +32,7 @@ const latestTime = ({ status_times: times }: Pick<ActivityDecided, "status_times
   );
 
 /**
- * The ratified, enacted and expired actions among `actions`, most recently
+ * The ratified, enacted, expired and dropped actions among `actions`, most recently
  * decided first. /governance-actions sorts only by submission, so the newest
  * decisions are not its first page: an action submitted long ago can be the
  * latest one decided.
@@ -45,7 +45,8 @@ export const decidedByLatest = <
       ({ status }) =>
         status.ratified_epoch !== null ||
         status.enacted_epoch !== null ||
-        status.expired_epoch !== null,
+        status.expired_epoch !== null ||
+        status.dropped_epoch !== null,
     )
     .sort((a, b) => latestTime(b) - latestTime(a));
 
@@ -84,7 +85,12 @@ export const activityCounts = (
   };
 };
 
-export type ActivityKind = "votingOpened" | "ratified" | "enacted" | "expired";
+export type ActivityKind =
+  | "votingOpened"
+  | "ratified"
+  | "enacted"
+  | "expired"
+  | "dropped";
 
 export type ActivityEvent = {
   key: string;
@@ -120,7 +126,9 @@ export const activityEvents = (
     const steps: [ActivityKind, string | null][] = [
       ["ratified", times.ratified_time],
       ["enacted", times.enacted_time],
-      ["expired", times.expired_time ?? times.dropped_time],
+      ["expired", times.expired_time],
+      // Expiry also drops an action, an epoch later: one event for it.
+      ["dropped", times.expired_time ? null : times.dropped_time],
     ];
     return steps
       .filter((step): step is [ActivityKind, string] => !!step[1])

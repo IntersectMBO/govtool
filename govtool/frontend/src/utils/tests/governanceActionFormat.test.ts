@@ -110,7 +110,13 @@ describe("decidedStatus", () => {
           enacted_time: "2026-10-06T00:00:00Z",
         }),
       }),
-    ).toEqual({ key: "enacted", time: "2026-10-06T00:00:00Z", ratified: true });
+    ).toEqual({
+      key: "enacted",
+      time: "2026-10-06T00:00:00Z",
+      // Decided when ratified: the 30-day windows count from here.
+      decidedAt: "2026-10-01T00:00:00Z",
+      ratified: true,
+    });
   });
 
   it("reports an expired action as expired and not ratified", () => {
@@ -119,7 +125,26 @@ describe("decidedStatus", () => {
         status: status({ expired_epoch: 656, dropped_epoch: 657 }),
         status_times: times({ expired_time: "2026-10-20T00:00:00Z" }),
       }),
-    ).toEqual({ key: "expired", time: "2026-10-20T00:00:00Z", ratified: false });
+    ).toEqual({
+      key: "expired",
+      time: "2026-10-20T00:00:00Z",
+      decidedAt: "2026-10-20T00:00:00Z",
+      ratified: false,
+    });
+  });
+
+  it("reports an action dropped after a sibling was enacted as dropped", () => {
+    expect(
+      decidedStatus({
+        status: status({ dropped_epoch: 657 }),
+        status_times: times({ dropped_time: "2026-10-25T00:00:00Z" }),
+      }),
+    ).toEqual({
+      key: "dropped",
+      time: "2026-10-25T00:00:00Z",
+      decidedAt: "2026-10-25T00:00:00Z",
+      ratified: false,
+    });
   });
 
   it("is undefined for a live action", () => {

@@ -92,7 +92,8 @@
         "votingOpened": "Voting opened",
         "ratified": "Ratified",
         "enacted": "Enacted",
-        "expired": "Expired"
+        "expired": "Expired",
+        "dropped": "Dropped"
       },
       "details": {
         "votingOpened": "DReps, SPOs and the Constitutional Committee can now vote on this action.",
@@ -1059,9 +1060,11 @@
         "ratified": "Ratified",
         "enacted": "Enacted",
         "expired": "Expired",
+        "dropped": "Not ratified",
         "ratifiedTitle": "{{title}} was ratified",
         "enactedTitle": "{{title}} was enacted",
         "expiredTitle": "{{title}} expired without ratification",
+        "droppedTitle": "{{title}} was dropped without ratification",
         "votedBody": "An action you voted on reached its outcome. Your recorded vote: {{vote}}.",
         "dRepVotedBody": "Your DRep voted on this action: {{vote}}.",
         "noVote": "none",
@@ -1480,6 +1483,7 @@
       "ratified": "Ratified",
       "enacted": "Enacted",
       "expired": "Expired",
+      "dropped": "Not Ratified",
       "notRatified": "Not Ratified"
     },
     "news": {

@@ -72,7 +72,7 @@ describe("decidedByLatest", () => {
     },
   });
 
-  it("orders ratified, enacted and expired actions by when they were decided", () => {
+  it("orders ratified, enacted, expired and dropped actions by when they were decided", () => {
     const ordered = decidedByLatest([
       // Submitted last, decided first.
       record("new-submission", ago(5 * DAY), { expired: 600 }, { expired: ago(4 * DAY) }),
@@ -81,7 +81,7 @@ describe("decidedByLatest", () => {
       record("live", ago(2 * DAY), {}, {}),
       record("dropped", ago(3 * DAY), { dropped: 602 }, { dropped: ago(0.5 * DAY) }),
     ]);
-    expect(ordered.map(({ id }) => id)).toEqual(["old-submission", "new-submission"]);
+    expect(ordered.map(({ id }) => id)).toEqual(["dropped", "old-submission", "new-submission"]);
   });
 });
 
@@ -154,7 +154,7 @@ describe("activityEvents", () => {
     );
     expect(events.map((event) => event.kind)).toEqual([
       "enacted",
-      "expired",
+      "dropped",
       "votingOpened",
       "ratified",
     ]);
@@ -163,6 +163,13 @@ describe("activityEvents", () => {
     expect(events[2].path).toBe(
       `/actions/${getGovActionCIP129Id("aa".repeat(32), 0)}`,
     );
+  });
+
+  it("calls an expired action expired, though it also has a dropped time", () => {
+    const events = activityEvents([], [
+      decided({ expired_time: ago(2 * DAY), dropped_time: ago(DAY) }),
+    ]);
+    expect(events.map((event) => event.kind)).toEqual(["expired"]);
   });
 
   it("skips actions with no recorded times", () => {

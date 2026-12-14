@@ -134,7 +134,7 @@ Amounts are lovelace as decimal strings, as elsewhere in the backend.
 |---|---|
 | `drepChange` | `{ "dRepId": "drep1…", "dRepName": "Hazel Pool" \| null, "change": "retired" \| "inactive" \| "retiring" \| "metadataUpdated", "epoch": 604 \| null, "votingPower": "1840000000000" \| null }` |
 | `delegationChange` | `{ "change": "delegated" \| "removed", "target": { "type": "drep" \| "abstain" \| "noConfidence", "dRepId": "drep1…" \| null, "dRepName": "…" \| null }, "votingPower": "1840000000000" \| null }` |
-| `actionActivity` | `{ "actionId": "<txHash>#<index>", "actionType": "TreasuryWithdrawals", "title": "…" \| null, "outcome": "ratified" \| "enacted" \| "expired", "vote": "yes" \| "no" \| "abstain" \| null, "relation": "voted" \| "dRepVoted" }` |
+| `actionActivity` | `{ "actionId": "<txHash>#<index>", "actionType": "TreasuryWithdrawals", "title": "…" \| null, "outcome": "ratified" \| "enacted" \| "expired" \| "dropped", "vote": "yes" \| "no" \| "abstain" \| null, "relation": "voted" \| "dRepVoted" }` |
 | `relevantAction` | `{ "actionId": "<txHash>#<index>", "actionType": "ParameterChange", "title": "…" \| null, "expiryDate": "<ISO-8601>" \| null, "reason": "deadline" \| "matched" }` |
 | `digest` | `{ "from": "<ISO-8601>", "to": "<ISO-8601>", "total": 14, "relevant": 2 \| null, "url": "https://…" \| null }` |
 | `system` | `{ "title": "…", "body": "…", "url": "https://…" \| null }` (the only kind whose text comes from the service) |

@@ -34,7 +34,8 @@ export type ActionActivityData = {
   actionId: string;
   actionType: string;
   title: string | null;
-  outcome: "ratified" | "enacted" | "expired";
+  /** dropped: removed unratified once a sibling of the same purpose was enacted. */
+  outcome: "ratified" | "enacted" | "expired" | "dropped";
   vote: "yes" | "no" | "abstain" | null;
   relation: "voted" | "dRepVoted";
 };

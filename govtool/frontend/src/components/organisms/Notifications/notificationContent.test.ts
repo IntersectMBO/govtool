@@ -46,6 +46,21 @@ describe("describeNotification", () => {
     expect(content.body).toContain("Your recorded vote: Yes");
   });
 
+  it("words a dropped action as not ratified, in the neutral tone of an expired one", () => {
+    const content = describeNotification(
+      {
+        id: "4",
+        kind: "actionActivity",
+        createdAt: "2026-10-02T00:00:00Z",
+        read: false,
+        data: { actionId: `${TX}#1`, actionType: "TreasuryWithdrawals", title: "Fund X", outcome: "dropped", vote: null, relation: "voted" },
+      } as GovToolNotification,
+      t,
+    );
+    expect(content.title).toBe("Fund X was dropped without ratification");
+    expect(content.status).toEqual({ label: "Not ratified", tone: "neutral" });
+  });
+
   it("opens only http(s) links that come from the service", () => {
     expect(safeHref("https://gov.tools/x")).toBe("https://gov.tools/x");
     expect(safeHref(SCRIPT_URL)).toBeUndefined();

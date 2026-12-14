@@ -141,14 +141,15 @@ export const describeNotification = (
       const { data } = item;
       const title = data.title || getProposalTypeLabel(data.actionType);
       const vote = data.vote ? k(`votes.${data.vote}`) : k("noVote");
+      const isUnratified = data.outcome === "expired" || data.outcome === "dropped";
       return {
         category: data.relation === "voted" ? k("category") : k("dRepCategory"),
         short: k("short"),
-        icon: data.outcome === "expired" ? Clock : Landmark,
-        tone: data.outcome === "expired" ? "neutral" : "success",
+        icon: isUnratified ? Clock : Landmark,
+        tone: isUnratified ? "neutral" : "success",
         status: {
           label: k(data.outcome),
-          tone: data.outcome === "expired" ? "neutral" : "success",
+          tone: isUnratified ? "neutral" : "success",
         },
         title: k(`${data.outcome}Title`, { title }),
         body: data.relation === "voted" ? k("votedBody", { vote }) : k("dRepVotedBody", { vote }),

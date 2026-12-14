@@ -13,8 +13,6 @@ import { DRepCard } from "./DRepCard";
 
 const stats = vi.hoisted(() => ({
   value: {
-    participation: 94 as number | null,
-    isParticipationLoading: false,
     delegators: 920 as number | undefined,
     areDelegatorsServed: true,
     areDelegatorsLoading: false,
@@ -61,10 +59,10 @@ describe("DRepCard", () => {
     stats.value = { ...stats.value, delegators: 920, areDelegatorsServed: true };
   });
 
-  it("shows voting power, participation and delegators", () => {
+  it("shows voting power and delegators, leaving participation to the profile", () => {
     renderCard();
     expect(screen.getByTestId(`${VIEW}-voting-power`)).toHaveTextContent("8,100,000");
-    expect(screen.getByTestId(`${VIEW}-participation`)).toHaveTextContent("94%");
+    expect(screen.queryByTestId(`${VIEW}-participation`)).toBeNull();
     expect(screen.getByTestId(`${VIEW}-delegators`)).toHaveTextContent("920");
   });
 

@@ -5,15 +5,24 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { QUERY_KEYS } from "@/consts/queryKeys";
 
-const { getVotes } = vi.hoisted(() => ({ getVotes: vi.fn() }));
+const { getVotes, getActions, getDelegators } = vi.hoisted(() => ({
+  getVotes: vi.fn(),
+  getActions: vi.fn(),
+  getDelegators: vi.fn(),
+}));
 
-vi.mock("@/services/requests", () => ({ getDRepVotesById: getVotes }));
+vi.mock("@/services/requests", () => ({
+  getDRepVotesById: getVotes,
+  getAllGovernanceActions: getActions,
+  getDRepDelegators: getDelegators,
+}));
+vi.mock("@services", () => ({ getDRepVotesById: getVotes }));
 vi.mock("@/context/wallet", () => ({ useCardano: () => ({ pendingTransaction: {} }) }));
 vi.mock("@/context/appContext", () => ({ useAppContext: () => ({}) }));
 vi.mock("@/context/featureFlag", () => ({ useFeatureFlag: () => ({}) }));
 
 // eslint-disable-next-line import/first
-import { useDRepDashboardVotes } from "./useDRepDashboard";
+import { useDRepCardStats, useDRepDashboardVotes } from "./useDRepDashboard";
 
 // main.tsx turns refetchOnMount off for every query.
 const wrapperWith = (client: QueryClient) =>
@@ -38,5 +47,20 @@ describe("useDRepDashboardVotes", () => {
     const { result } = renderHook(() => useDRepDashboardVotes("id2"), { wrapper: wrapperWith(appClient()) });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.votes).toEqual([]);
+  });
+});
+
+describe("useDRepCardStats", () => {
+  it("reads neither the DRep's votes nor every action for a directory card", async () => {
+    getVotes.mockReset();
+    getActions.mockReset();
+    const { result } = renderHook(
+      () => useDRepCardStats({ drepId: "id", delegatorCount: 7 }),
+      { wrapper: wrapperWith(appClient()) },
+    );
+    await waitFor(() => expect(result.current.delegators).toBe(7));
+    expect(getVotes).not.toHaveBeenCalled();
+    expect(getActions).not.toHaveBeenCalled();
+    expect(result.current).not.toHaveProperty("participation");
   });
 });

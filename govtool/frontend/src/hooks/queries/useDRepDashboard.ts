@@ -14,9 +14,7 @@ import {
   getDRepVotesById,
   getDRepVotingPowerHistory,
 } from "@/services/requests";
-import { participationRate, pickDelegatorCount } from "@/utils/drepDashboard";
-
-import { useGetDRepVotesByIdQuery } from "./useGetDRepVotesByIdQuery";
+import { pickDelegatorCount } from "@/utils/drepDashboard";
 
 const FIVE_MINUTES = 5 * 60 * 1000;
 
@@ -141,27 +139,18 @@ export const useDRepDiscussions = (dRepHash?: string) => {
 };
 
 /**
- * A directory card's participation and delegator count. Participation comes
- * from the DRep's votes (the profile's query, so opening the profile reuses
- * it) and every action; the count from the delegators route, read only once
- * the backend serves it.
+ * A directory card's delegator count: the /drep/list row's, else the
+ * delegators route once the backend serves it. Participation is not here: it
+ * needs the DRep's votes, one read per card, so only the profile shows it.
  */
 export const useDRepCardStats = ({
   drepId,
-  view,
-  registrationDate,
   delegatorCount,
 }: {
   drepId: string;
-  view: string;
-  /** The registration certificate's date (registrationDateOf), which an update never moves. */
-  registrationDate?: string;
   /** The /drep/list row's count, where the backend sends one. */
   delegatorCount?: number | null;
 }) => {
-  const { epochParams } = useAppContext();
-  const votes = useGetDRepVotesByIdQuery(view);
-  const actions = useDRepDashboardActions();
   // The route is asked only when the row carries no count.
   const route = useDRepDelegators(typeof delegatorCount === "number" ? undefined : drepId, 1, 1);
   const delegators = pickDelegatorCount(delegatorCount, {
@@ -169,20 +158,7 @@ export const useDRepCardStats = ({
     total: route.data?.total,
     isLoading: route.isLoading,
   });
-  const currentEpoch = typeof epochParams?.epoch_no === "number" ? epochParams.epoch_no : undefined;
-  const participation =
-    votes.dRepVotes && actions.actions && currentEpoch !== undefined
-      ? participationRate(
-          Array.isArray(votes.dRepVotes) ? votes.dRepVotes : [],
-          actions.actions,
-          registrationDate,
-          currentEpoch,
-        )
-      : null;
   return {
-    /** A whole percentage, or null when it cannot be worked out. */
-    participation,
-    isParticipationLoading: votes.areDRepVotesLoading || actions.isLoading,
     /** Undefined while there is none to show (see pickDelegatorCount). */
     delegators: delegators.count,
     areDelegatorsServed: delegators.show,

@@ -156,7 +156,7 @@ export const DRepCard = ({
     registrationDate,
     latestRegistrationDate: newestCertificateDate,
   });
-  const stats = useDRepCardStats({ drepId, view, registrationDate: registeredOn, delegatorCount });
+  const stats = useDRepCardStats({ drepId, delegatorCount });
   const { openModal } = useModal();
 
   const openChooseWalletModal = () =>
@@ -227,8 +227,6 @@ export const DRepCard = ({
     if (isConnected) onDelegate?.();
     else openChooseWalletModal();
   };
-  let participation = "—";
-  if (stats.participation !== null) participation = `${stats.participation}%`;
 
   return (
     <Box
@@ -420,15 +418,6 @@ export const DRepCard = ({
             <Box component="span" sx={{ fontFamily: FONT_FAMILY.sans }}>
               {`₳\u00a0${adaOrUnknown(votingPower, correctDRepDirectoryFormat)}`}
             </Box>
-          </Stat>
-          <Stat label={t("dRepDirectory.card.participation")} testId={`${view}-participation`}>
-            {stats.isParticipationLoading ? (
-              <Skeleton variant="text" width={40} />
-            ) : (
-              <Box component="span" sx={{ color: stats.participation === null ? ds.gray["500"] : ds.primary["600"] }}>
-                {participation}
-              </Box>
-            )}
           </Stat>
           {stats.areDelegatorsServed ? (
             <Stat label={t("dRepDirectory.card.delegators")} testId={`${view}-delegators`}>

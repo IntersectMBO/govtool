@@ -75,16 +75,21 @@ export const RegisterAsdRep = () => {
 
   // A DRep that retired, not a direct voter that was once a DRep: becoming
   // a DRep from direct voting is an update, with no deposit to ask for.
-  const isReturningDRep =
+  const isReturningNow =
     !!voter && !voter.isRegisteredAsDRep && lastRole(voter) === "drep";
+  // Kept for the whole flow: once this registration lands the voter info no
+  // longer reads as a returning DRep, and the stepper must not grow a step.
+  const [wasReturning, setWasReturning] = useState(false);
+  const isReturningDRep = isReturningNow || wasReturning;
 
   useEffect(() => {
     // A returning DRep starts at "Register as a DRep again", then the form;
     // not once this registration landed and the voter info caught up.
-    if (isReturningDRep) {
+    if (isReturningNow) {
+      setWasReturning(true);
       setStep((current) => (current === CONFIRM_STEP ? current : 0));
     }
-  }, [isReturningDRep]);
+  }, [isReturningNow]);
 
   const pageTitle = t("registration.becomeADRep");
 

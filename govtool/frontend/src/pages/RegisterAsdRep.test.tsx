@@ -26,7 +26,20 @@ vi.mock("@utils", async (importOriginal) => ({
   checkIsWalletConnected: () => true,
 }));
 vi.mock("@molecules", () => ({
-  CenteredBoxPageWrapper: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  CenteredBoxPageWrapper: ({
+    children,
+    stepper,
+  }: {
+    children: React.ReactNode;
+    stepper?: { steps: string[]; current: number };
+  }) => (
+    <div>
+      <p data-testid="stepper">
+        {stepper ? `${stepper.current} of ${stepper.steps.length}` : "none"}
+      </p>
+      {children}
+    </div>
+  ),
 }));
 vi.mock("@organisms", () => ({
   RolesAndResponsibilities: ({ setStep }: { setStep: (step: number) => void }) => (
@@ -35,9 +48,13 @@ vi.mock("@organisms", () => ({
   DRepStorageInformation: ({ onSubmitted }: { onSubmitted: (hash: string) => void }) => (
     <button onClick={() => onSubmitted("tx-1")} type="button">sign</button>
   ),
-  RegisterAsDRepForm: () => null,
+  RegisterAsDRepForm: ({ setStep }: { setStep: (step: number) => void }) => (
+    <button onClick={() => setStep(4)} type="button">form to publish</button>
+  ),
   DRepStoreDataInfo: () => null,
-  ReRegisterIntro: () => <p data-testid="re-register-intro" />,
+  ReRegisterIntro: ({ onContinue }: { onContinue: () => void }) => (
+    <button data-testid="re-register-intro" onClick={onContinue} type="button">again</button>
+  ),
   WrongRouteInfo: ({ title }: { title: string }) => <p>{title}</p>,
 }));
 vi.mock("@/components/organisms/RegisterAsDRepSteps/RegistrationConfirmation", () => ({
@@ -78,6 +95,24 @@ describe("RegisterAsdRep", () => {
     state.voter = { wasRegisteredAsDRep: true, url: "https://example.com/drep.jsonld" };
     render(<MemoryRouter><RegisterAsdRep /></MemoryRouter>);
     expect(screen.getByTestId("re-register-intro")).toBeInTheDocument();
+  });
+
+  it("keeps a returning DRep's steps once its registration lands", () => {
+    state.voter = { wasRegisteredAsDRep: true, url: "https://example.com/drep.jsonld" };
+    const page = () => <MemoryRouter><RegisterAsdRep /></MemoryRouter>;
+    const { rerender } = render(page());
+    fireEvent.click(screen.getByTestId("re-register-intro"));
+    fireEvent.click(screen.getByText("form to publish"));
+    fireEvent.click(screen.getByText("sign"));
+    expect(screen.getByTestId("stepper")).toHaveTextContent("4 of 4");
+
+    // Registered again: no "Understand" step appears mid-confirmation.
+    act(() => {
+      state.voter = { isRegisteredAsDRep: true, wasRegisteredAsDRep: true, url: "https://example.com/drep.jsonld" };
+    });
+    rerender(page());
+    expect(screen.getByTestId("confirm-step")).toBeInTheDocument();
+    expect(screen.getByTestId("stepper")).toHaveTextContent("4 of 4");
   });
 
   it("does not tell a direct voter that was once a DRep that the DRep retired", () => {

@@ -130,3 +130,53 @@ describe('ProposalCard draft deletion', () => {
         expect(setShouldRefresh).not.toHaveBeenCalled();
     });
 });
+
+describe('ProposalCard share', () => {
+    const published = {
+        ...draft,
+        attributes: {
+            ...draft.attributes,
+            content: {
+                attributes: {
+                    ...draft.attributes.content.attributes,
+                    is_draft: false,
+                },
+            },
+        },
+    };
+    const openShare = () => {
+        render(
+            <MemoryRouter>
+                <ProposalCard
+                    proposal={published}
+                    startEdittinButtonClick={vi.fn()}
+                    setShouldRefresh={vi.fn()}
+                />
+            </MemoryRouter>
+        );
+        fireEvent.click(screen.getByTestId('proposal-9-share-button'));
+        fireEvent.click(screen.getByTestId('copy-link'));
+    };
+
+    it('says the link was copied once the clipboard took it', async () => {
+        const writeText = vi.fn().mockResolvedValue(undefined);
+        Object.assign(navigator, { clipboard: { writeText } });
+        openShare();
+        await waitFor(() =>
+            expect(screen.getByTestId('copy-link-text')).toHaveTextContent(
+                'Link copied'
+            )
+        );
+    });
+
+    it('confirms nothing when the browser refuses the copy', async () => {
+        const writeText = vi.fn().mockRejectedValue(new Error('denied'));
+        Object.assign(navigator, { clipboard: { writeText } });
+        openShare();
+        await waitFor(() => expect(writeText).toHaveBeenCalled());
+        await Promise.resolve();
+        expect(screen.getByTestId('copy-link-text')).toHaveTextContent(
+            'Click to copy link'
+        );
+    });
+});

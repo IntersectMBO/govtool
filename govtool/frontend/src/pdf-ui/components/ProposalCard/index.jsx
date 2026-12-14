@@ -117,8 +117,10 @@ const ProposalCard = ({
             }, 2000);
         };
 
+        // Resolves only once the browser took the copy, so "Link copied"
+        // never shows for a copy it refused.
         function copyToClipboard(value) {
-            navigator.clipboard.writeText(value);
+            return navigator.clipboard.writeText(value);
         }
 
         const [shareAnchorEl, setShareAnchorEl] = useState(null);
@@ -226,8 +228,9 @@ const ProposalCard = ({
                                             onClick={() => {
                                                 copyToClipboard(
                                                     `${proposalLink}${proposal?.id}`
-                                                ),
-                                                    disableShareClick();
+                                                )
+                                                    .then(disableShareClick)
+                                                    .catch(() => {});
                                             }}
                                             color='primary'
                                             disabled={disableShare}

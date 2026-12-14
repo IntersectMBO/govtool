@@ -80,9 +80,11 @@ an epoch boundary (inactive when the DRep expires, active again after a vote).
   then shows the epoch, and sorts by epoch before time.
 
 The History Log reads one page of 100 and filters, sorts and pages it in the
-browser. Without the route it shows one Registered row, dated and linked by the
-registration certificate (see the `/drep/list` fields below), and says the full
-history is not available yet.
+browser. Without the route it shows one Registered row, linked to the
+registration certificate, and says the full history is not available yet. The
+row is placed by the registration's epoch and dated by its certificate where the
+provider dates it (see the `/drep/list` fields below); with neither known, the
+log is empty.
 
 ## GET /account/{stakeAddress}/delegation-history?page=1&pageSize=100
 
@@ -143,7 +145,7 @@ proposer identity on chain. Add `deposit_return_address` (bech32 `stake1…`, or
 null) to each row of `GET /governance-actions`. While no row carries the key,
 the tab says submitted proposals are not available yet.
 
-## registrationDate and registrationTxHash on GET /drep/list
+## registrationDate, registrationTxHash and registrationEpoch on GET /drep/list
 
 Each `/drep/list` row's `latestRegistrationDate` and `latestTxHash` come from
 the DRep's newest registration or update certificate, so a profile update moves
@@ -157,6 +159,14 @@ them yet, or sends an empty hash, falls back to `latestRegistrationDate` and
 `/drep/info`'s `dRepRegisterTxHash`, both from the newest certificate. A null
 `registrationDate` does not fall back: the registration stays undated, since
 the newest certificate may be an update.
+
+Participation counts from the registration's epoch (`registeredEpochOf`): the
+row's `registrationEpoch`, from the same certificate and never null where the
+backend sends it (a certificate with no time still has its epoch), else the
+`registrationDate` placed by epoch, and never `latestRegistrationDate`. With
+neither, the dashboard shows the rate as unknown rather than counting every
+action since epoch 0, and the Activity tab says the registration date is
+unknown.
 
 ## Read today, without a backend change
 

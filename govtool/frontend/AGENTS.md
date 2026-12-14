@@ -64,7 +64,11 @@ Pick the Axios instance on purpose: API carries the 500 redirect
 (govtool/AGENTS.md, Frontend and backend), and GovernanceActionsAPI uses the
 same base URL without it. To keep one API call on the page, pass
 validateStatus: () => true and check the status yourself, as
-getSystemFeatures.ts does.
+getSystemFeatures.ts does. The live list (/proposal/list) and the DRep list
+(/drep/list) read through GovernanceActionsAPI: Home, /activity and the
+directory show their failure as LoadFailed or "—" instead of leaving the page.
+A governance action card takes its tallies and status from its list row
+(voteAggregates, status), never one record read per card.
 
 main.tsx turns off refetchOnMount and refetchOnWindowFocus, so a remount never
 refreshes data: every value a query depends on belongs in its queryKey.
@@ -72,7 +76,11 @@ refreshes data: every value a query depends on belongs in its queryKey.
 After a transaction, context/pendingTransaction/utils.tsx invalidates by key
 prefix [key, transactionHash]. A query that must refresh after a transaction
 keeps the pending transaction hash second in its key and its own arguments after
-it; see useGetVoterInfo in hooks/queries/useGetVoterInfoQuery.ts.
+it; see useGetVoterInfo in hooks/queries/useGetVoterInfoQuery.ts, which keeps
+the same wallet's voter while the new key loads so a page following its
+transaction does not drop back to a spinner. A DRep profile update has no
+result to wait for: on confirmation refetchData invalidates the voter info and
+every DRep list, whatever page is open.
 
 At boot appContext.tsx reads /system/features; nothing reads
 /system/capabilities. Feature gates fail open: a misspelt id, a failed request
@@ -178,8 +186,9 @@ are top-level routes that redirect from a useEffect when no wallet is
 connected; copy CreateGovernanceAction.tsx. Choosing a stake key
 (/my/stake-key) has no such redirect: App.tsx sends it home only when a saved
 wallet fails to reconnect. The dashboard pages (/dashboard and the
-notification pages) sit inside the Dashboard route instead, whose layout does
-that redirect for them.
+notification pages) sit inside the Dashboard route instead. Its layout
+redirects only /dashboard; the notification pages redirect themselves
+(useWalletRequired in pages/Notifications.tsx).
 
 A new page touches src/consts/paths.ts, src/pages/index.ts, App.tsx
 (walletOptionalRoutes when it has both layouts), utils/getPageTitle.ts and
@@ -230,16 +239,23 @@ since it needs a QueryClient. The Notification Center and its preferences
 (/my/notifications, /my/notifications/preferences) are wallet-only pages
 inside the Dashboard route.
 
-A DRep directory card (organisms/DRepCard) shows participation from that DRep's
-votes, one /drep/getVotes request per card through the profile's query, and
-every /governance-actions row (useDRepCardStats). Delegators come from the
-row's delegatorCount (db-sync and Koios fill it), else the delegators route once
-drep.delegatorList is served; with neither, the registration date stands in.
+A DRep directory card (organisms/DRepCard) reads nothing per card but its
+delegators (useDRepCardStats): participation needs that DRep's votes and every
+/governance-actions row, so only the profile and the dashboard show it.
+Delegators come from the row's delegatorCount (db-sync and Koios fill it), else
+the delegators route once drep.delegatorList is served; with neither, the
+registration date stands in.
 Its menu's View Voting History opens the profile at #voting-history, which
 DRepDetailsCard scrolls to. Every registration date goes through
 utils/drepDashboard.ts registrationDateOf: the row's registrationDate, from the
 registration certificate (null stays undated), else, from a backend that sends
 none, latestRegistrationDate, which an update moves (docs/api/drep-dashboard.md).
+Participation counts from registeredEpochOf: the row's registrationEpoch, else
+the registration date placed by epoch; never latestRegistrationDate. With
+neither, the rate is unknown ("—"), not counted from epoch 0. A DRep's name
+and bio show nowhere once its CIP-119 document failed its check
+(hooks/queries/useDRepMetadataStatus.ts, which shares validateMetadata's cache
+key, and utils/dRepDocument.ts trustedDRepText).
 
 A registered DRep's /dashboard is organisms/DRepDashboard, tabbed by the tab
 query parameter; DashboardCards still builds its wallet and action cards, and
@@ -250,8 +266,12 @@ delegation history one only db-sync serves (docs/api/drep-dashboard.md), all
 behind useIsFeatureServed in hooks/queries/useDRepDashboard.ts, which fails closed,
 unlike useFeatureFlag.
 Its story seeds the query cache, since the dashboard needs a wallet.
-A former DRep that is neither a DRep nor a direct voter gets RetiredDRepDashboard
-instead (utils/drepDashboard.ts isRetiredDRep). Retiring needs both
+A wallet that retired as a DRep, and is neither a DRep nor a direct voter now,
+gets RetiredDRepDashboard instead (utils/drepDashboard.ts isRetiredDRep). Which
+role a wallet held comes from lastRole, never the was* flags alone: GovTool
+switches between DRep and direct voter with an update certificate, the was*
+flags read only the latest registration certificate, and the anchor in force,
+which survives retirement, is what makes a registration a DRep. Retiring needs both
 acknowledgements ticked (retirement-ack-voting, retirement-ack-deposit) before
 continue-retirement-button enables; the Playwright retirement specs tick them.
 

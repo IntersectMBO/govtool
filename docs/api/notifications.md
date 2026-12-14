@@ -11,12 +11,13 @@ backend route. The service may live elsewhere (for example beside the
 newsletter's mail sender) as long as the gateway routes `/notifications` to it.
 
 CORS: the frontend sends `Authorization` and `Content-Type` only, with GET,
-POST and PUT. Of the response headers it reads only `Retry-After`.
+POST and PUT. It reads no response headers.
 
 Errors use the backend's legacy body, `{ "errorType": "…", "message": "…" }`:
 400 for a malformed request, 401 for a missing, expired or revoked token (the
 frontend then asks the user to sign again), 404 for an unknown route, 429 with
-`Retry-After` when rate limited.
+`Retry-After` when rate limited. The frontend treats a 429 like any other
+failure and does not wait for `Retry-After`.
 
 ## Discovery
 
@@ -189,11 +190,13 @@ email off or removes it, and say so in the privacy policy before launch.
 
 ## What local mode does instead
 
-The frontend derives `drepChange` (retired or inactive only),
-`delegationChange` (one per delegation transaction, against a stored
-snapshot), `actionActivity` (actions voted on, decided in the past 30 days;
-those decided before the browser's first visit arrive read),
-`relevantAction` (for DReps and direct voters, unvoted actions closing within
-7 days) and a weekly `digest` of new actions. It keeps read state and
+The frontend derives `drepChange` (inactive only: the ledger clears
+delegations to a DRep that retires, so a retirement shows as the delegation
+being removed), `delegationChange` (one per change against a stored snapshot,
+and one per delegation transaction when the backend names it),
+`actionActivity` (actions voted on, decided in the past 30 days; those decided
+before the browser's first visit arrive read), `relevantAction` (for DReps and
+direct voters, unvoted actions closing within 7 days) and a weekly `digest` of
+new actions. It keeps read state and
 preferences in `localStorage` per stake address, and offers in-app only. See
 `govtool/frontend/src/utils/notifications.ts`.

@@ -28,6 +28,7 @@ export const drepListSorts = [
   'Activity',
   'RegistrationDate',
   'Status',
+  'Delegators',
 ] as const;
 export type DRepListSort = (typeof drepListSorts)[number];
 

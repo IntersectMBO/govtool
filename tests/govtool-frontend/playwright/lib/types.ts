@@ -133,6 +133,8 @@ export type IDRep = {
   latestTxHash: string;
   givenName: string | null;
   latestRegistrationDate: string;
+  /** null when the backend's provider does not count delegators. */
+  delegatorCount: number | null;
 };
 
 export type ProtocolParams = {

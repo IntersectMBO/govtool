@@ -279,12 +279,14 @@ export interface ProviderSurface {
    * /account/{stakeKey}/delegation-history. Absent means not served.
    */
   delegationHistory?: boolean;
+  /** Directory rows carry `delegatorCount` (D177), which the delegator sort orders by. */
+  drepDelegatorCounts: boolean;
 }
 
 export function backendFeatures(
   provider: ProviderCapabilities,
   network: NetworkId,
-  surface: ProviderSurface = { surveys: false },
+  surface: ProviderSurface = { surveys: false, drepDelegatorCounts: false },
 ): FeatureSet {
   const options = providerControls(provider);
   for (const control of SUPPLIED_BY_BACKEND) {
@@ -293,14 +295,21 @@ export function backendFeatures(
     delete options[control];
   }
 
-  // Sorting in memory cannot recover activity omitted from directory rows.
-  if (!provider.sorts.dreps.includes('activity')) {
+  // Sorting in memory cannot recover activity or delegator counts omitted
+  // from directory rows.
+  const unsortable = [
+    ...(provider.sorts.dreps.includes('activity') ? [] : ['activity']),
+    ...(surface.drepDelegatorCounts ? [] : ['delegators']),
+  ];
+  if (unsortable.length > 0) {
     options['drepDirectory.sort'] = [
       'votingPower',
       'registrationDate',
+      'activity',
       'status',
       'random',
-    ];
+      'delegators',
+    ].filter((sort) => !unsortable.includes(sort));
   }
 
   const unavailable: Partial<Record<FeatureId, Unavailable>> = {};

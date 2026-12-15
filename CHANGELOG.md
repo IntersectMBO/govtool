@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `GET /drep/list` rows carry `delegatorCount`, the DRep's current delegators, from db-sync or Koios (null under Blockfrost and the fixture)
 - Pull requests get a Betterleaks secret scan of their commits, a dependency review that fails on high or critical vulnerabilities, and a report-only OSV-Scanner vulnerability scan
 - `GET /account/{stakeKey}/delegation-history` lists an account's governance delegation certificates, newest first (the newest may no longer stand; the current delegation stays `/ada-holder/get-current-delegation`) with pages counted from 1 (`page=0` and `pageSize=0` answer 400) and at most 1,000 certificates read per account (more answers 422), and `account.delegationHistory` is served wherever the chain-data provider has the history (db-sync; not Koios, Blockfrost or the fixture) [Issue 1658](https://github.com/IntersectMBO/govtool/issues/1658)
+- The DRep directory sorts by number of delegators (`GET /drep/list?sort=Delegators`, most first), offered by `/system/features` only where the provider counts delegators (db-sync and Koios) [Issue 1991](https://github.com/IntersectMBO/govtool/issues/1991)
 
 ### Changed
 

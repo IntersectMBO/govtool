@@ -454,8 +454,11 @@ export class DRepService {
     }
 
     dreps = this.filterDRepsBySearchRule(dreps, search);
+    const hasDelegatorCounts = snapshot.some(
+      (drep) => drep.delegatorCount !== undefined,
+    );
     dreps = await asHttp(() =>
-      this.sortDReps(dreps, sort, seed, activityVotes),
+      this.sortDReps(dreps, sort, seed, activityVotes, hasDelegatorCounts),
     );
 
     // Every document is fetched ahead into the store, so rows are read from
@@ -881,11 +884,22 @@ export class DRepService {
     });
   }
 
+  /**
+   * Whether the provider counts each DRep's delegators: it fills the
+   * contract's optional `delegatorCount` on directory rows or never does
+   * (D177), so the cached directory snapshot answers it.
+   */
+  async hasDelegatorCounts(): Promise<boolean> {
+    const snapshot = await this.getCachedDReps('');
+    return snapshot.some((drep) => drep.delegatorCount !== undefined);
+  }
+
   private async sortDReps(
     dreps: DRepListItem[],
     sort?: DRepListSort,
     seed?: string,
     activityVotes: ReadonlyMap<string, number> = new Map(),
+    hasDelegatorCounts = false,
   ): Promise<DRepListItem[]> {
     const copied = [...dreps];
 
@@ -929,6 +943,21 @@ export class DRepService {
       case 'Status':
         return copied.sort(
           (a, b) => this.statusOrder(a.status) - this.statusOrder(b.status),
+        );
+
+      case 'Delegators':
+        if (!hasDelegatorCounts) {
+          throw new ChainDataError(
+            'CAPABILITY_UNSUPPORTED',
+            'The configured chain-data provider does not count DRep delegators',
+          );
+        }
+        // Most delegators first; a DRep without a count goes last. Counts tie
+        // often, so voting power orders a tie.
+        return copied.sort(
+          (a, b) =>
+            (b.delegatorCount ?? -1) - (a.delegatorCount ?? -1) ||
+            compareIntegers(b.votingPower ?? -1, a.votingPower ?? -1),
         );
 
       case 'Random':

@@ -154,6 +154,7 @@ export enum DRepListSort {
   RegistrationDate = "RegistrationDate",
   Status = "Status",
   Random = "Random",
+  Delegators = "Delegators",
 }
 
 type Reference = {

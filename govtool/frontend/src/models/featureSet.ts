@@ -34,7 +34,8 @@ export type DRepSort =
   | "registrationDate"
   | "activity"
   | "status"
-  | "random";
+  | "random"
+  | "delegators";
 
 /** Sort keys the governance action list may offer. */
 export type GovActionSort =

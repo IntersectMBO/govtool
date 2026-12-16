@@ -1,5 +1,5 @@
-import { render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProposalData, ProposalVote } from "@/models";
@@ -47,7 +47,7 @@ vi.mock("@organisms", () => ({
     vote?: ProposalVote;
     isDocumentLoading?: boolean;
   }) => (
-    <p data-testid="card">
+    <p data-testid="card" data-tx={proposal.txHash}>
       {JSON.stringify({
         title: proposal.title,
         authors: proposal.authors?.map((author) => author.name),
@@ -175,5 +175,50 @@ describe("DashboardGovernanceActionDetails", () => {
 
     expect(useGetProposalQuery).toHaveBeenCalledWith(`${TX}#0`, false);
     expect(card()).toMatchObject({ authors: ["Bob"], hasJson: true });
+  });
+  it("shows the action in the URL after moving from one action's page to another", async () => {
+    const TX_B = "ef".repeat(32);
+    const actionOf = (tx: string) => ({
+      ...row,
+      txHash: tx,
+      url: "",
+      title: tx === TX ? "Action A" : "Action B",
+      json: { body: {} },
+    });
+    useGetProposalQuery.mockImplementation((id: string) => ({
+      data: { proposal: actionOf((id ?? "").split("#")[0]), vote: null },
+      isLoading: false,
+      error: null,
+    }));
+    const GoToB = () => {
+      const navigate = useNavigate();
+      return (
+        <button
+          type="button"
+          onClick={() => navigate(`/ga/${getGovActionCIP129Id(TX_B, 0)}`)}
+        >
+          go to B
+        </button>
+      );
+    };
+
+    render(
+      <MemoryRouter initialEntries={[`/ga/${getGovActionCIP129Id(TX, 0)}`]}>
+        <GoToB />
+        <Routes>
+          <Route
+            path="/ga/:proposalId"
+            element={<DashboardGovernanceActionDetails />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(screen.getByTestId("card").dataset.tx).toBe(TX));
+
+    fireEvent.click(screen.getByText("go to B"));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("card").dataset.tx).toBe(TX_B),
+    );
   });
 });

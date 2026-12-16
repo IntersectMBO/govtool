@@ -57,6 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A hard fork's Details tab shows the previous governance action when that action's index is 0, instead of leaving it out
+- Opening another governance action from an action's page (search, a notification, back or forward) shows that action, instead of keeping the first one on screen beside the second one's vote form
 - Choosing another stake key without reloading shows that key's voting power, not the previous key's
 - A forum proposal card's share menu says "Link copied" only once the browser took the copy, not when it refused it
 - Submitting a forum draft that holds unpublished changes to a published proposal updates that proposal instead of creating a new one and deleting the original with its comments, votes and polls

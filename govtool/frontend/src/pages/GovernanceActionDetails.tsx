@@ -34,7 +34,16 @@ type GovernanceActionDetailsState = {
 
 // TODO: Refactor: GovernanceActionDetals and DashboardGovernanceActionDetails are almost identical
 // and should be unified
+// Each action gets its own page state: moving from one action's page to
+// another (search, a notification, back and forward) keeps the route
+// mounted, and state kept from the first action would show it beside the
+// second one's vote.
 export const GovernanceActionDetails = () => {
+  const { proposalId = "" } = useParams();
+  return <GovernanceActionDetailsPage key={proposalId} />;
+};
+
+const GovernanceActionDetailsPage = () => {
   const { state: untypedState } = useLocation();
   const state = untypedState as GovernanceActionDetailsState | null;
   const navigate = useNavigate();

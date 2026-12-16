@@ -38,6 +38,7 @@ import {
 } from "@/services/requests/notifications";
 import { AutomatedVotingOptionCurrentDelegation } from "@/types/automatedVotingOptions";
 import { trustedDRepText } from "@/utils/dRepDocument";
+import { sameDRep } from "@/utils/drepDashboard";
 import { decidedStatus } from "@/utils/governanceActionFormat";
 import { hasLoadFailed } from "@/utils/loadFailed";
 import {
@@ -185,7 +186,15 @@ export const useNotifications = ({
     view !== AutomatedVotingOptionCurrentDelegation.drep_always_no_confidence
       ? view
       : undefined;
-  const { dRep } = useGetDRepDetailsQuery(isLocal ? delegatedView : undefined);
+  const { dRep: dRepRow } = useGetDRepDetailsQuery(isLocal ? delegatedView : undefined);
+  // Only the DRep the wallet delegates to: a search can answer with another.
+  const dRep =
+    dRepRow &&
+    (dRepRow.view === delegatedView ||
+      sameDRep(dRepRow.drepId, delegatedView) ||
+      sameDRep(dRepRow.view, delegatedView))
+      ? dRepRow
+      : undefined;
   // No name from a document that failed its check, as the directory shows none.
   const { status: dRepDocumentStatus } = useDRepMetadataStatus(dRep?.url, dRep?.metadataHash);
   // Read once: the bell is on every page, and a card's figure need not tick.

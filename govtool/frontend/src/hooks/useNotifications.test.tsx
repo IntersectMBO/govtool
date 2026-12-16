@@ -30,6 +30,7 @@ const mocks = vi.hoisted(() => ({
   votingPowerArgs: [] as unknown[][],
   actionsArgs: [] as unknown[][],
   documentStatus: undefined as string | undefined,
+  dRepView: "drep1hazel",
 }));
 
 vi.mock("@context", () => ({
@@ -63,7 +64,7 @@ vi.mock("@/hooks/queries/useDRepMetadataStatus", () => ({
 }));
 vi.mock("@/hooks/queries/useGetDrepDetailsQuery", () => ({
   useGetDRepDetailsQuery: (id?: string) => ({
-    dRep: id ? { view: "drep1hazel", status: mocks.dRepStatus, givenName: "Hazel Pool" } : undefined,
+    dRep: id ? { view: mocks.dRepView, status: mocks.dRepStatus, givenName: "Hazel Pool" } : undefined,
   }),
 }));
 vi.mock("@/hooks/queries/useGetAdaHolderVotingPowerQuery", () => ({
@@ -131,6 +132,7 @@ describe("useNotifications", () => {
     mocks.votingPowerArgs = [];
     mocks.actionsArgs = [];
     mocks.documentStatus = undefined;
+    mocks.dRepView = "drep1hazel";
   });
 
   it("works out notifications in the browser while no service runs", async () => {
@@ -153,6 +155,15 @@ describe("useNotifications", () => {
     const unnamed = renderHook(() => useNotifications(), { wrapper });
     await waitFor(() => expect(unnamed.result.current.items).toHaveLength(1));
     expect(unnamed.result.current.items[0].data).toMatchObject({ dRepName: null });
+  });
+
+  it("says nothing about a DRep the wallet does not delegate to", async () => {
+    // A search for the delegated DRep that answers with another one.
+    mocks.dRepView = "drep1someoneelse";
+    const { result } = renderHook(() => useNotifications(), { wrapper });
+    await waitFor(() => expect(result.current.mode).toBe("local"));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.items.filter((item) => item.kind === "drepChange")).toEqual([]);
   });
 
   it("reads the voting power once rather than polling it from the bell", async () => {

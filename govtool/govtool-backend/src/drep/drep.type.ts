@@ -71,17 +71,17 @@ export type DRepListItem = {
   latestRegistrationDate: string;
   /**
    * The DRep's LATEST registration certificate: its ISO time (null when the
-   * provider does not date it) and transaction. An update never moves it; a
+   * provider gives it no time) and transaction. An update never moves it; a
    * registration after retiring does. Participation on the dashboard counts
-   * from here, whereas the provider's `activity`, behind the Activity sort,
-   * counts from the first registration. Not in the Haskell body (D185).
+   * from here, whereas the provider's `activity` counts from the first
+   * registration. Not in the Haskell body (D181).
    */
   registrationDate: string | null;
   /** Never null: every DRep has a registration. */
   registrationTxHash: string;
   /**
-   * The epoch of that same certificate. Never null: the contract dates every
-   * certificate by its epoch, so this is set where `registrationDate` is not.
+   * The epoch of that same certificate. Never null: the contract requires it,
+   * so this is set where `registrationDate` is not.
    */
   registrationEpoch: number;
   /**

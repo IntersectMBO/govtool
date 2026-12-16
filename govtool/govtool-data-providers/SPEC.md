@@ -403,7 +403,7 @@ filter between them. A not-voted row has no vote choice and no anchor.
 DRep's first registration**. Not a rolling window, and a later registration does
 not restart it: the window runs from the first registration to the DRep's
 retirement, or to now while it is registered, spells retired in between included
-(D185). `y` is the length of the unfiltered vote listing, so the headline number
+(D181). `y` is the length of the unfiltered vote listing, so the headline number
 and the list explaining it cannot disagree.
 
 **Active vs inactive is a ledger fact.** The ledger tracks a DRep's expiry

@@ -6088,36 +6088,34 @@ db-sync and Koios fill `delegatorCount` on every row, and Blockfrost and the fix
   (D157). Where it does, a search by id that finds no DRep returns an empty page, as every other
   sort does.
 
-## D185 — Directory rows carry the DRep's latest registration; activity counts from its first
+## D181 — Directory rows carry the DRep's latest registration; activity counts from its first
 
 **Date:** 2026-12-09
 **Amends:** D177 (what a `/drep/list` row carries) and D34, whose "since the DRep registered" did
 not say which registration.
-**Evidence:** the redesigned DRep dashboard counts participation as "N of M actions since
-registration" and shows a "Registered" row in its history log. The only date a row carried was
+**Evidence:** the redesigned DRep dashboard counts participation from a DRep's registration and
+shows a "Registered" row in its history log. The only date a row carried was
 `latestRegistrationDate`, the newest registration or update certificate, so editing a profile
 restarted the count. That dating is deliberate: the Haskell `list-dreps.sql` read
 `last_register_time` off the newest `drep_registration` row with a non-negative deposit, updates
 included, and this backend restored it in October 2026. The contract has kept the registration
-apart from the update since D38 (`Registration.latest` and `Registration.latestUpdate`). Review of
-the change found "since registration" naming two dates: the db-sync and Koios providers, the two
-that compute the contract's `activity`, start it at a DRep's first registration (the `win` step of
-the db-sync provider's vote listing, `certFacts().first` in Koios's), while the dashboard counts
-from the latest. Review of the dashboard then found that a registration with no time (the fixture
-dates every certificate by epoch only) left it no start, so it counted every action ever.
+apart from the update since D38 (`Registration.latest` and `Registration.latestUpdate`). The
+db-sync and Koios providers, the two that compute the contract's `activity`, start it at a DRep's
+first registration (the `win` step of the db-sync provider's vote listing, `certFacts().first` in
+Koios's), so "since registration" named two dates. A registration can also have no time: none of
+the fixture capture's 30 registrations has one.
 
-- `/drep/list` rows carry `registrationDate`, the ISO time of the DRep's latest registration
-  certificate (`null` when the provider does not give a time), `registrationTxHash`, its
-  transaction, and `registrationEpoch`, its epoch. The hash and the epoch are never null: every
-  DRep has a registration, and the contract dates every certificate by its epoch (`at.epoch`), so
-  a registration with no time still has an epoch. An update never moves them. A registration
+- `/drep/list` rows carry three fields from the DRep's latest registration certificate:
+  `registrationDate`, its ISO time (`null` when the provider gives it no time),
+  `registrationTxHash`, its transaction, and `registrationEpoch`, its epoch. The hash and the epoch
+  are never null: every DRep has a registration, and the contract requires its epoch (`at.epoch`),
+  so a registration with no time still has one. An update never moves the three; a registration
   after retiring does, since the contract keeps only the latest registration (D38).
 - Two windows, each named where it is defined:
   - Since the latest registration: these fields. The dashboard counts its participation from
-    `registrationEpoch`, which every provider supplies. A retired DRep can vote on nothing, and a
-    retirement takes the votes cast before it out of any tally counted after it (D160), so an
-    earlier start would add the actions open while the DRep was retired and votes that no longer
-    count.
+    `registrationEpoch`. A retired DRep can vote on nothing, and a retirement takes the votes cast
+    before it out of any tally counted after it (D160), so an earlier start would add the actions
+    open while the DRep was retired and votes that no longer count.
   - Since the first registration: the contract's `activity`, as db-sync and Koios compute it.
     `votable` runs from the first registration to the retirement, or to now while registered,
     spells retired in between included; `voted` counts every action the DRep has voted on. The
@@ -6136,4 +6134,4 @@ dates every certificate by epoch only) left it no start, so it counted every act
   included), and the dashboard's DRep card links it as the transaction behind the DRep's current
   profile. Changing it would change a legacy body; a caller that wants the registration reads the
   DRep's directory row.
-- Both fields are additions; the Haskell row carried neither.
+- The three fields are additions; the Haskell row carried none of them.

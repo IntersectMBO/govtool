@@ -203,14 +203,17 @@ test("2G. Should delegate to myself", async ({ browser }, testInfo) => {
 
   await dRepDirectoryPage.delegateToDRep(dRepId);
 
-  await expect(
-    dRepDirectoryPage.currentPage.getByTestId(`${dRepId}-delegate-button`)
-  ).not.toBeVisible({ timeout: 60_000 });
-  await expect(
-    dRepDirectoryPage.currentPage.getByTestId(`${dRepId}-delegated-card`)
-  ).toBeVisible({
-    timeout: 60_000,
-  });
+  // A DRep delegated to itself keeps its own list card (no separate
+  // delegated card, which shows another DRep), and the card's delegate
+  // button goes once the delegation is the current one.
+  const ownCard = dRepDirectoryPage.currentPage.getByTestId(
+    `${dRepId}-drep-card`
+  );
+  await expect(ownCard).toBeVisible({ timeout: 60_000 });
+  await expect(ownCard.getByTestId(`${dRepId}-delegate-button`)).toHaveCount(
+    0,
+    { timeout: 60_000 }
+  );
 });
 
 test.describe("Multiple delegations", () => {

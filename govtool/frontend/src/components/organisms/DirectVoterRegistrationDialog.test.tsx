@@ -1,9 +1,27 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+// Loads consts before the theme, to break their import cycle.
+import "@consts";
 import "@/i18n";
 
-import { DirectVoterRegistrationDialogView } from "./DirectVoterRegistrationDialog";
+import { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+import {
+  DirectVoterRegistrationDialog,
+  DirectVoterRegistrationDialogView,
+} from "./DirectVoterRegistrationDialog";
+
+vi.mock("@/context/wallet", () => ({
+  useCardano: () => ({ dRepID: "ab".repeat(28), pendingTransaction: {} }),
+}));
+vi.mock("@/context/appContext", () => ({
+  useAppContext: () => ({ cExplorerBaseUrl: "https://explorer.example" }),
+}));
+vi.mock("@/hooks/queries/useGetVoterInfoQuery", () => ({
+  useGetVoterInfo: () => ({ voter: { isRegisteredAsSoleVoter: false } }),
+}));
 
 const renderView = (
   progress: "waiting" | "takingLonger" | "confirmed" | "notConfirmed",
@@ -60,5 +78,29 @@ describe("DirectVoterRegistrationDialogView", () => {
       expect(onBackToDashboard).toHaveBeenCalled();
       unmount();
     });
+  });
+
+  it("passes Try again to the page's own handler, not to Close", () => {
+    // Not pending and not registered: the registration was not confirmed.
+    const onTryAgain = vi.fn();
+    const onClose = vi.fn();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
+    );
+    render(
+      <DirectVoterRegistrationDialog
+        onBackToDashboard={vi.fn()}
+        onClose={onClose}
+        onTryAgain={onTryAgain}
+        onViewGovernanceActions={vi.fn()}
+        txHash="tx-1"
+      />,
+      { wrapper },
+    );
+
+    fireEvent.click(screen.getByText("Try again"));
+
+    expect(onTryAgain).toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

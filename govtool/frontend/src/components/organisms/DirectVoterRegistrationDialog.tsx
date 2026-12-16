@@ -179,11 +179,14 @@ export const DirectVoterRegistrationDialog = ({
   onBackToDashboard,
   onViewGovernanceActions,
   onClose,
+  onTryAgain,
 }: {
   txHash: string;
   onBackToDashboard: () => void;
   onViewGovernanceActions: () => void;
   onClose: () => void;
+  /** After a registration that was not confirmed: stays to register again. */
+  onTryAgain: () => void;
 }) => {
   const { dRepID, pendingTransaction } = useCardano();
   const { cExplorerBaseUrl } = useAppContext();
@@ -212,7 +215,7 @@ export const DirectVoterRegistrationDialog = ({
     <DirectVoterRegistrationDialogView
       onBackToDashboard={onBackToDashboard}
       onClose={onClose}
-      onTryAgain={onClose}
+      onTryAgain={onTryAgain}
       onViewGovernanceActions={onViewGovernanceActions}
       progress={progress}
       txLink={`${cExplorerBaseUrl}/tx/${encodeURIComponent(txHash)}`}

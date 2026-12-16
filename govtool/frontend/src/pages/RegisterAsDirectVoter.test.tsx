@@ -56,8 +56,19 @@ vi.mock("@organisms", () => ({
   WrongRouteInfo: ({ title }: { title: string }) => <p>{title}</p>,
 }));
 vi.mock("@/components/organisms/DirectVoterRegistrationDialog", () => ({
-  DirectVoterRegistrationDialog: ({ txHash, onClose }: { txHash: string; onClose: () => void }) => (
-    <button data-testid="direct-voter-dialog" onClick={onClose} type="button">{txHash}</button>
+  DirectVoterRegistrationDialog: ({
+    txHash,
+    onClose,
+    onTryAgain,
+  }: {
+    txHash: string;
+    onClose: () => void;
+    onTryAgain: () => void;
+  }) => (
+    <div>
+      <button data-testid="direct-voter-dialog" onClick={onClose} type="button">{txHash}</button>
+      <button onClick={onTryAgain} type="button">try again</button>
+    </div>
   ),
 }));
 
@@ -92,6 +103,18 @@ describe("RegisterAsDirectVoter", () => {
     fireEvent.click(screen.getByText("register"));
     fireEvent.click(await screen.findByTestId("direct-voter-dialog"));
     expect(state.navigate).toHaveBeenCalledWith("/dashboard");
+  });
+
+  it("stays on the page to register again after Try again", async () => {
+    renderPage();
+    fireEvent.click(screen.getByText("register"));
+    await screen.findByTestId("direct-voter-dialog");
+
+    fireEvent.click(screen.getByText("try again"));
+
+    expect(state.navigate).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("direct-voter-dialog")).toBeNull();
+    expect(screen.getByText("register")).toBeInTheDocument();
   });
 
   it("follows the submitted registration in its dialog, even once it lands", async () => {

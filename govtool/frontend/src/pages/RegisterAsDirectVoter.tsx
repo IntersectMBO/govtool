@@ -164,6 +164,9 @@ export const RegisterAsDirectVoter = () => {
           // Back on this page would offer a second registration while the
           // first is pending; the dashboard card follows it instead.
           onClose={() => navigate(PATHS.dashboard)}
+          // Nothing is pending once a registration was not confirmed, so the
+          // page can offer Register again.
+          onTryAgain={() => setSubmittedTx(undefined)}
           onViewGovernanceActions={() => navigate(PATHS.governanceActions)}
           txHash={followedTx}
         />

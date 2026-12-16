@@ -99,7 +99,8 @@
         "votingOpened": "DReps, SPOs and the Constitutional Committee can now vote on this action.",
         "ratified": "The action met its voting thresholds and will be enacted at the next epoch boundary.",
         "enacted": "The approved change is now in effect on the Cardano network.",
-        "expired": "The action closed without being ratified, so it will not take effect."
+        "expired": "The action closed without being ratified, so it will not take effect.",
+        "dropped": "A related action took effect first, so this one was removed without being enacted."
       }
     },
     "ratified": {

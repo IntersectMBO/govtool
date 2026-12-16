@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import en from "@/i18n/locales/en.json";
 import { GovernanceActionType } from "@/types/governanceAction";
 
 import { getGovActionCIP129Id } from "../getGovActionId";
@@ -238,5 +239,12 @@ describe("formatUtc", () => {
   it("is a dash for a missing or invalid time", () => {
     expect(formatUtc(undefined, "date")).toBe("—");
     expect(formatUtc("not a date", "date")).toBe("—");
+  });
+});
+
+describe("activity feed copy", () => {
+  it("has a details line for every event kind the feed shows", () => {
+    const { kinds, details } = en.activity.feed;
+    expect(Object.keys(details).sort()).toEqual(Object.keys(kinds).sort());
   });
 });

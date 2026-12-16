@@ -86,6 +86,24 @@ describe("DRepDetailsCard document check", () => {
     expect(screen.queryByText("AB")).toBeNull();
     mocks.validationStatus = undefined;
   });
+
+  it("names the DRep in the delegation banner only from a document that passed its check", async () => {
+    mocks.validationStatus = "INVALID_HASH";
+    mocks.votingPower = 1_000_000;
+    mocks.isVotingPowerUnavailable = false;
+    render(
+      <MemoryRouter>
+        <DRepDetailsCard
+          dRepData={{ ...dRep, givenName: "Alice Brown", url: "https://example.org/drep.jsonld" }}
+          isConnected
+          isMyDrep
+        />
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(screen.getByText("DR")).toBeInTheDocument());
+    expect(screen.getByTestId("my-delegation-amount")).not.toHaveTextContent("Alice Brown");
+    mocks.validationStatus = undefined;
+  });
 });
 
 describe("DRepDetailsCard delegation banner", () => {

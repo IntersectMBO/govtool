@@ -132,8 +132,10 @@ export const DRepDetailsCard = ({
     validate();
   }, [url, validationRevision]);
 
+  // No name from a document that failed its check, here or in the banner.
   const name =
-    dRepData.givenName || `${view.slice(0, 12)}…${view.slice(-6)}`;
+    (!metadataStatus && dRepData.givenName) ||
+    `${view.slice(0, 12)}…${view.slice(-6)}`;
   const tone = avatarTone(view);
   const base64Image = getBase64ImageDetails(dRepData.image ?? "");
   const imageSrc = dRepData.image

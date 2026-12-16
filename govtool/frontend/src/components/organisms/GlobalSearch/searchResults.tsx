@@ -21,7 +21,7 @@ import { getGovernanceActionCIP129Id } from "@/utils/governanceActions";
 import { decidedStatus } from "@/utils/governanceActionFormat";
 import { formatUtc } from "@/utils/governanceActivity";
 import { shortId, stakeAddressOf } from "@/utils/globalSearch";
-import { trustedDRepText } from "@/utils/dRepDocument";
+import { checkedDRepText, trustedDRepText } from "@/utils/dRepDocument";
 import { trustedDocumentText } from "@/utils/outcomeDetails";
 
 import type { ResultBadge } from "./searchParts";
@@ -54,14 +54,14 @@ const STATUS_TONES: Record<string, ResultBadge["tone"]> = {
 
 /** A DRep's name, or its short id when its document failed its check. */
 const DRepTitle = ({ item }: { item: DRepData }) => {
-  const { status } = useDRepMetadataStatus(item.url, item.metadataHash);
-  return <>{trustedDRepText(item, status).givenName || shortId(item.view)}</>;
+  const { status, isValidating } = useDRepMetadataStatus(item.url, item.metadataHash);
+  return <>{checkedDRepText(item, status, isValidating).givenName || shortId(item.view)}</>;
 };
 
 /** A DRep's objectives, none from a document that failed its check. */
 const DRepSummary = ({ item }: { item: DRepData }) => {
-  const { status } = useDRepMetadataStatus(item.url, item.metadataHash);
-  return <>{trustedDRepText(item, status).summary}</>;
+  const { status, isValidating } = useDRepMetadataStatus(item.url, item.metadataHash);
+  return <>{checkedDRepText(item, status, isValidating).summary}</>;
 };
 
 /** An outcome's title, from its metadata when the list row has none. */

@@ -26,7 +26,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/hooks/queries/useDRepMetadataStatus", () => ({
   useDRepMetadataStatus: (url?: string | null) => ({
     status: url ? mocks.metadataStatus[url] : undefined,
-    isValidating: false,
+    isValidating: !!url && url.startsWith("https://checking"),
   }),
 }));
 
@@ -242,6 +242,17 @@ describe("Home", () => {
       { view: "drep1a", givenName: "Sarah Jenkins", url: "https://bad", status: "Active", votingPower: 1, objectives: "Scaling", doNotList: false },
     ];
     mocks.metadataStatus = { "https://bad": "INVALID_HASH" };
+    renderHome();
+    const card = screen.getByTestId("leaderboard-drep-card");
+    expect(card).not.toHaveTextContent("Sarah Jenkins");
+    expect(card).not.toHaveTextContent("Scaling");
+  });
+
+  it("shows no name or bio from a leaderboard DRep's document while its check runs", () => {
+    mocks.dReps = [
+      { view: "drep1a", givenName: "Sarah Jenkins", url: "https://checking", status: "Active", votingPower: 1, objectives: "Scaling", doNotList: false },
+    ];
+    mocks.metadataStatus = {};
     renderHome();
     const card = screen.getByTestId("leaderboard-drep-card");
     expect(card).not.toHaveTextContent("Sarah Jenkins");

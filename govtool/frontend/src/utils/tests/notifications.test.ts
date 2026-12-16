@@ -139,6 +139,27 @@ describe("deriveNotifications", () => {
     expect(later.items[0].data).toMatchObject({ target: { dRepName: "Other" } });
   });
 
+  it("drops a stored DRep name once that DRep's document fails its check", () => {
+    const delegation = { dRepHash: "x", dRepView: "drep1other", isDRepScriptBased: false, txHash: "" };
+    // Named while the check was still running.
+    const first = derive({
+      delegation,
+      delegatedDRep: { view: "drep1other", status: DRepStatus.Active, givenName: "Other" },
+    });
+    expect(first.items[0].data).toMatchObject({ target: { dRepName: "Other" } });
+    const later = deriveNotifications(
+      input({
+        delegation,
+        delegatedDRep: { view: "drep1other", status: DRepStatus.Active, givenName: null, documentFailed: true },
+      }),
+      first.store,
+      DEFAULT_PREFERENCES,
+      now,
+    );
+    expect(later.items[0].data).toMatchObject({ target: { dRepName: null } });
+    expect(JSON.stringify(later.store)).not.toContain("Other");
+  });
+
   it("records one change per delegation transaction, however often it is seen", () => {
     const other = { dRepHash: "x", dRepView: "drep1other", isDRepScriptBased: false, txHash: "tx-b" };
     const hazel = { dRepHash: "h", dRepView: "drep1hazel", isDRepScriptBased: false, txHash: "tx-a" };

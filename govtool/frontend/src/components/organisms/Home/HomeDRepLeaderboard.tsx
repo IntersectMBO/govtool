@@ -9,7 +9,7 @@ import { correctAdaFormatWithSuffix, getMetadataDataMissingStatusTranslation } f
 import { ds, RADIUS } from "@/consts/designTokens";
 import { LoadFailed } from "@/components/molecules/LoadFailed";
 import { useDRepMetadataStatus } from "@/hooks/queries/useDRepMetadataStatus";
-import { trustedDRepText } from "@/utils/dRepDocument";
+import { checkedDRepText } from "@/utils/dRepDocument";
 
 import { DisplayHeading, Eyebrow, HomeColumn, Lead } from "./homeParts";
 
@@ -32,9 +32,14 @@ const initials = (name: string) =>
 const LeaderboardCard = ({ dRep, index }: { dRep: DRepData; index: number }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { status } = useDRepMetadataStatus(dRep.url, dRep.metadataHash);
-  const { givenName, summary: bio } = trustedDRepText(dRep, status);
-  const name = givenName || t("landing.leaderboard.anonymous");
+  const { status, isValidating } = useDRepMetadataStatus(dRep.url, dRep.metadataHash);
+  const { givenName, summary: bio } = checkedDRepText(dRep, status, isValidating);
+  // While the check runs, the short id: not "Anonymous", nor a name yet.
+  const name =
+    givenName ||
+    (isValidating
+      ? `${dRep.view.slice(0, 10)}…${dRep.view.slice(-6)}`
+      : t("landing.leaderboard.anonymous"));
   const tint = TINTS[index % TINTS.length];
   return (
     <Box

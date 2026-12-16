@@ -266,7 +266,10 @@ name, initials and bio show nowhere once its CIP-119 document failed its check
 delegation history and notifications), through
 hooks/queries/useDRepMetadataStatus.ts, which shares validateMetadata's cache
 key and asks again after a failed request, and utils/dRepDocument.ts
-trustedDRepText. A wallet's own dashboard still greets it by its own name.
+trustedDRepText. Places with no skeleton while the check runs (Home's
+leaderboard, search) use checkedDRepText, which shows nothing until it answers;
+the bell names a DRep only after the check passed and drops a stored name once
+it fails. A wallet's own dashboard still greets it by its own name.
 
 A registered DRep's /dashboard is organisms/DRepDashboard, tabbed by the tab
 query parameter; DashboardCards still builds its wallet and action cards, and

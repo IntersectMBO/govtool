@@ -197,7 +197,11 @@ export const DRepCard = ({
   }, [url]);
 
   const detailsPath = PATHS.dRepDirectoryDRep.replace(":dRepId", view);
-  const name = givenName || `${view.slice(0, 10)}…${view.slice(-6)}`;
+  // The menu button names the DRep to screen readers: never from a document
+  // that failed its check, nor before the check answered.
+  const name =
+    (!metadataStatus && !isValidating && givenName) ||
+    `${view.slice(0, 10)}…${view.slice(-6)}`;
   // Text from a document that failed validation is not shown.
   const summary = metadataStatus
     ? undefined

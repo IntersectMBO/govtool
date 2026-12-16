@@ -22,3 +22,16 @@ export const trustedDRepText = (
       givenName: dRep.givenName || undefined,
       summary: dRep.objectives || dRep.motivations || dRep.qualifications || undefined,
     });
+
+/**
+ * As trustedDRepText, but nothing until the check answered either: for places
+ * that show the text without the directory card's skeleton meanwhile (Home's
+ * leaderboard, global search), so a name never shows from a document that
+ * then fails its check.
+ */
+export const checkedDRepText = (
+  dRep: DRepDocumentFields,
+  status: MetadataValidationStatus | undefined,
+  isValidating: boolean,
+): { givenName?: string; summary?: string } =>
+  (isValidating ? { givenName: undefined, summary: undefined } : trustedDRepText(dRep, status));

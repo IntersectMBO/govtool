@@ -196,7 +196,8 @@ export const useNotifications = ({
       ? dRepRow
       : undefined;
   // No name from a document that failed its check, as the directory shows none.
-  const { status: dRepDocumentStatus } = useDRepMetadataStatus(dRep?.url, dRep?.metadataHash);
+  const { status: dRepDocumentStatus, isValidating: isDRepDocumentValidating } =
+    useDRepMetadataStatus(dRep?.url, dRep?.metadataHash);
   // Read once: the bell is on every page, and a card's figure need not tick.
   const { votingPower } = useGetAdaHolderVotingPowerQuery(isLocal ? stakeKey : undefined, {
     refetchInterval: false,
@@ -269,7 +270,12 @@ export const useNotifications = ({
         delegatedDRep: dRep && {
           view: dRep.view,
           status: dRep.status,
-          givenName: trustedDRepText(dRep, dRepDocumentStatus).givenName ?? null,
+          // Named only once the check passed: a name stored meanwhile would
+          // stay in this browser after a failed check.
+          givenName: isDRepDocumentValidating
+            ? null
+            : trustedDRepText(dRep, dRepDocumentStatus).givenName ?? null,
+          documentFailed: !!dRepDocumentStatus,
         },
         votes: dRepVotes,
         voteRelation: isVoter ? "voted" : "dRepVoted",
@@ -289,6 +295,7 @@ export const useNotifications = ({
     currentDelegation,
     dRep,
     dRepDocumentStatus,
+    isDRepDocumentValidating,
     dRepVotes,
     isVoter,
     live,

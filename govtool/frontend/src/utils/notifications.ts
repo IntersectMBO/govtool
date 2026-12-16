@@ -172,7 +172,13 @@ export type DeriveInput = {
   /** Undefined while unknown: nothing that depends on it is derived. */
   delegation: CurrentDelegation | undefined;
   /** The DRep the wallet delegates to, when it delegates to one. */
-  delegatedDRep?: { view: string; status: DRepStatus; givenName: string | null };
+  delegatedDRep?: {
+    view: string;
+    status: DRepStatus;
+    givenName: string | null;
+    // Its CIP-119 document failed its check: no name from it, stored or new.
+    documentFailed?: boolean;
+  };
   /** The wallet's own votes (a voter) or its DRep's votes (an ADA holder). */
   votes: VotedProposal[] | undefined;
   voteRelation: "voted" | "dRepVoted";
@@ -264,7 +270,16 @@ export const deriveNotifications = (
   }
   // A change recorded before the DRep's details loaded gets its name later.
   const named = input.delegatedDRep;
-  if (named?.givenName) {
+  if (named?.documentFailed) {
+    // A name stored while the check ran goes once the document failed it.
+    store.history = store.history.map((change) =>
+      (change.data.target.dRepId === named.view && change.data.target.dRepName
+        ? {
+          ...change,
+          data: { ...change.data, target: { ...change.data.target, dRepName: null } },
+        }
+        : change));
+  } else if (named?.givenName) {
     store.history = store.history.map((change) =>
       (change.data.target.dRepId === named.view && !change.data.target.dRepName
         ? {

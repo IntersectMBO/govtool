@@ -74,6 +74,17 @@ describe("DRepCard", () => {
     expect(screen.queryByText("AR")).toBeNull();
   });
 
+  it("names no DRep to screen readers from a document that failed its check", async () => {
+    validation.status = "INVALID_HASH";
+    render(
+      <MemoryRouter>
+        <DRepCard dRep={{ ...dRep, url: "https://example.org/drep.jsonld" }} isConnected={false} onDelegate={vi.fn()} />
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(screen.getByText("DR")).toBeInTheDocument());
+    expect(screen.getByTestId(`${VIEW}-menu-button`).getAttribute("aria-label")).not.toContain("Alex Rivera");
+  });
+
   it("shows voting power and delegators, leaving participation to the profile", () => {
     renderCard();
     expect(screen.getByTestId(`${VIEW}-voting-power`)).toHaveTextContent("8,100,000");

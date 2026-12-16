@@ -454,9 +454,11 @@ export class DRepService {
     }
 
     dreps = this.filterDRepsBySearchRule(dreps, search);
-    const hasDelegatorCounts = snapshot.some(
-      (drep) => drep.delegatorCount !== undefined,
-    );
+    // Whether rows carry counts is one answer for the whole directory (D181),
+    // not for the rows this search read: a search by id that finds no DRep
+    // sorts to an empty page, as every other sort does.
+    const hasDelegatorCounts =
+      sort === 'Delegators' && (await this.hasDelegatorCounts());
     dreps = await asHttp(() =>
       this.sortDReps(dreps, sort, seed, activityVotes, hasDelegatorCounts),
     );

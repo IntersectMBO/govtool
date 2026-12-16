@@ -44,7 +44,7 @@ import {
 } from '../src/system/capabilities';
 import type { FeatureId } from '../src/system/capabilities';
 import { SystemService } from '../src/system/system.service';
-import { actionId, drepId } from './ids';
+import { actionId, drepId, hash } from './ids';
 
 const HASH = 'a'.repeat(56);
 const TX = 'd'.repeat(64);
@@ -340,6 +340,53 @@ describe('RAISE: sortDReps handles all six DRepSort keys', () => {
     await expect(
       drepService(uncounted).list({ status: [], sort: 'Delegators' }),
     ).rejects.toMatchObject({ status: 501 });
+  });
+
+  it('answers a delegator-sorted search that finds no DRep with an empty page', async () => {
+    // The stub searches like a provider: by the CIP-129 id it is given.
+    const searching = (rows: DRep[]) => {
+      const cache = passthroughCache();
+      const api = chain({
+        governance: {
+          dreps: {
+            list: (query) =>
+              Promise.resolve(
+                page(
+                  query?.search === undefined
+                    ? rows
+                    : rows.filter((row) => row.id === query.search),
+                ),
+              ),
+          },
+        },
+        system: { getCapabilities: () => Promise.resolve(env(PROVIDER)) },
+      });
+      return new DRepService(
+        api,
+        new ProposalService(api, cache, null),
+        cache,
+        null,
+      );
+    };
+    const query = {
+      status: [],
+      sort: 'Delegators' as const,
+      search: hash('e'),
+    };
+
+    await expect(searching(dreps).list(query)).resolves.toMatchObject({
+      total: 0,
+      elements: [],
+    });
+
+    const uncounted = dreps.map((row) => {
+      const copy = { ...row };
+      delete copy.delegatorCount;
+      return copy;
+    });
+    await expect(searching(uncounted).list(query)).rejects.toMatchObject({
+      status: 501,
+    });
   });
 
   it('orders by status: active, inactive, retired', async () => {

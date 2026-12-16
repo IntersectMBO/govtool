@@ -6082,4 +6082,8 @@ db-sync and Koios fill `delegatorCount` on every row, and Blockfrost and the fix
   directory snapshot carries counts. The backend sorts in memory and the contract's `DRepSort` is
   unchanged, so the evidence is the field on the rows, not a provider declaration. A snapshot that
   cannot be read withholds the value until the feature set is next built.
-- Asked for where no row has a count, it answers 501, as activity sorting does under D157.
+- The route asks the same question of the same snapshot, so the answer holds for the whole
+  directory, not for the rows one request read. Where the snapshot carries no counts it answers
+  501 for every search, as activity sorting does under a provider that does not declare it
+  (D157). Where it does, a search by id that finds no DRep returns an empty page, as every other
+  sort does.

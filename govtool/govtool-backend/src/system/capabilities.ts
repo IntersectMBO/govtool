@@ -266,10 +266,12 @@ function providerControls(
  * of naming it.
  */
 /**
- * Which optional chain-data members the provider has. Availability is the
+ * What the provider can serve beyond its declaration. Availability is the
  * interface (SPEC.md §4): an absent namespace is the only way a provider says
- * it cannot serve something, so it is read off the provider object, not off
- * its declaration.
+ * it cannot serve something, so `surveys` and `delegationHistory` are read off
+ * the provider object, not off its declaration. `drepDelegatorCounts` is read
+ * off the directory's data instead, since the count is an optional field on
+ * the rows, not a member.
  */
 export interface ProviderSurface {
   /** `chain.surveys`: CIP-179 survey definitions (SPEC.md §5.6). */

@@ -382,7 +382,8 @@ export class DRepService {
           latest.anchor === undefined ? hasAnchor : latest.anchor !== null;
         // While registered, the transaction named is the certificate that set
         // the current anchor, or cleared it: the newest registration or
-        // update, as the Haskell backend reported it.
+        // update, as the Haskell backend reported it. The registration itself
+        // is a directory row's `registrationTxHash` (D182).
         const current = registered ? newestCertificate(drep) : latest;
         const asDRep = registered ? hasAnchor : registeredWithAnchor;
 
@@ -437,6 +438,9 @@ export class DRepService {
     const isName =
       search !== '' && tryLegacyDRepCandidates(search) === undefined;
     const snapshot = await this.getCachedDReps(isName ? '' : search);
+    // The Activity sort ranks by `activity.voted`: every action the DRep has
+    // voted on, under any of its registrations, so it has no start date. The
+    // dashboard's participation counts from the latest registration (D182).
     const activityVotes = new Map(
       snapshot.flatMap((drep) =>
         drep.activity === undefined
@@ -454,8 +458,13 @@ export class DRepService {
     }
 
     dreps = this.filterDRepsBySearchRule(dreps, search);
+    // Whether rows carry counts is one answer for the whole directory (D181),
+    // not for the rows this search read: a search by id that finds no DRep
+    // sorts to an empty page, as every other sort does.
+    const hasDelegatorCounts =
+      sort === 'Delegators' && (await this.hasDelegatorCounts());
     dreps = await asHttp(() =>
-      this.sortDReps(dreps, sort, seed, activityVotes),
+      this.sortDReps(dreps, sort, seed, activityVotes, hasDelegatorCounts),
     );
 
     // Every document is fetched ahead into the store, so rows are read from
@@ -767,6 +776,12 @@ export class DRepService {
       // last change.
       latestTxHash: newestCertificate(drep).txRef.txHash,
       latestRegistrationDate: newestCertificate(drep).at.time ?? '',
+      // The latest registration itself, which an update does not move and a
+      // registration after retiring does. The dashboard counts participation
+      // from it; `activity` counts from the first registration (D182).
+      registrationTxHash: drep.registration.latest.txRef.txHash,
+      registrationDate: drep.registration.latest.at.time ?? null,
+      registrationEpoch: drep.registration.latest.at.epoch,
       // Optional on the provider: absent means it cannot count, not zero.
       delegatorCount: drep.delegatorCount ?? null,
       // Whether an anchor resolved is the metadata service's answer, and this
@@ -881,11 +896,22 @@ export class DRepService {
     });
   }
 
+  /**
+   * Whether the provider counts each DRep's delegators: it fills the
+   * contract's optional `delegatorCount` on directory rows or never does
+   * (D177), so the cached directory snapshot answers it.
+   */
+  async hasDelegatorCounts(): Promise<boolean> {
+    const snapshot = await this.getCachedDReps('');
+    return snapshot.some((drep) => drep.delegatorCount !== undefined);
+  }
+
   private async sortDReps(
     dreps: DRepListItem[],
     sort?: DRepListSort,
     seed?: string,
     activityVotes: ReadonlyMap<string, number> = new Map(),
+    hasDelegatorCounts = false,
   ): Promise<DRepListItem[]> {
     const copied = [...dreps];
 
@@ -929,6 +955,21 @@ export class DRepService {
       case 'Status':
         return copied.sort(
           (a, b) => this.statusOrder(a.status) - this.statusOrder(b.status),
+        );
+
+      case 'Delegators':
+        if (!hasDelegatorCounts) {
+          throw new ChainDataError(
+            'CAPABILITY_UNSUPPORTED',
+            'The configured chain-data provider does not count DRep delegators',
+          );
+        }
+        // Most delegators first; a DRep without a count goes last. Counts tie
+        // often, so voting power orders a tie.
+        return copied.sort(
+          (a, b) =>
+            (b.delegatorCount ?? -1) - (a.delegatorCount ?? -1) ||
+            compareIntegers(b.votingPower ?? -1, a.votingPower ?? -1),
         );
 
       case 'Random':

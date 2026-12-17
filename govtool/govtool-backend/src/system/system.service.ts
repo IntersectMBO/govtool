@@ -7,6 +7,7 @@ import type {
 
 import { CacheService } from 'src/cache/cache.service';
 import { asHttp } from 'src/common/errors';
+import { DRepService } from 'src/drep/drep.service';
 import { CHAIN_DATA } from 'src/providers/providers.module';
 import { backendFeatures } from 'src/system/capabilities';
 import type { FeatureSet } from 'src/system/capabilities';
@@ -25,6 +26,7 @@ export class SystemService {
   constructor(
     @Inject(CHAIN_DATA) private readonly chain: ChainDataApiV1,
     private readonly cacheService: CacheService,
+    private readonly drepService: DRepService,
   ) {}
 
   /** The configured provider's own declaration, unmodified. For operators. */
@@ -48,9 +50,23 @@ export class SystemService {
           surveys: this.chain.surveys !== undefined,
           delegationHistory:
             this.chain.accounts.listDelegationHistory !== undefined,
+          drepDelegatorCounts: await this.drepDelegatorCounts(),
         });
       }),
     );
+  }
+
+  /**
+   * Read off the directory snapshot the cache warmer keeps. A snapshot that
+   * cannot be read withholds the sort rather than offering one that may be
+   * refused; the next feature set, after the cache TTL, asks again.
+   */
+  private async drepDelegatorCounts(): Promise<boolean> {
+    try {
+      return await this.drepService.hasDelegatorCounts();
+    } catch {
+      return false;
+    }
   }
 
   private readCapabilities(): Promise<Envelope<ProviderCapabilities>> {

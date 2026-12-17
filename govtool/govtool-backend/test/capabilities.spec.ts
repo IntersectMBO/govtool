@@ -44,7 +44,7 @@ import {
 } from '../src/system/capabilities';
 import type { FeatureId } from '../src/system/capabilities';
 import { SystemService } from '../src/system/system.service';
-import { actionId, drepId } from './ids';
+import { actionId, drepId, hash } from './ids';
 
 const HASH = 'a'.repeat(56);
 const TX = 'd'.repeat(64);
@@ -225,13 +225,14 @@ function sourceFiles(directory: string): string[] {
   });
 }
 
-describe('RAISE: sortDReps handles all five DRepSort keys', () => {
+describe('RAISE: sortDReps handles all six DRepSort keys', () => {
   const dreps = [
     drep({
       id: drepId('a'),
       status: 'retired',
       votingPower: { amount: '10', basis: 'active' },
       activity: { voted: 3, votable: 3 },
+      delegatorCount: 5,
       registration: {
         latest: {
           txRef: { txHash: TX },
@@ -245,6 +246,7 @@ describe('RAISE: sortDReps handles all five DRepSort keys', () => {
       status: 'active',
       votingPower: { amount: '30', basis: 'active' },
       activity: { voted: 1, votable: 3 },
+      delegatorCount: 2,
       registration: {
         latest: {
           txRef: { txHash: TX },
@@ -258,6 +260,7 @@ describe('RAISE: sortDReps handles all five DRepSort keys', () => {
       status: 'inactive',
       votingPower: { amount: '20', basis: 'active' },
       activity: { voted: 2, votable: 3 },
+      delegatorCount: 5,
       registration: {
         latest: {
           txRef: { txHash: TX },
@@ -308,6 +311,82 @@ describe('RAISE: sortDReps handles all five DRepSort keys', () => {
 
   it('orders by registration date, newest first', async () => {
     await expect(order('RegistrationDate')).resolves.toEqual(['b', 'c', 'a']);
+  });
+
+  it('orders by delegators, most first, then by voting power', async () => {
+    await expect(order('Delegators')).resolves.toEqual(['c', 'a', 'b']);
+  });
+
+  it('puts a DRep the provider has no delegator count for last', async () => {
+    const { delegatorCount, ...withoutCount } = dreps[2];
+    expect(delegatorCount).toBeDefined();
+    const body = await drepService([withoutCount, dreps[0], dreps[1]]).list({
+      status: [],
+      sort: 'Delegators',
+    });
+    expect(body.elements.map((row) => row.drepId.slice(-1))).toEqual([
+      'a',
+      'b',
+      'c',
+    ]);
+  });
+
+  it('refuses delegator sorting when no row has a delegator count', async () => {
+    const uncounted = dreps.map((row) => {
+      const copy = { ...row };
+      delete copy.delegatorCount;
+      return copy;
+    });
+    await expect(
+      drepService(uncounted).list({ status: [], sort: 'Delegators' }),
+    ).rejects.toMatchObject({ status: 501 });
+  });
+
+  it('answers a delegator-sorted search that finds no DRep with an empty page', async () => {
+    // The stub searches like a provider: by the CIP-129 id it is given.
+    const searching = (rows: DRep[]) => {
+      const cache = passthroughCache();
+      const api = chain({
+        governance: {
+          dreps: {
+            list: (query) =>
+              Promise.resolve(
+                page(
+                  query?.search === undefined
+                    ? rows
+                    : rows.filter((row) => row.id === query.search),
+                ),
+              ),
+          },
+        },
+        system: { getCapabilities: () => Promise.resolve(env(PROVIDER)) },
+      });
+      return new DRepService(
+        api,
+        new ProposalService(api, cache, null),
+        cache,
+        null,
+      );
+    };
+    const query = {
+      status: [],
+      sort: 'Delegators' as const,
+      search: hash('e'),
+    };
+
+    await expect(searching(dreps).list(query)).resolves.toMatchObject({
+      total: 0,
+      elements: [],
+    });
+
+    const uncounted = dreps.map((row) => {
+      const copy = { ...row };
+      delete copy.delegatorCount;
+      return copy;
+    });
+    await expect(searching(uncounted).list(query)).rejects.toMatchObject({
+      status: 501,
+    });
   });
 
   it('orders by status: active, inactive, retired', async () => {
@@ -970,6 +1049,21 @@ describe('the composed feature set', () => {
     );
   });
 
+  it('offers delegator sorting only for a provider that counts delegators', () => {
+    const universe = ['votingPower', 'activity', 'delegators'];
+    expect(allowedOptions(COMPOSED, 'drepDirectory.sort', universe)).toEqual([
+      'votingPower',
+      'activity',
+    ]);
+    const counted = backendFeatures(PROVIDER, 'mainnet', {
+      surveys: false,
+      drepDelegatorCounts: true,
+    });
+    expect(allowedOptions(counted, 'drepDirectory.sort', universe)).toEqual(
+      universe,
+    );
+  });
+
   it('LOWERS a feature whose route it does not expose', () => {
     // The provider can serve these; this backend has no route for them.
     expect(isAvailable(COMPOSED, 'network.treasury')).toBe(false);
@@ -1027,6 +1121,7 @@ describe('the composed feature set', () => {
     );
     const served = backendFeatures(PROVIDER, 'mainnet', {
       surveys: false,
+      drepDelegatorCounts: false,
       delegationHistory: true,
     });
     expect(isAvailable(served, 'account.delegationHistory')).toBe(true);
@@ -1098,7 +1193,11 @@ describe('the /system endpoints', () => {
       system: { getCapabilities: () => Promise.resolve(env(PROVIDER)) },
       accounts: {},
     });
-    const system = new SystemService(api, passthroughCache());
+    const system = new SystemService(
+      api,
+      passthroughCache(),
+      drepService([drep()]),
+    );
 
     const raw = await system.getCapabilities();
     expect(raw.search).toEqual(['exactId']);
@@ -1119,6 +1218,7 @@ describe('the /system endpoints', () => {
           accounts,
         }),
         passthroughCache(),
+        drepService([drep()]),
       ).getFeatures();
 
     const without = await features({});
@@ -1129,5 +1229,27 @@ describe('the /system endpoints', () => {
         Promise.resolve(env({ elements: [], total: 0 })),
     });
     expect(isAvailable(withHistory, 'account.delegationHistory')).toBe(true);
+  });
+
+  it('offers delegator sorting only when the directory carries delegator counts', async () => {
+    const api = chain({
+      system: { getCapabilities: () => Promise.resolve(env(PROVIDER)) },
+      accounts: {},
+    });
+    const universe = ['votingPower', 'delegators'];
+    const features = (row: DRep) =>
+      new SystemService(
+        api,
+        passthroughCache(),
+        drepService([row]),
+      ).getFeatures();
+
+    const counted = drep({ delegatorCount: 0 });
+    expect(
+      allowedOptions(await features(counted), 'drepDirectory.sort', universe),
+    ).toEqual(universe);
+    expect(
+      allowedOptions(await features(drep()), 'drepDirectory.sort', universe),
+    ).toEqual(['votingPower']);
   });
 });

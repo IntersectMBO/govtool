@@ -58,6 +58,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The DRep dashboard's epoch table rates each epoch by the actions open in it that the DRep had voted on by its end, so a DRep who voted on every open action reads 100% instead of 0% in the epochs it cast no vote [Issue 4354](https://github.com/IntersectMBO/govtool/issues/4354)
 - A hard fork's Details tab shows the previous governance action when that action's index is 0, instead of leaving it out
 - Opening another governance action from an action's page (search, a notification, back or forward) shows that action, instead of keeping the first one on screen beside the second one's vote form
 - Choosing another stake key without reloading shows that key's voting power, not the previous key's

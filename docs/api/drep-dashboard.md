@@ -169,6 +169,11 @@ neither, the dashboard shows the rate as unknown rather than counting every
 action since epoch 0, and the Activity tab says the registration date is
 unknown.
 
+The Activity tab's epoch table rates each epoch by the actions open in it that
+the DRep had voted on by the end of that epoch (`epochActivity`); its Votes
+Cast column counts the votes cast in the epoch. A vote is placed in the epoch
+`/drep/getVotes` gives it.
+
 ## Read today, without a backend change
 
 - Votes: `GET /drep/getVotes/{drepId}`, every vote with its action.

@@ -166,6 +166,21 @@ describe("activityEvents", () => {
     );
   });
 
+  it("names the roles that vote on each opened action's type", () => {
+    const rolesFor = (over: Partial<ActivityLive>) => activityEvents([live(over)], [])[0].roles;
+    expect(rolesFor({ type: GovernanceActionType.InfoAction })).toEqual(["drep", "spo", "cc"]);
+    expect(rolesFor({ type: GovernanceActionType.TreasuryWithdrawals })).toEqual(["drep", "cc"]);
+    expect(rolesFor({ type: GovernanceActionType.NoConfidence })).toEqual(["drep", "spo"]);
+    expect(rolesFor({ type: GovernanceActionType.ParameterChange })).toEqual(["drep", "cc"]);
+    // A security-relevant parameter brings in the SPOs.
+    expect(
+      rolesFor({
+        type: GovernanceActionType.ParameterChange,
+        protocolParams: { max_tx_size: 16384 } as ActivityLive["protocolParams"],
+      }),
+    ).toEqual(["drep", "spo", "cc"]);
+  });
+
   it("calls an expired action expired, though it also has a dropped time", () => {
     const events = activityEvents([], [
       decided({ expired_time: ago(2 * DAY), dropped_time: ago(DAY) }),
@@ -246,5 +261,15 @@ describe("activity feed copy", () => {
   it("has a details line for every event kind the feed shows", () => {
     const { kinds, details } = en.activity.feed;
     expect(Object.keys(details).sort()).toEqual(Object.keys(kinds).sort());
+  });
+
+  it("names the voting roles rather than claiming all three for every type", () => {
+    expect(en.activity.feed.details.votingOpened).toBe("{{roles}} can now vote on this action.");
+    expect(Object.keys(en.activity.feed.roles)).toEqual(["drep", "spo", "cc", "list"]);
+  });
+
+  it("names only outcomes an action can have in the stages note", () => {
+    expect(en.activity.timeline.alternate).not.toMatch(/Rejected/);
+    expect(en.activity.timeline.alternate).toMatch(/Expired or Dropped/);
   });
 });

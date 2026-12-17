@@ -79,8 +79,10 @@ export const RetireAsDirectVoter = () => {
   const sawPending = useRef(false);
   useEffect(() => {
     if (pendingHash) sawPending.current = true;
-    // Only a voter seen retired earns the success banner; a pending state that
-    // clears otherwise (expired, failed) goes to the dashboard without it.
+    // Only a voter seen retired is reported as retired, which keeps the
+    // dashboard from offering to retire again; a pending state that clears
+    // otherwise (expired, failed) goes to the dashboard without it. The
+    // confirmation itself is the pending transaction's toast.
     const isRetired =
       !!voter && !voter.isRegisteredAsSoleVoter && (!!submission || !!pendingHash);
     const isSettled = sawPending.current && !pendingHash;
@@ -92,6 +94,9 @@ export const RetireAsDirectVoter = () => {
   }, [pendingHash, submission, voter]);
 
   const pageTitle = t("directVoter.retireDirectVoter");
+  // To the top nav link the user chose, or the dashboard; the frame then
+  // shows the nav every wallet flow shows.
+  const leave = (to?: string) => navigate(to ?? PATHS.dashboard);
   const deposit = voter?.deposit ? correctVoteAdaFormat(voter.deposit) : undefined;
 
   const form = (
@@ -140,7 +145,11 @@ export const RetireAsDirectVoter = () => {
   if (txHash) {
     const progressDeposit = submission?.deposit ?? deposit;
     return (
-      <CenteredBoxPageWrapper pageTitle={pageTitle} hideBox={!voter?.isRegisteredAsSoleVoter}>
+      <CenteredBoxPageWrapper
+        hideBox={!voter?.isRegisteredAsSoleVoter}
+        onClickBackToDashboard={leave}
+        pageTitle={pageTitle}
+      >
         {voter?.isRegisteredAsSoleVoter && form}
         <RetirementProgressDialog
           bodyText={progressDeposit
@@ -157,14 +166,14 @@ export const RetireAsDirectVoter = () => {
 
   if (!voter)
     return (
-      <CenteredBoxPageWrapper pageTitle={pageTitle} hideBox>
+      <CenteredBoxPageWrapper onClickBackToDashboard={leave} pageTitle={pageTitle} hideBox>
         <CircularProgress />
       </CenteredBoxPageWrapper>
     );
 
   if (!voter.isRegisteredAsSoleVoter)
     return (
-      <CenteredBoxPageWrapper pageTitle={pageTitle}>
+      <CenteredBoxPageWrapper onClickBackToDashboard={leave} pageTitle={pageTitle}>
         <WrongRouteInfo
           title={t("directVoter.notDirectVoter.title")}
           description={t("directVoter.notDirectVoter.description")}
@@ -172,5 +181,9 @@ export const RetireAsDirectVoter = () => {
       </CenteredBoxPageWrapper>
     );
 
-  return <CenteredBoxPageWrapper pageTitle={pageTitle}>{form}</CenteredBoxPageWrapper>;
+  return (
+    <CenteredBoxPageWrapper onClickBackToDashboard={leave} pageTitle={pageTitle}>
+      {form}
+    </CenteredBoxPageWrapper>
+  );
 };

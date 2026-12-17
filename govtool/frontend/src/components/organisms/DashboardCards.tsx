@@ -12,7 +12,6 @@ import { UserRoundX } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
 import { PATHS } from "@/consts/paths";
 import { ds, RADIUS, SHADOWS } from "@/consts/designTokens";
-import { RetiredBanner } from "./RetiredBanner";
 import { UsefulLinks } from "./UsefulLinks";
 import { DashboardWalletCard } from "./DashboardWalletCard";
 import { LoadFailed } from "@/components/molecules/LoadFailed";
@@ -191,7 +190,6 @@ export const DashboardCards = () => {
         </Button>
       )}
       </Box>
-      <RetiredBanner />
       <Box
         sx={{
           alignItems: "start",

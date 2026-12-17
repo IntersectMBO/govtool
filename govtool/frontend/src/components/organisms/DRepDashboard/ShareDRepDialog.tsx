@@ -56,7 +56,8 @@ const ShareLink = ({
       "&:hover": { backgroundColor: ds.gray["50"] },
       "&:focus-visible": { outline: `2px solid ${ds.primary["600"]}`, outlineOffset: 2 },
     }}
-    target="_blank"
+    // A mail link opens the mail app; in a new tab it leaves an empty one.
+    target={href.startsWith("mailto:") ? undefined : "_blank"}
   >
     {icon}
     {label}
@@ -109,7 +110,7 @@ export const ShareDialog = ({
     );
   };
   const dRepId = displayId;
-  const { addSuccessAlert } = useSnackbar();
+  const { addErrorAlert, addSuccessAlert } = useSnackbar();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const url = encodeURIComponent(link);
@@ -123,6 +124,7 @@ export const ShareDialog = ({
       onCopied?.();
     } catch {
       setCopied(false);
+      addErrorAlert(t("alerts.copyFailed"));
     }
   };
 

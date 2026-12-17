@@ -6,12 +6,10 @@ import { CenteredBoxBottomButtons, DRepDataForm } from "@molecules";
 
 export const RegisterAsDRepForm = ({
   isReturningDRep = false,
-  onClickCancel,
   setStep,
 }: {
-  /** A retired DRep skipped the first step, so going back leaves instead. */
+  /** A retired DRep starts at "Register as a DRep again" (step 0), so Back goes there. */
   isReturningDRep?: boolean;
-  onClickCancel: () => void;
   setStep: Dispatch<SetStateAction<number>>;
 }) => {
   const { t } = useTranslation();
@@ -19,7 +17,7 @@ export const RegisterAsDRepForm = ({
 
   const onClickContinue = () => setStep(3);
 
-  const onClickBack = () => setStep(1);
+  const onClickBack = () => setStep(isReturningDRep ? 0 : 1);
 
   const isContinueButtonDisabled = !watch("givenName") || isError;
 
@@ -34,8 +32,8 @@ export const RegisterAsDRepForm = ({
       <CenteredBoxBottomButtons
         onActionButton={onClickContinue}
         disableActionButton={isContinueButtonDisabled}
-        onBackButton={isReturningDRep ? onClickCancel : onClickBack}
-        backButtonText={isReturningDRep ? t("cancel") : t("back")}
+        onBackButton={onClickBack}
+        backButtonText={t("back")}
       />
     </Box>
   );

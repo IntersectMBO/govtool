@@ -42,8 +42,18 @@ vi.mock("@molecules", async (importOriginal) => ({
 
 vi.mock("@organisms", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@organisms")>()),
-  GovernanceActionDetailsCardData: ({ statusPill }: { statusPill?: React.ReactNode }) => (
-    <div>{statusPill}</div>
+  GovernanceActionDetailsCardData: ({
+    isVotingOpen,
+    section,
+    statusPill,
+  }: {
+    isVotingOpen?: boolean;
+    section?: string;
+    statusPill?: React.ReactNode;
+  }) => (
+    <div data-testid={`details-${section}`} data-voting-open={String(isVotingOpen)}>
+      {statusPill}
+    </div>
   ),
 }));
 
@@ -139,5 +149,31 @@ describe("GovernanceActionDetailsCard voting", () => {
     renderCard();
     expect(screen.queryByTestId("vote-action-form")).not.toBeInTheDocument();
     expect(screen.getByTestId("governance-action-status")).toHaveTextContent("Voting closed");
+  });
+});
+
+describe("GovernanceActionDetailsCard time remaining", () => {
+  const inTenDays = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString();
+
+  beforeEach(() => {
+    context.epoch = 500;
+    record.state = {};
+  });
+
+  it("counts down while voting is open", () => {
+    renderCard({ expiryDate: inTenDays });
+    expect(screen.getByTestId("details-header")).toHaveAttribute("data-voting-open", "true");
+    expect(screen.getByTestId("time-remaining-stat")).toHaveTextContent(/\d+d/);
+    expect(screen.getByTestId("time-remaining-stat")).toHaveTextContent("Closes at epoch 501");
+  });
+
+  it("counts nothing down once the action is decided, though its expiry is ahead", () => {
+    renderCard({
+      expiryDate: inTenDays,
+      status: { ratified_epoch: 499, enacted_epoch: 500, dropped_epoch: null, expired_epoch: null },
+    });
+    expect(screen.getByTestId("details-header")).toHaveAttribute("data-voting-open", "false");
+    expect(screen.getByTestId("time-remaining-stat")).toHaveTextContent("Voting closed");
+    expect(screen.getByTestId("time-remaining-stat")).not.toHaveTextContent(/\d+d|Closes at/);
   });
 });

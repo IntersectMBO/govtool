@@ -2,6 +2,7 @@ import { GOV_ACTION_HISTORY_PATHS } from "@/consts/paths";
 import type { GovernanceActionRecord, ProposalData } from "@/models";
 
 import { getFullGovActionId, getGovActionPath } from "./getGovActionId";
+import { roleApplicability, type VoterRole } from "./outcomeDetails";
 
 // Figures and events for the Governance Activity page, from the live list
 // and the newest decided actions.
@@ -11,7 +12,8 @@ const DAY = 24 * 60 * 60 * 1000;
 export type ActivityLive = Pick<
   ProposalData,
   "createdDate" | "expiryDate" | "index" | "title" | "txHash" | "type"
->;
+> &
+  Partial<Pick<ProposalData, "protocolParams">>;
 
 export type ActivityDecided = Pick<
   GovernanceActionRecord,
@@ -101,7 +103,11 @@ export type ActivityEvent = {
   type: string;
   title?: string;
   path: string;
+  /** For a voting opening: the roles that vote on an action of its type. */
+  roles?: VoterRole[];
 };
+
+const ROLES: VoterRole[] = ["drep", "spo", "cc"];
 
 /** Voting openings from the live list and each decision step, newest first. */
 export const activityEvents = (
@@ -118,6 +124,13 @@ export const activityEvents = (
       type: action.type,
       title: action.title,
       path: getGovActionPath(action.txHash, action.index),
+      roles: (() => {
+        const applicable = roleApplicability({
+          type: action.type,
+          params: action.protocolParams,
+        });
+        return ROLES.filter((role) => applicable[role]);
+      })(),
     };
   });
 

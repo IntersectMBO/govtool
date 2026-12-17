@@ -47,7 +47,21 @@ vi.mock("@utils", async (importOriginal) => ({
   checkIsWalletConnected: () => true,
 }));
 vi.mock("@molecules", () => ({
-  CenteredBoxPageWrapper: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  // The top nav hands the chosen link's path to onClickBackToDashboard.
+  CenteredBoxPageWrapper: ({
+    children,
+    onClickBackToDashboard,
+  }: {
+    children: React.ReactNode;
+    onClickBackToDashboard?: (to?: string) => void;
+  }) => (
+    <div>
+      {onClickBackToDashboard && (
+        <button onClick={() => onClickBackToDashboard("/actions")} type="button">nav link</button>
+      )}
+      {children}
+    </div>
+  ),
   CenteredBoxBottomButtons: ({ onActionButton }: { onActionButton: () => void }) => (
     <button onClick={onActionButton} type="button">register</button>
   ),
@@ -138,5 +152,11 @@ describe("RegisterAsDirectVoter", () => {
     renderPage();
     expect(screen.queryByText("register")).toBeNull();
     expect(screen.queryByTestId("direct-voter-dialog")).toBeNull();
+  });
+
+  it("guards the top nav like every wallet flow, going to the link the user chose", () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "nav link" }));
+    expect(state.navigate).toHaveBeenCalledWith("/actions");
   });
 });

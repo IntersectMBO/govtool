@@ -204,6 +204,18 @@ describe("GovernanceActivity", () => {
     expect(within(events[1]).getByText("Enacted")).toBeInTheDocument();
   });
 
+  it("names the roles that vote on each opened action, not all three for every type", () => {
+    renderPage();
+    const events = screen.getAllByTestId("activity-event");
+    // A treasury withdrawal: SPOs do not vote on it.
+    expect(events[0]).toHaveTextContent(
+      "DReps and the Constitutional Committee can now vote on this action.",
+    );
+    expect(events[2]).toHaveTextContent(
+      "DReps, SPOs and the Constitutional Committee can now vote on this action.",
+    );
+  });
+
   it("reveals earlier activity ten rows at a time", () => {
     mocks.liveProposals = Array.from({ length: 14 }, (_, n) => proposal(n + 1));
     mocks.decidedActions = [];

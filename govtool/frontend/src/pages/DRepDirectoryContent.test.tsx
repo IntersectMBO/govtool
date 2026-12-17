@@ -60,6 +60,7 @@ vi.mock("@context", () => ({
     debouncedSearchText: "",
     setSearchText: vi.fn(),
     lastPath: "/dreps",
+    isDRepDirectoryViewKept: true,
     chosenFilters: [],
     chosenSorting: "VotingPower",
     setChosenFilters: vi.fn(),

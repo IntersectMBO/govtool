@@ -4,6 +4,7 @@ import { isAxiosError } from "axios";
 import { QUERY_KEYS } from "@consts";
 import { getGovernanceActionRecord } from "@services";
 import { toGovernanceActionId } from "@utils";
+import { shouldRetryQuery } from "@/utils/queryRetry";
 
 /**
  * `id` is a CIP-105 `txHash#index` or a CIP-129 `gov_action1…` id. A list that
@@ -21,14 +22,15 @@ export const useGetGovernanceActionRecordQuery = (
     enabled: !!actionId,
     refetchInterval,
     // A malformed or unknown id is answered 4xx and stays so; retrying only
-    // keeps the spinner up before "not found". Other failures retry as usual.
+    // keeps the spinner up before "not found". Other failures follow the
+    // app's rule, which never retries a 501.
     retry: (failureCount, failure) =>
       !(
         isAxiosError(failure) &&
         failure.response &&
         failure.response.status >= 400 &&
         failure.response.status < 500
-      ) && failureCount < 3,
+      ) && shouldRetryQuery(failureCount, failure),
   });
 
   return {

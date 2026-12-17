@@ -9,6 +9,7 @@ import { RetiredDRepDashboard } from "./RetiredDRepDashboard";
 import { ShareDialog, ShareDRepDialog } from "./ShareDRepDialog";
 
 const mocks = vi.hoisted(() => ({
+  addErrorAlert: vi.fn(),
   history: {} as Record<string, unknown>,
   votes: [] as unknown[],
   dRep: {} as Record<string, unknown>,
@@ -19,7 +20,9 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/context/appContext", () => ({
   useAppContext: () => ({ epochParams: { epoch_no: 600, drep_deposit: 500000000 } }),
 }));
-vi.mock("@/context/snackbar", () => ({ useSnackbar: () => ({ addSuccessAlert: vi.fn() }) }));
+vi.mock("@/context/snackbar", () => ({
+  useSnackbar: () => ({ addErrorAlert: mocks.addErrorAlert, addSuccessAlert: vi.fn() }),
+}));
 vi.mock("@/hooks/queries/useGetDrepDetailsQuery", () => ({
   useGetDRepDetailsQuery: () => ({ dRep: mocks.dRep, isLoading: false }),
 }));
@@ -76,6 +79,8 @@ describe("RetiredDRepDashboard", () => {
     expect(screen.getByTestId("dashboard-role-pill")).toHaveTextContent("Retired");
     expect(screen.getByTestId("retired-drep-banner")).toBeInTheDocument();
     expect(screen.getByTestId("register-button")).toHaveAttribute("href", "/my/drep/register");
+    // Every vote the credential cast, across registrations, so labelled as such.
+    expect(screen.getByTestId("retired-total-votes")).toHaveTextContent("Lifetime Votes Cast");
     expect(screen.getByTestId("retired-total-votes")).toHaveTextContent("4 proposals");
     expect(screen.getAllByTestId("retired-archived-vote")).toHaveLength(3);
     expect(screen.getByText("cards")).toBeInTheDocument();
@@ -208,5 +213,15 @@ describe("ShareDRepDialog", () => {
     expect(writeText).toHaveBeenCalledWith(link);
     expect(onCopied).not.toHaveBeenCalled();
     expect(screen.getByTestId("share-drep-copy")).not.toHaveTextContent(/copied/i);
+    expect(mocks.addErrorAlert).toHaveBeenCalledWith(
+      "Could not copy. Your browser blocked the clipboard.",
+    );
+  });
+
+  it("opens the share sites in a new tab, but not the mail link", () => {
+    render(<ShareDialog link={link} />);
+    fireEvent.click(screen.getByTestId("share-drep-button"));
+    expect(screen.getByTestId("share-drep-x")).toHaveAttribute("target", "_blank");
+    expect(screen.getByTestId("share-drep-email")).not.toHaveAttribute("target");
   });
 });

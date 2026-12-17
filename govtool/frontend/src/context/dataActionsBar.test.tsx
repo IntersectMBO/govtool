@@ -32,6 +32,7 @@ const Probe = () => {
       {button("live voting", () => navigate("/actions"))}
       {button("info list", () => navigate("/actions?type=InfoAction"))}
       {button("dreps", () => navigate("/dreps"))}
+      {button("drep page", () => navigate("/dreps/drep1example"))}
       {button("dashboard", () => navigate("/dashboard"))}
     </>
   );
@@ -103,6 +104,34 @@ describe("DataActionsBarProvider", () => {
 
     click("dreps");
     expect(sort()).toBe("NewestCreated");
+  });
+
+  it("restores the DRep directory's sort when the user enters it from a DRep page opened directly", () => {
+    // A shared link, a bookmark or a reload: the directory was never on screen.
+    window.localStorage.setItem(
+      "list_view:/dreps",
+      JSON.stringify({ sort: "NewestCreated", filters: ["Active"] }),
+    );
+    renderAt("/dreps/drep1example");
+
+    click("dreps");
+    expect(sort()).toBe("NewestCreated");
+    expect(filters()).toBe("Active");
+    expect(JSON.parse(window.localStorage.getItem("list_view:/dreps") ?? "{}")).toEqual({
+      sort: "NewestCreated",
+      filters: ["Active"],
+    });
+  });
+
+  it("keeps the DRep directory's search when the user comes back from a DRep page", () => {
+    renderAt("/dreps");
+    click("sort newest");
+    click("search");
+    click("drep page");
+
+    click("dreps");
+    expect(sort()).toBe("NewestCreated");
+    expect(screen.getByTestId("search").textContent).toBe("treasury");
   });
 
   it("forgets a cleared sort", () => {

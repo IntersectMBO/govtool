@@ -102,10 +102,13 @@ export const RegisterAsDirectVoter = () => {
   }, []);
 
   const pageTitle = t("directVoter.becomeDirectVoter");
+  // To the top nav link the user chose, or the dashboard; the frame then
+  // shows the nav every wallet flow shows.
+  const leave = (to?: string) => navigate(to ?? PATHS.dashboard);
 
   if (!voter)
     return (
-      <CenteredBoxPageWrapper pageTitle={pageTitle} hideBox>
+      <CenteredBoxPageWrapper onClickBackToDashboard={leave} pageTitle={pageTitle} hideBox>
         <CircularProgress />
       </CenteredBoxPageWrapper>
     );
@@ -113,7 +116,7 @@ export const RegisterAsDirectVoter = () => {
   // Not while the dialog follows this registration: it lands mid-way.
   if (voter?.isRegisteredAsSoleVoter && !followedTx)
     return (
-      <CenteredBoxPageWrapper pageTitle={pageTitle}>
+      <CenteredBoxPageWrapper onClickBackToDashboard={leave} pageTitle={pageTitle}>
         <WrongRouteInfo
           title={t(`directVoter.alreadyRegistered.title`)}
           description={t(`directVoter.alreadyRegistered.description`)}
@@ -122,7 +125,7 @@ export const RegisterAsDirectVoter = () => {
     );
 
   return (
-    <CenteredBoxPageWrapper pageTitle={pageTitle}>
+    <CenteredBoxPageWrapper onClickBackToDashboard={leave} pageTitle={pageTitle}>
       <Typography component="h1" sx={{ mt: 1 }} variant="headline4">
         {t("directVoter.registerHeading")}
       </Typography>

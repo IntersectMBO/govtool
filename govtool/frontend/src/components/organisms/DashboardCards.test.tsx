@@ -86,6 +86,8 @@ describe("DashboardCards", () => {
       </MemoryRouter>,
     );
     expect(screen.queryByTestId("retire-direct-voter-header-button")).toBeNull();
+    // The pending transaction's toast confirms it; the page adds no second note.
+    expect(screen.queryByText(/successfully retired/i)).toBeNull();
   });
 
   it("hides it while a retirement is pending, and for anyone else", () => {

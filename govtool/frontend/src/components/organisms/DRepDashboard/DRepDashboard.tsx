@@ -22,6 +22,7 @@ import {
   registrationDateOf,
   registeredEpochOf,
 } from "@/utils/drepDashboard";
+import { WALLET_STORAGE_PREFIXES } from "@/utils/walletStorage";
 
 import { formatLongDate } from "./parts";
 import type { DashboardData } from "./types";
@@ -38,7 +39,8 @@ export type DashboardTab = (typeof TABS)[number];
 
 const NEW_DREP_DAYS = 30;
 
-const welcomeKey = (dRepID: string) => `govtool_drep_welcome_dismissed_${dRepID}`;
+// Cleared on disconnect (utils/walletStorage.ts).
+const welcomeKey = (dRepID: string) => `${WALLET_STORAGE_PREFIXES.dRepWelcomeDismissed}${dRepID}`;
 
 const readDismissed = (dRepID: string) => {
   try {

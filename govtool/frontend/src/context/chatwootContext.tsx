@@ -3,7 +3,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
-  useState,
+  useRef,
 } from "react";
 import { env } from "@/config/env";
 
@@ -49,54 +49,67 @@ type ChatwootProviderProps = {
   children?: React.ReactNode;
 };
 
+/** Adds the chat's SDK to the page, once. */
+const loadSdk = () => {
+  if (!BASE_URL || !WEBSITE_TOKEN || document.getElementById(SCRIPT_ID)) return;
+  window.chatwootSettings = {
+    hideMessageBubble: true,
+    position: "right",
+    type: "standard",
+  };
+
+  const script = document.createElement("script");
+  script.id = SCRIPT_ID;
+  script.src = `${BASE_URL}/packs/js/sdk.js`;
+  script.defer = true;
+  script.async = true;
+  script.onload = () => {
+    window.chatwootSDK?.run({
+      websiteToken: WEBSITE_TOKEN,
+      baseUrl: BASE_URL,
+    });
+  };
+  script.onerror = (error) => {
+    console.error("Failed to load the Chatwoot SDK", error);
+    // The next click tries again.
+    script.remove();
+  };
+  document.head.appendChild(script);
+};
+
+/**
+ * The support chat loads when the user first opens it, so no page sends
+ * anything to the chat host before that. Its bubble stays hidden: the
+ * Feedback buttons open it.
+ */
 export const ChatwootProvider = ({ children }: ChatwootProviderProps) => {
-  const [isReady, setIsReady] = useState(false);
+  // Set by a click while the chat is still loading; it opens once ready.
+  const isOpenRequested = useRef(false);
 
   useEffect(() => {
-    if (!BASE_URL || !WEBSITE_TOKEN) return undefined;
-
-    const onReady = () => setIsReady(true);
+    const onReady = () => {
+      if (isOpenRequested.current) {
+        isOpenRequested.current = false;
+        window.$chatwoot?.toggle("open");
+      }
+    };
     window.addEventListener("chatwoot:ready", onReady);
-
-    if (window.$chatwoot?.hasLoaded) {
-      setIsReady(true);
-      // Injecting the SDK twice resets window.$chatwoot after the widget
-      // iframe has already completed its handshake, leaving the widget
-      // permanently unloaded (React StrictMode mounts effects twice in dev).
-    } else if (!document.getElementById(SCRIPT_ID)) {
-      window.chatwootSettings = {
-        hideMessageBubble: true,
-        position: "right",
-        type: "standard",
-      };
-
-      const script = document.createElement("script");
-      script.id = SCRIPT_ID;
-      script.src = `${BASE_URL}/packs/js/sdk.js`;
-      script.defer = true;
-      script.async = true;
-      script.onload = () => {
-        window.chatwootSDK?.run({
-          websiteToken: WEBSITE_TOKEN,
-          baseUrl: BASE_URL,
-        });
-      };
-      script.onerror = (error) => {
-        console.error("Failed to load the Chatwoot SDK", error);
-      };
-      document.head.appendChild(script);
-    }
-
     return () => {
       window.removeEventListener("chatwoot:ready", onReady);
     };
   }, []);
 
   const openFeedbackWindow = useCallback(() => {
-    if (isReady && window.$chatwoot) {
+    if (window.$chatwoot?.hasLoaded) {
       window.$chatwoot.toggle("open");
+      return;
     }
-  }, [isReady]);
+    isOpenRequested.current = true;
+    // Injecting the SDK twice resets window.$chatwoot after the widget
+    // iframe has already completed its handshake, leaving the widget
+    // permanently unloaded, so a second click while loading only waits.
+    loadSdk();
+  }, []);
 
   const value = useMemo(() => ({ openFeedbackWindow }), [openFeedbackWindow]);
 

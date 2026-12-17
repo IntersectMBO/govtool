@@ -4,6 +4,8 @@ import {
   RewardAddress,
 } from "@emurgo/cardano-serialization-lib-asmjs";
 
+import { RECENT_SEARCHES_KEY } from "./walletStorage";
+
 // Helpers for the header's global search.
 
 export type SearchQueryKind = "keyword" | "address" | "handle";
@@ -12,17 +14,18 @@ export type ClassifiedQuery = {
   /** The query as typed, trimmed. */
   text: string;
   kind: SearchQueryKind;
-  /** A handle to look up: a $ query, or any one-word query. */
+  /**
+   * A handle to look up: only a $ query, since the lookup sends the text to
+   * handle.me.
+   */
   handle?: string;
   /** The stake address a pasted address belongs to. */
   stakeAddress?: string;
 };
 
 const ADDRESS_PREFIX = /^(addr|addr_test|stake|stake_test)1/i;
-// ADA handles: 1–15 of a-z, 0-9, "-", "_" and ".".
-const HANDLE = /^\$?([a-z0-9._-]{1,15})$/i;
-// Ids that are legal handle text but never meant as one.
-const ID_PREFIX = /^(gov_action|drep|cc_cold|cc_hot|pool)/i;
+// A $ and an ADA handle: 1–15 of a-z, 0-9, "-", "_" and ".".
+const HANDLE = /^\$([a-z0-9._-]{1,15})$/i;
 
 /** The bech32 stake address an address belongs to, if it has one. */
 export const stakeAddressOf = (address: string) => {
@@ -39,21 +42,21 @@ export const stakeAddressOf = (address: string) => {
   }
 };
 
-/** What a query looks like: words, a pasted address or a handle. */
+/** What a query looks like: words, a pasted address or a $handle. */
 export const classifyQuery = (raw: string): ClassifiedQuery => {
   const text = raw.trim();
   if (ADDRESS_PREFIX.test(text) && !text.includes(" ")) {
     const stakeAddress = stakeAddressOf(text);
     return stakeAddress ? { text, kind: "address", stakeAddress } : { text, kind: "address" };
   }
-  const handle = ID_PREFIX.test(text) ? undefined : HANDLE.exec(text)?.[1]?.toLowerCase();
-  if (text.startsWith("$") && handle) return { text, kind: "handle", handle };
-  return handle ? { text, kind: "keyword", handle } : { text, kind: "keyword" };
+  const handle = HANDLE.exec(text)?.[1]?.toLowerCase();
+  return handle ? { text, kind: "handle", handle } : { text, kind: "keyword" };
 };
 
 export type RecentSearch = { query: string; kind: SearchQueryKind };
 
-export const RECENT_SEARCHES_KEY = "govtool_recent_searches";
+// Cleared on disconnect (utils/walletStorage.ts).
+export { RECENT_SEARCHES_KEY };
 const RECENT_LIMIT = 5;
 
 /** The newest recent searches; empty when storage is unavailable or unreadable. */

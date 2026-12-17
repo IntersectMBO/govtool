@@ -1,4 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
+
+import "@/i18n";
+
 import { GovernanceActionCardElement } from "./GovernanceActionCardElement"; // Adjust the import path as per your file structure
 
 describe("GovernanceActionCardElement", () => {
@@ -34,5 +37,22 @@ describe("GovernanceActionCardElement", () => {
     expect(
       screen.getByText("Budget of $500,000 now and $250,000 later"),
     ).toBeInTheDocument();
+  });
+
+  it("loads an image in the text only when asked", () => {
+    const { container } = render(
+      <GovernanceActionCardElement
+        label="Abstract"
+        text="See ![chart](https://img.example/chart.png)"
+        isMarkdown
+      />,
+    );
+
+    expect(container.querySelector("img")).toBeNull();
+    fireEvent.click(screen.getByTestId("markdown-image-button"));
+    expect(container.querySelector("img")).toHaveAttribute(
+      "src",
+      "https://img.example/chart.png",
+    );
   });
 });

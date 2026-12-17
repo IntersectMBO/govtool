@@ -7,6 +7,7 @@ import { useModal } from "@/context/modal";
 import { useCardano } from "@/context/wallet";
 import { lovelaceFromCborValue } from "@/utils/profileMenu";
 import { isWalletOnlyPath } from "@/utils/walletOnlyPath";
+import { clearWalletStorage } from "@/utils/walletStorage";
 
 /** The connected wallet's ada, in lovelace, read from the wallet itself. */
 export const useWalletBalance = () => {
@@ -54,9 +55,10 @@ export const useOpenChooserAfterSwitch = () => {
 
 /**
  * Disconnecting, as the wallet menu has always done it: confirm, disconnect,
- * leave a wallet-only page, reload. `switchWallet` does the same without
- * asking and reopens the wallet chooser after the reload: several queries are
- * keyed without the stake key, so only a reload drops the old wallet's data.
+ * clear what the browser kept about the wallet, leave a wallet-only page,
+ * reload. `switchWallet` does the same without asking and reopens the wallet
+ * chooser after the reload: several queries are keyed without the stake key,
+ * so only a reload drops the old wallet's data.
  */
 export const useDisconnectWallet = () => {
   const { disconnectWallet } = useCardano();
@@ -71,6 +73,7 @@ export const useDisconnectWallet = () => {
 
   const disconnect = async () => {
     await disconnectWallet();
+    clearWalletStorage();
     leaveWalletOnlyPage();
     window.location.reload();
   };
@@ -81,6 +84,7 @@ export const useDisconnectWallet = () => {
       openModal({ type: "disconnectWallet", state: { onConfirm: disconnect } }),
     switchWallet: async () => {
       await disconnectWallet();
+      clearWalletStorage();
       leaveWalletOnlyPage();
       storage.set();
       window.location.reload();

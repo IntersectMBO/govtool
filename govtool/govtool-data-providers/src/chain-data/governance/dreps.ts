@@ -53,7 +53,7 @@ export interface Registration {
 
 /**
  * Participation since the DRep's FIRST registration — NOT a rolling window,
- * and not restarted by a later registration (D181).
+ * and not restarted by a later registration (D182).
  *
  * `votable` is the number of actions that were votable from that first
  * registration to the DRep's retirement, or to now while it is registered,

@@ -74,7 +74,7 @@ export type DRepListItem = {
    * provider gives it no time) and transaction. An update never moves it; a
    * registration after retiring does. Participation on the dashboard counts
    * from here, whereas the provider's `activity` counts from the first
-   * registration. Not in the Haskell body (D181).
+   * registration. Not in the Haskell body (D182).
    */
   registrationDate: string | null;
   /** Never null: every DRep has a registration. */

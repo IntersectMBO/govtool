@@ -6088,7 +6088,7 @@ db-sync and Koios fill `delegatorCount` on every row, and Blockfrost and the fix
   (D157). Where it does, a search by id that finds no DRep returns an empty page, as every other
   sort does.
 
-## D181 — Directory rows carry the DRep's latest registration; activity counts from its first
+## D182 — Directory rows carry the DRep's latest registration; activity counts from its first
 
 **Date:** 2026-12-09
 **Amends:** D177 (what a `/drep/list` row carries) and D34, whose "since the DRep registered" did

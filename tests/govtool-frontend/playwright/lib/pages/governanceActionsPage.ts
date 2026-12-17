@@ -5,6 +5,7 @@ import environments from "lib/constants/environments";
 import GovernanceActionDetailsPage from "./governanceActionDetailsPage";
 import { functionWaitedAssert, waitedLoop } from "@helpers/waitedLoop";
 import { isMobile } from "@helpers/mobile";
+import { openSortMenu } from "@helpers/sortMenu";
 
 export default class GovernanceActionsPage {
   readonly filterBtn = this.page.getByTestId("filters-button");
@@ -160,11 +161,8 @@ export default class GovernanceActionsPage {
 
   // The sort menu closes after each choice, so reopen it when needed.
   async sortProposal(option: string) {
-    const radio = this.page.getByTestId(`${option}-radio`);
-    if (!(await radio.isVisible())) {
-      await this.sortBtn.click();
-    }
-    await radio.check();
+    await openSortMenu(this.sortBtn);
+    await this.page.getByTestId(`${option}-radio`).check();
   }
 
   async sortAndValidate(

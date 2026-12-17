@@ -62,21 +62,26 @@ test.describe("Budget proposals archive list", () => {
 
   test("11B_1. Should search budget proposals by title", async () => {
     const { items } = await budgetDiscussionPage.fetchArchiveList();
-    const proposalName =
-      items[Math.floor(Math.random() * items.length)].attributes
-        .bd_proposal_detail.data.attributes.proposal_name;
+    const names = items.map(
+      (item) => item.attributes.bd_proposal_detail.data.attributes.proposal_name
+    );
+    const proposalName = names[Math.floor(Math.random() * names.length)];
+    const needle = proposalName.trim().toLowerCase();
 
     await budgetDiscussionPage.searchInput.fill(proposalName);
 
-    await expect(async () => {
-      const proposalCards = await budgetDiscussionPage.getAllProposals();
-      for (const proposalCard of proposalCards) {
-        const title = await proposalCard
-          .getByTestId("budget-discussion-title")
-          .textContent();
-        expect(title.toLowerCase()).toContain(proposalName.toLowerCase());
-      }
-    }).toPass();
+    // The search waits for typing to stop, then the list shrinks to the
+    // matches. Wait for that, then read every title at once: cards read one
+    // by one can vanish mid-read.
+    await expect(budgetDiscussionPage.proposalCards).toHaveCount(
+      names.filter((name) => name.toLowerCase().includes(needle)).length
+    );
+    const titles = await budgetDiscussionPage.proposalCards
+      .getByTestId("budget-discussion-title")
+      .allTextContents();
+    for (const title of titles) {
+      expect(title.toLowerCase()).toContain(needle);
+    }
   });
 
   test("11B_2. Should filter budget proposals by categories", async () => {

@@ -167,8 +167,6 @@ test.describe("Check vote count", () => {
         const shown: IProposal = (await (await shownProposalPromise).json())
           .proposal;
 
-        await govActionDetailsPage.showVotesBtn.click();
-
         const dRepTotalAbstainVote =
           await govActionDetailsPage.getDRepTotalAbstainVoted(
             shown,

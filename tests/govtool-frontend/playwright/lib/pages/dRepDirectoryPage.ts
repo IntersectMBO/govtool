@@ -1,5 +1,6 @@
 import { convertDRep } from "@helpers/dRep";
 import { functionWaitedAssert, waitedLoop } from "@helpers/waitedLoop";
+import { openSortMenu } from "@helpers/sortMenu";
 import { Locator, Page, expect } from "@playwright/test";
 import { IDRep } from "@types";
 import environments from "lib/constants/environments";
@@ -136,11 +137,8 @@ export default class DRepDirectoryPage {
     );
 
     // The sort menu closes after each choice, so reopen it when needed.
-    const radio = this.page.getByTestId(`${option}-radio`);
-    if (!(await radio.isVisible())) {
-      await this.sortBtn.click();
-    }
-    await radio.click();
+    await openSortMenu(this.sortBtn);
+    await this.page.getByTestId(`${option}-radio`).click();
     const response = await responsePromise;
 
     return (await response.json()).elements;

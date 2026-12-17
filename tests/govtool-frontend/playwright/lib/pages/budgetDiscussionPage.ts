@@ -22,6 +22,7 @@ export default class BudgetDiscussionPage {
   readonly filterBtn = this.page.getByTestId("filter-button");
   readonly sortBtn = this.page.getByTestId("sort-button");
   readonly searchInput = this.page.getByTestId("search-input");
+  readonly proposalCards = this.page.locator(PROPOSAL_CARD_SELECTOR);
   readonly archiveBanner = this.page.getByTestId(
     "budget-proposals-archive-banner"
   );

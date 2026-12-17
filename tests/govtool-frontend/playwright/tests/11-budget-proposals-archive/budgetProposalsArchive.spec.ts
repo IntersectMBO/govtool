@@ -62,21 +62,38 @@ test.describe("Budget proposals archive list", () => {
 
   test("11B_1. Should search budget proposals by title", async () => {
     const { items } = await budgetDiscussionPage.fetchArchiveList();
+    const names = items.map(
+      (item) => item.attributes.bd_proposal_detail.data.attributes.proposal_name
+    );
+    const proposers = items.map(
+      (item) =>
+        item.attributes.creator.data?.attributes.govtool_username.toLowerCase() ??
+        ""
+    );
+    // Search also matches the proposer, so pick a name no proposer contains:
+    // otherwise more cards show than the names alone predict.
+    const candidates = names.filter((name) => {
+      const lower = name.trim().toLowerCase();
+      return !proposers.some((proposer) => proposer.includes(lower));
+    });
     const proposalName =
-      items[Math.floor(Math.random() * items.length)].attributes
-        .bd_proposal_detail.data.attributes.proposal_name;
+      candidates[Math.floor(Math.random() * candidates.length)];
+    const needle = proposalName.trim().toLowerCase();
 
     await budgetDiscussionPage.searchInput.fill(proposalName);
 
-    await expect(async () => {
-      const proposalCards = await budgetDiscussionPage.getAllProposals();
-      for (const proposalCard of proposalCards) {
-        const title = await proposalCard
-          .getByTestId("budget-discussion-title")
-          .textContent();
-        expect(title.toLowerCase()).toContain(proposalName.toLowerCase());
-      }
-    }).toPass();
+    // The search waits for typing to stop, then the list shrinks to the
+    // matches. Wait for that, then read every title at once: cards read one
+    // by one can vanish mid-read.
+    await expect(budgetDiscussionPage.proposalCards).toHaveCount(
+      names.filter((name) => name.toLowerCase().includes(needle)).length
+    );
+    const titles = await budgetDiscussionPage.proposalCards
+      .getByTestId("budget-discussion-title")
+      .allTextContents();
+    for (const title of titles) {
+      expect(title.toLowerCase()).toContain(needle);
+    }
   });
 
   test("11B_2. Should filter budget proposals by categories", async () => {

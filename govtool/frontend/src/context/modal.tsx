@@ -6,7 +6,6 @@ import {
   ExternalLinkModal,
   StatusModal,
   VoteContextModal,
-  SubmittedVotesModal,
   LoadingModal,
   WalletConnectionModal,
   DisconnectWalletModal,
@@ -30,7 +29,6 @@ export type ModalType =
   | "chooseWallet"
   | "statusModal"
   | "externalLink"
-  | "submittedVotes"
   | "voteContext"
   | "walletConnection"
   | "disconnectWallet";
@@ -56,9 +54,6 @@ const modals: Record<ModalType, ContextModal> = {
   },
   externalLink: {
     component: <ExternalLinkModal />,
-  },
-  submittedVotes: {
-    component: <SubmittedVotesModal />,
   },
   voteContext: {
     component: <VoteContextModal />,

@@ -8,13 +8,12 @@ import {
   useScreenDimension,
   useVoteActionForm,
   useTranslation,
-  useGetVoterInfo,
   useGetVoteContextTextFromFile,
 } from "@hooks";
 import { formatDisplayDate } from "@utils";
 import { errorRed, fadedPurple } from "@/consts";
 import { ProposalData, ProposalVote, Vote } from "@/models";
-import { VoteContextModalState, SubmittedVotesModalState } from "../organisms";
+import { VoteContextModalState } from "../organisms";
 import {
   Cip179Survey,
   type Cip179Participation,
@@ -47,7 +46,6 @@ export const VoteActionForm = ({
     definition: null,
   });
 
-  const { voter } = useGetVoterInfo();
   const { voteContextText, valid: voteContextValid = true } =
     useGetVoteContextTextFromFile(voteContextUrl, voteContextHash) || {};
 
@@ -243,31 +241,6 @@ export const VoteActionForm = ({
             disabled={isInProgress}
           />
         </Box>
-        {(voter?.isRegisteredAsDRep || voter?.isRegisteredAsSoleVoter) && (
-          <Button
-            data-testid="show-votes-button"
-            variant="text"
-            size="large"
-            disabled={isInProgress}
-            sx={{
-              mt: "26px",
-              fontSize: "14px",
-              fontWeight: "500",
-              lineHeight: "20px",
-            }}
-            onClick={() => {
-              openModal({
-                type: "submittedVotes",
-                state: {
-                  ...proposal,
-                  vote: previousVote?.vote,
-                } satisfies SubmittedVotesModalState,
-              });
-            }}
-          >
-            {t("govActions.showVotes")}
-          </Button>
-        )}
         {
           !voteContextValid &&
             <Typography sx={{ fontSize: "14px", fontWeight: 700, color: errorRed.c500 }}>

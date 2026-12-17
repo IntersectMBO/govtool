@@ -6087,3 +6087,51 @@ db-sync and Koios fill `delegatorCount` on every row, and Blockfrost and the fix
   501 for every search, as activity sorting does under a provider that does not declare it
   (D157). Where it does, a search by id that finds no DRep returns an empty page, as every other
   sort does.
+
+## D182 — Directory rows carry the DRep's latest registration; activity counts from its first
+
+**Date:** 2026-12-09
+**Amends:** D177 (what a `/drep/list` row carries) and D34, whose "since the DRep registered" did
+not say which registration.
+**Evidence:** the redesigned DRep dashboard counts participation from a DRep's registration and
+shows a "Registered" row in its history log. The only date a row carried was
+`latestRegistrationDate`, the newest registration or update certificate, so editing a profile
+restarted the count. That dating is deliberate: the Haskell `list-dreps.sql` read
+`last_register_time` off the newest `drep_registration` row with a non-negative deposit, updates
+included, and this backend restored it in October 2026. The contract has kept the registration
+apart from the update since D38 (`Registration.latest` and `Registration.latestUpdate`). The
+db-sync and Koios providers, the two that compute the contract's `activity`, start it at a DRep's
+first registration (the `win` step of the db-sync provider's vote listing, `certFacts().first` in
+Koios's), so "since registration" named two dates. A registration can also have no time: none of
+the fixture capture's 30 registrations has one.
+
+- `/drep/list` rows carry three fields from the DRep's latest registration certificate:
+  `registrationDate`, its ISO time (`null` when the provider gives it no time),
+  `registrationTxHash`, its transaction, and `registrationEpoch`, its epoch. The hash and the epoch
+  are never null: every DRep has a registration, and the contract requires its epoch (`at.epoch`),
+  so a registration with no time still has one. An update never moves the three; a registration
+  after retiring does, since the contract keeps only the latest registration (D38).
+- Two windows, each named where it is defined:
+  - Since the latest registration: these fields. The dashboard counts its participation from
+    `registrationEpoch`. A retired DRep can vote on nothing, and a retirement takes the votes cast
+    before it out of any tally counted after it (D160), so an earlier start would add the actions
+    open while the DRep was retired and votes that no longer count.
+  - Since the first registration: the contract's `activity`, as db-sync and Koios compute it.
+    `votable` runs from the first registration to the retirement, or to now while registered,
+    spells retired in between included; `voted` counts every action the DRep has voted on. The
+    directory's Activity sort reads only `voted` (D157 keeps the count off the wire), so it ranks a
+    DRep by every action it has voted on, under any registration, and has no start date.
+  - The two differ only for a DRep that retired and registered again: the dashboard's figure then
+    covers the current registration, and the Activity order the DRep's whole record. They are not
+    aligned here. Moving the provider window is a mapper change in db-sync and Koios, and the one
+    part of `activity` GovTool uses, `voted`, does not depend on where the window starts.
+  - A figure shown from either window says which in its label.
+- `latestRegistrationDate` and `latestTxHash` are unchanged: the registration-date sort orders by
+  them, the sitemap dates a DRep's page by them, and they are the Haskell row's fields.
+- `/drep/info`'s `dRepRegisterTxHash` also stays the newest registration or update while the DRep
+  is registered with an anchor. The Haskell `get-drep-info.sql` named the same certificate (its
+  `DRepRegister`: the newest `drep_registration` row with an anchor and no refund, updates
+  included), and the dashboard's DRep card links it as the transaction behind the DRep's current
+  profile. Changing it would change a legacy body; a caller that wants the registration reads the
+  DRep's directory row.
+- The three fields are additions; the Haskell row carried none of them.

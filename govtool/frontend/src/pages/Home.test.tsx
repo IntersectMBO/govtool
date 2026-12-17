@@ -147,7 +147,7 @@ describe("Home", () => {
     mocks.liveUpdatedAt = 0;
     window.innerWidth = 1440;
     mocks.liveProposals = [
-      proposal(1, { expiryEpochNo: 660 }),
+      proposal(1, { expiryEpochNo: 661 }),
       proposal(2, {
         type: "TreasuryWithdrawals",
         details: [{ receivingAddress: "stake1", amount: 103_000_000_000 }],
@@ -198,8 +198,9 @@ describe("Home", () => {
     const snapshot = within(screen.getByTestId("governance-snapshot"));
     expect(snapshot.getByText("Epoch 660")).toBeInTheDocument();
     expect(snapshot.getByText("Across 2 types")).toBeInTheDocument();
-    // One live action expires in the current epoch; one action was ratified
-    // within 30 days (the 90-day-old one is outside the window).
+    // One live action's voting closes at the end of the current epoch (it
+    // expires in the next); one action was ratified within 30 days (the
+    // 90-day-old one is outside the window).
     expect(snapshot.getByText("Of 4 in voting")).toBeInTheDocument();
     expect(snapshot.getAllByText("1")).toHaveLength(2);
     expect(snapshot.getByText("Decided action 1")).toBeInTheDocument();

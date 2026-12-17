@@ -99,10 +99,18 @@ export const decidedStatus = ({
 export type ActionPhase = "live" | "enacted" | "ratified" | "expired" | "dropped" | "closed";
 
 /**
+ * The last epoch in which an action takes votes. Its expiry epoch is the
+ * submission epoch + gov_action_lifetime + 1: the ledger refuses votes once
+ * the submission epoch + lifetime has passed (votingWindow's lastEpoch), so
+ * voting closes at the start of the expiry epoch, which is the expiryDate.
+ */
+export const lastVotingEpoch = (expiryEpochNo: number) => expiryEpochNo - 1;
+
+/**
  * Where an action stands for a card: its outcome when the row carries one
- * (no list row does yet; a details page passes its record's), else live until
- * its expiry epoch has passed and "closed" after, since expiry alone cannot
- * tell ratified from expired.
+ * (no list row does yet; a details page passes its record's), else live up to
+ * its last voting epoch and "closed" from its expiry epoch on, since expiry
+ * alone cannot tell ratified from expired.
  */
 export const actionPhase = (
   { status, expiryEpochNo }: { status?: GovernanceActionStatus; expiryEpochNo?: number },
@@ -117,7 +125,7 @@ export const actionPhase = (
   if (
     typeof expiryEpochNo === "number" &&
     typeof currentEpoch === "number" &&
-    expiryEpochNo < currentEpoch
+    currentEpoch > lastVotingEpoch(expiryEpochNo)
   ) {
     return "closed";
   }

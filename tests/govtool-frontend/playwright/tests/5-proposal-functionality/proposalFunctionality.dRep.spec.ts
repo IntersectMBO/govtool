@@ -164,6 +164,22 @@ test.describe("Perform voting", () => {
   test("5E. Should re-vote with change vote on an already voted governance action", async ({}, testInfo) => {
     test.setTimeout(testInfo.timeout + 2 * environments.txTimeOut);
 
+    // The wallet is the same on every run, so the voted list can hold its
+    // earlier votes too: follow this action's card only.
+    await govActionDetailsPage.currentPage.waitForURL(
+      /\/actions\/gov_action1[0-9a-z]+/
+    );
+    const { txHash, index } = parseGovActionCIP129Id(
+      new URL(govActionDetailsPage.currentPage.url()).pathname.split("/").pop()
+    );
+    const changeVoteLink = govActionDetailsPage.currentPage.getByTestId(
+      `govaction-${txHash}#${index}-change-your-vote`
+    );
+    const myVote = govActionDetailsPage.currentPage
+      .locator('[data-testid^="govaction-"][data-testid$="-card"]')
+      .filter({ has: changeVoteLink })
+      .getByTestId("my-vote");
+
     await govActionDetailsPage.vote();
 
     const governanceActionsPage = new GovernanceActionsPage(
@@ -178,37 +194,33 @@ test.describe("Perform voting", () => {
       window.scrollTo(0, 500)
     );
 
-    await expect(
-      govActionDetailsPage.currentPage.getByTestId("my-vote").getByText("Yes")
-    ).toBeVisible({ timeout: 60_000 });
+    await expect(myVote.getByTestId("my-vote-yes")).toBeVisible({
+      timeout: 60_000,
+    });
 
-    govActionDetailsPage = await governanceActionsPage.viewFirstVotedProposal();
+    await changeVoteLink.click();
+    govActionDetailsPage = new GovernanceActionDetailsPage(
+      govActionDetailsPage.currentPage
+    );
     await govActionDetailsPage.reVote();
 
     await govActionDetailsPage.currentPage.reload();
 
     await governanceActionsPage.votedTab.click();
 
-    const isNoVoteVisible = await govActionDetailsPage.currentPage
-      .getByTestId("my-vote")
-      .getByText("No")
-      .isVisible();
+    const isNoVoteVisible = await myVote.getByTestId("my-vote-no").isVisible();
 
-    const textContent = await govActionDetailsPage.currentPage
-      .getByTestId("my-vote")
-      .textContent();
+    // The pill reads "You voted No"; the transaction link follows it.
+    const textContent = await myVote.textContent();
 
     await govActionDetailsPage.currentPage.evaluate(() =>
       window.scrollTo(0, 500)
     );
-    await expect(
-      govActionDetailsPage.currentPage.getByTestId("my-vote").getByText("No"),
-      {
-        message:
-          !isNoVoteVisible &&
-          `"No" vote not visible, current vote status: ${textContent.match(/My Vote:(Yes|No)/)[1]}`,
-      }
-    ).toBeVisible({ timeout: 60_000 });
+    await expect(myVote.getByTestId("my-vote-no"), {
+      message:
+        !isNoVoteVisible &&
+        `"No" vote not visible, current vote status: ${textContent?.match(/You voted (Yes|No|Abstain)/)?.[1]}`,
+    }).toBeVisible({ timeout: 60_000 });
   });
 
   test("5F. Should show notification of casted vote after vote", async ({}, testInfo) => {
@@ -323,6 +335,8 @@ test.describe("Check voting power", () => {
 
     await dRepPage.goto("/");
     await dRepPage.getByTestId("retire-button").click();
+    await dRepPage.getByTestId("retirement-ack-voting").check();
+    await dRepPage.getByTestId("retirement-ack-deposit").check();
     await waitForTxConfirmation(dRepPage, async () => {
       await dRepPage.getByTestId("continue-retirement-button").click();
       await expect(

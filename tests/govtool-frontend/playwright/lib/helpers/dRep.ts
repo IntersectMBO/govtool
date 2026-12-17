@@ -16,7 +16,8 @@ export async function fetchFirstActiveDRepDetails(page: Page) {
   let dRepGivenName: string;
   let dRepId: string;
   let dRepDirectoryPage: DRepDirectoryPage;
-  let routePath = "**/drep/list?page=0&pageSize=5&sort=Activity&**";
+  // The directory shows 12 DReps a page.
+  let routePath = "**/drep/list?page=0&pageSize=12&sort=Activity&**";
   await page.route(
     routePath,
     async (route) => {
@@ -51,7 +52,8 @@ export async function fetchFirstActiveDRepDetails(page: Page) {
 
       await dRepDirectoryPage.searchInput.click();
       await dRepDirectoryPage.searchInput.fill(dRepId);
-      await expect(page.getByTestId(`${dRepId}-copy-id-button`)).toBeVisible({
+      // Every card variant (delegate, delegated, in progress) has its menu.
+      await expect(page.getByTestId(`${dRepId}-menu-button`)).toBeVisible({
         timeout: 20_000,
       });
     },

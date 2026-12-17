@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { loginUserToApp } from '../lib/helpers';
+import { loginUserToApp, restoreSessionFromCookie } from '../lib/helpers';
 import {
     clearSession,
     decodeJWT,
@@ -67,26 +67,33 @@ export function AppContextProvider({ children, govtoolProps = {} }) {
             }
             return;
         }
-        if (!getDataFromSession('pdfUserJwt')) {
-            if (user) setUser(null);
-            return;
-        }
         const ifCurrent =
             (fn) =>
             (...args) => {
                 if (!isStale()) fn(...args);
             };
-        loginUserToApp({
-            wallet: walletAPI,
-            setUser: ifCurrent(setUser),
-            setOpenUsernameModal: ifCurrent(setOpenUsernameModal),
-            trigerSignData: false,
-            clearStates: ifCurrent(clearStates),
-            addErrorAlert: ifCurrent(addErrorAlert),
-            addSuccessAlert: ifCurrent(addSuccessAlert),
-            addChangesSavedAlert: ifCurrent(addChangesSavedAlert),
-            isStale,
-        });
+        const syncSession = () =>
+            loginUserToApp({
+                wallet: walletAPI,
+                setUser: ifCurrent(setUser),
+                setOpenUsernameModal: ifCurrent(setOpenUsernameModal),
+                trigerSignData: false,
+                clearStates: ifCurrent(clearStates),
+                addErrorAlert: ifCurrent(addErrorAlert),
+                addSuccessAlert: ifCurrent(addSuccessAlert),
+                addChangesSavedAlert: ifCurrent(addChangesSavedAlert),
+                isStale,
+            });
+        if (!getDataFromSession('pdfUserJwt')) {
+            if (user) setUser(null);
+            // A new tab or a restarted browser: try the refresh cookie before
+            // asking the wallet to sign again.
+            restoreSessionFromCookie(walletAPI, isStale).then((restored) => {
+                if (restored && !isStale()) syncSession();
+            });
+            return;
+        }
+        syncSession();
     }, [walletStatus, walletAPI?.stakeKey, walletAPI?.dRepID]);
 
     useEffect(
@@ -177,6 +184,9 @@ export function AppContextProvider({ children, govtoolProps = {} }) {
                 identificationType,
                 setIdentificationType,
                 epochParams,
+                // GovTool draws the propose button and its sign-in notice
+                // in its own page header, from the state the list reports.
+                onProposeStateChange: govtoolProps.onProposeStateChange,
             }}
         >
             {children}

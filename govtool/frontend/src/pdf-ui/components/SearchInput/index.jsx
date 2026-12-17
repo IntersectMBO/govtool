@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useDebounce } from '../../lib/hooks';
 import { InputBase } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
+import { fieldFontSize } from '@/consts/designTokens';
 
 // The pill search of GovTool's DataActionsBar.
 const SearchInput = ({ onDebouncedChange, placeholder = 'Search...' }) => {
@@ -39,7 +40,7 @@ const SearchInput = ({ onDebouncedChange, placeholder = 'Search...' }) => {
                 borderColor: '#6E87D9',
                 borderRadius: 50,
                 boxShadow: '2px 2px 20px 0 rgba(0,0,0,0.05)',
-                fontSize: { xxs: 16, sm: 11 },
+                fontSize: fieldFontSize(11),
                 fontWeight: 500,
                 height: 48,
                 padding: '16px 24px',

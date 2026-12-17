@@ -9,7 +9,7 @@ test.beforeEach(async () => {
 test("7A. Should open wallet connection popup, when propose a governance action in disconnected state.", async ({
   page,
 }) => {
-  await page.goto("/");
-  await page.getByTestId("propose-a-governance-action-button").click();
+  await page.goto("/actions");
+  await page.getByTestId("create-governance-action-button").click();
   await expect(page.getByTestId("connect-your-wallet-modal")).toBeVisible();
 });

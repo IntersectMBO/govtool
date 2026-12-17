@@ -9,7 +9,7 @@ import {
   useGetDRepDetailsQuery,
   useTranslation,
 } from "@hooks";
-import { CenteredBoxBottomButtons, DRepDataForm } from "@molecules";
+import { CenteredBoxBottomButtons, DRepDataForm, LoadFailed } from "@molecules";
 import { DRepData } from "@/models";
 
 export const EditDRepForm = ({
@@ -28,7 +28,7 @@ export const EditDRepForm = ({
   const { dRepID } = useCardano();
   const { control, errors, isError, register, watch, reset } =
     useEditDRepInfoForm();
-  const { dRep: yourselfDRep, isLoading: isDRepLoading } =
+  const { dRep: yourselfDRep, isLoading: isDRepLoading, isLoadFailed } =
     useGetDRepDetailsQuery(dRepID, {
       enabled: !state,
     });
@@ -46,7 +46,8 @@ export const EditDRepForm = ({
   const isContinueButtonDisabled = !watch("givenName") || isError;
 
   useEffect(() => {
-    if (loadUserData && !isWaitingForPrefill && !prefilled.current) {
+    // Not after a failed read: its defaults would stand in for the profile.
+    if (loadUserData && !isWaitingForPrefill && !isLoadFailed && !prefilled.current) {
       prefilled.current = true;
       const data: DRepData = state ?? yourselfDRep;
 
@@ -69,7 +70,10 @@ export const EditDRepForm = ({
             : defaultEditDRepInfoValues.identityReferences,
       });
     }
-  }, [yourselfDRep, loadUserData, isWaitingForPrefill]);
+  }, [yourselfDRep, loadUserData, isWaitingForPrefill, isLoadFailed]);
+
+  // An empty form saved here would replace the stored profile with nothing.
+  if (loadUserData && !state && isLoadFailed) return <LoadFailed />;
 
   if (isWaitingForPrefill) {
     return (

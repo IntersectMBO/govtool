@@ -9,6 +9,7 @@ import {
 } from "@helpers/cardano";
 import { createNewPageWithWallet } from "@helpers/page";
 import GovernanceActionsPage from "@pages/governanceActionsPage";
+import LoginPage from "@pages/loginPage";
 import { Page, expect } from "@playwright/test";
 import { invalid as mockInvalid, valid as mockValid } from "@mock/index";
 import { GovernanceActionType, IProposal } from "@types";
@@ -35,19 +36,22 @@ test.describe("Logged in DRep", () => {
     await sharedDRep("dRep01");
   });
 
-  test("4E. Should display DRep's voting power in governance actions page", async ({
+  test("4E. Should display DRep's voting power on the dashboard", async ({
     page,
   }) => {
-    const votingPowerPromise = page.waitForResponse("**/get-voting-power/**");
-    const governanceActionsPage = new GovernanceActionsPage(page);
-    await governanceActionsPage.goto();
+    const dRepInfoPromise = page.waitForResponse("**/drep/info/**");
+    await page.goto("/dashboard");
 
-    const res = await votingPowerPromise;
-    const votingPower = await res.json();
+    const res = await dRepInfoPromise;
+    const { votingPower } = await res.json();
+    const ada =
+      votingPower === null
+        ? "—"
+        : Math.round(lovelaceToAda(votingPower)).toLocaleString("en-US");
 
     // null: a DRep with no figure in the newest snapshot yet (D179).
-    await expect(page.getByTestId("voting-power-chips-value")).toHaveText(
-      votingPower === null ? "₳ —" : `₳ ${lovelaceToAda(votingPower)}`,
+    await expect(page.getByTestId("drep-representation-voting-power")).toHaveText(
+      `₳ ${ada}`,
       { timeout: 60_000 }
     );
   });
@@ -226,7 +230,7 @@ test("4F. Should Disable DRep functionality upon wallet disconnection on governa
   const governanceActionsPage = new GovernanceActionsPage(dRepPage);
   await governanceActionsPage.goto();
 
-  await dRepPage.getByTestId("disconnect-button").click();
+  await new LoginPage(dRepPage).logout();
 
   await expect(dRepPage).toHaveURL("/actions");
 

@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EditDRepForm } from "./EditDRepForm";
 
 const details = vi.hoisted(() => ({
-  current: { dRep: undefined as unknown, isLoading: true },
+  current: { dRep: undefined as unknown, isLoading: true, isLoadFailed: false },
 }));
 
 vi.mock("@context", () => ({ useCardano: () => ({ dRepID: "drep-id" }) }));
@@ -45,6 +45,7 @@ vi.mock("@molecules", () => ({
     <input data-testid="name-input" {...register("givenName")} />
   ),
   CenteredBoxBottomButtons: () => null,
+  LoadFailed: () => <p data-testid="load-failed" />,
 }));
 
 const Harness = ({ children }: { children: ReactNode }) => {
@@ -71,7 +72,14 @@ const nameInput = () => screen.getByTestId("name-input") as HTMLInputElement;
 
 describe("EditDRepForm prefill", () => {
   beforeEach(() => {
-    details.current = { dRep: undefined, isLoading: true };
+    details.current = { dRep: undefined, isLoading: true, isLoadFailed: false };
+  });
+
+  it("says the profile could not load instead of offering an empty form to save", () => {
+    details.current = { dRep: undefined, isLoading: false, isLoadFailed: true };
+    renderForm();
+    expect(screen.getByTestId("load-failed")).toBeTruthy();
+    expect(screen.queryByTestId("name-input")).toBeNull();
   });
 
   it("shows no form until the stored metadata has loaded, then prefills it", () => {
@@ -79,13 +87,13 @@ describe("EditDRepForm prefill", () => {
     expect(screen.queryByTestId("name-input")).toBeNull();
     expect(screen.getByRole("progressbar")).toBeTruthy();
 
-    details.current = { dRep: { givenName: "Claude" }, isLoading: false };
+    details.current = { dRep: { givenName: "Claude" }, isLoading: false, isLoadFailed: false };
     view.rerender(tree());
     expect(nameInput().value).toBe("Claude");
   });
 
   it("never overwrites what the user typed when the query data changes later", async () => {
-    details.current = { dRep: { givenName: "Claude" }, isLoading: false };
+    details.current = { dRep: { givenName: "Claude" }, isLoading: false, isLoadFailed: false };
     const view = renderForm();
     expect(nameInput().value).toBe("Claude");
 
@@ -93,7 +101,7 @@ describe("EditDRepForm prefill", () => {
     expect(nameInput().value).toBe("Typed by user");
 
     // A refetch or a late response hands the component a new object.
-    details.current = { dRep: { givenName: "Claude" }, isLoading: false };
+    details.current = { dRep: { givenName: "Claude" }, isLoading: false, isLoadFailed: false };
     await act(async () => {
       view.rerender(tree());
     });
@@ -101,7 +109,7 @@ describe("EditDRepForm prefill", () => {
   });
 
   it("keeps the user's edits when coming back from the next step", () => {
-    details.current = { dRep: undefined, isLoading: true };
+    details.current = { dRep: undefined, isLoading: true, isLoadFailed: false };
     renderForm(false);
     // No spinner and no reset: step 1 was already prefilled once.
     expect(screen.getByTestId("name-input")).toBeTruthy();

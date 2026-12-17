@@ -11,6 +11,9 @@ export const useGetAdaHolderCurrentDelegationQuery = (stakeKey: string | undefin
     queryKey: [
       QUERY_KEYS.getAdaHolderCurrentDelegationKey,
       pendingTransaction.delegate?.transactionHash,
+      // Last, so a pending transaction's key [key, hash] still prefixes it;
+      // a switched stake key then reads its own delegation.
+      stakeKey,
     ],
     queryFn: () => getAdaHolderCurrentDelegation({ stakeKey }),
     enabled: !!stakeKey,

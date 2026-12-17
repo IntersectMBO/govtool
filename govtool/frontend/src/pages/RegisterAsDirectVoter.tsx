@@ -5,7 +5,7 @@ import { CircularProgress, Link } from "@mui/material";
 
 import { Typography } from "@atoms";
 import { PATHS } from "@consts";
-import { useAppContext, useCardano, useModal } from "@context";
+import { useAppContext, useCardano } from "@context";
 import {
   useGetVoterInfo,
   useScreenDimension,
@@ -21,11 +21,14 @@ import {
 } from "@utils";
 import { WrongRouteInfo } from "@organisms";
 import { CertificatesBuilder } from "@emurgo/cardano-serialization-lib-asmjs";
+import { DirectVoterRegistrationDialog } from "@/components/organisms/DirectVoterRegistrationDialog";
 
 export const RegisterAsDirectVoter = () => {
-  const { cExplorerBaseUrl, epochParams } = useAppContext();
+  const { epochParams } = useAppContext();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
+  // Set once the wallet submitted the registration: the dialog follows it.
+  const [submittedTx, setSubmittedTx] = useState<string>();
   const { t } = useTranslation();
   const { isMobile } = useScreenDimension();
   const { voter } = useGetVoterInfo();
@@ -38,8 +41,15 @@ export const RegisterAsDirectVoter = () => {
     buildVoteDelegationCert,
     dRepID,
     isStakeKeyRegistered,
+    pendingTransaction,
   } = useCardano();
-  const { openModal, closeModal } = useModal();
+  // This visit's registration, or one still pending from an earlier visit,
+  // kept once seen so the dialog stays when it lands and stops pending.
+  const pendingTx = pendingTransaction?.registerAsDirectVoter?.transactionHash;
+  const followedTx = submittedTx ?? pendingTx;
+  useEffect(() => {
+    if (pendingTx) setSubmittedTx((current) => current ?? pendingTx);
+  }, [pendingTx]);
 
   const onRegister = useCallback(async () => {
     setIsLoading(true);
@@ -64,23 +74,7 @@ export const RegisterAsDirectVoter = () => {
         certBuilder,
         type: "registerAsDirectVoter",
       });
-      if (result) {
-        openModal({
-          type: "statusModal",
-          state: {
-            status: "success",
-            title: t("modals.registration.title"),
-            message: t("modals.registration.message"),
-            link: `${cExplorerBaseUrl}/tx/${result}`,
-            buttonText: t("modals.common.goToDashboard"),
-            onSubmit: () => {
-              navigate(PATHS.dashboard);
-              closeModal();
-            },
-            dataTestId: "registration-transaction-submitted-modal",
-          },
-        });
-      }
+      if (result) setSubmittedTx(result);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (error: any) {
       openWalletErrorModal({
@@ -98,7 +92,6 @@ export const RegisterAsDirectVoter = () => {
     buildStakeKeyRegCert,
     dRepID,
     isStakeKeyRegistered,
-    openModal,
     voter?.isRegisteredAsDRep,
   ]);
 
@@ -117,7 +110,8 @@ export const RegisterAsDirectVoter = () => {
       </CenteredBoxPageWrapper>
     );
 
-  if (voter?.isRegisteredAsSoleVoter)
+  // Not while the dialog follows this registration: it lands mid-way.
+  if (voter?.isRegisteredAsSoleVoter && !followedTx)
     return (
       <CenteredBoxPageWrapper pageTitle={pageTitle}>
         <WrongRouteInfo
@@ -129,7 +123,7 @@ export const RegisterAsDirectVoter = () => {
 
   return (
     <CenteredBoxPageWrapper pageTitle={pageTitle}>
-      <Typography sx={{ mt: 1, textAlign: "center" }} variant="headline4">
+      <Typography component="h1" sx={{ mt: 1 }} variant="headline4">
         {t("directVoter.registerHeading")}
       </Typography>
       <Typography
@@ -137,7 +131,6 @@ export const RegisterAsDirectVoter = () => {
         sx={{
           mb: 7,
           mt: isMobile ? 4 : 10,
-          textAlign: "center",
           whiteSpace: "pre-line",
         }}
         variant="body1"
@@ -165,6 +158,19 @@ export const RegisterAsDirectVoter = () => {
         isLoadingActionButton={isLoading}
         backButtonText={t("cancel")}
       />
+      {followedTx && (
+        <DirectVoterRegistrationDialog
+          onBackToDashboard={() => navigate(PATHS.dashboard)}
+          // Back on this page would offer a second registration while the
+          // first is pending; the dashboard card follows it instead.
+          onClose={() => navigate(PATHS.dashboard)}
+          // Nothing is pending once a registration was not confirmed, so the
+          // page can offer Register again.
+          onTryAgain={() => setSubmittedTx(undefined)}
+          onViewGovernanceActions={() => navigate(PATHS.governanceActions)}
+          txHash={followedTx}
+        />
+      )}
     </CenteredBoxPageWrapper>
   );
 };

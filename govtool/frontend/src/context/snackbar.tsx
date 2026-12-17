@@ -7,10 +7,12 @@ import {
   useMemo,
   useState,
 } from "react";
-import { Snackbar, Alert } from "@mui/material";
+import { Box, IconButton, Slide, SlideProps, Snackbar } from "@mui/material";
+import { CircleCheck, CircleX, TriangleAlert, X } from "lucide-react";
 
 import { SnackbarSeverity } from "@models";
-import { useScreenDimension, useTranslation } from "@hooks";
+import { useTranslation } from "@hooks";
+import { ds, RADIUS } from "@/consts/designTokens";
 
 interface ProviderProps {
   children: React.ReactNode;
@@ -50,10 +52,18 @@ const defaultPosition = {
   horizontal: "center",
 } as SnackbarOrigin;
 
+// Filled tones whose white text reaches 4.5:1: the old #62BC52 green did not.
+const TONES: Record<SnackbarSeverity, { bg: string; Icon: typeof CircleCheck }> = {
+  success: { bg: ds.success["700"], Icon: CircleCheck },
+  warning: { bg: ds.warning["700"], Icon: TriangleAlert },
+  error: { bg: ds.error["600"], Icon: CircleX },
+};
+
+const SlideDown = (props: SlideProps) => <Slide {...props} direction="down" />;
+
 const SnackbarProvider = ({ children }: ProviderProps) => {
   const [snackPack, setSnackPack] = useState<readonly SnackbarMessage[]>([]);
   const [{ messageInfo, open }, setState] = useState(defaultState);
-  const { isMobile } = useScreenDimension();
   const { t } = useTranslation();
 
   const addWarningAlert = useCallback(
@@ -138,41 +148,97 @@ const SnackbarProvider = ({ children }: ProviderProps) => {
     setState((prev) => ({ ...prev, messageInfo: undefined }));
   };
 
-  const getBackgroundColor = (severity: SnackbarSeverity) => {
-    if (severity === "success") {
-      return "#62BC52";
-    }
-    if (severity === "error") {
-      return "#FF3333";
-    }
-    return "#DEA029";
-  };
+  const tone = messageInfo ? TONES[messageInfo.severity] : undefined;
 
   return (
     <SnackbarContext.Provider value={value}>
       {children}
-      {messageInfo && (
+      {messageInfo && tone && (
         <Snackbar
           key={messageInfo.key}
-          open={open}
+          anchorOrigin={defaultPosition}
           autoHideDuration={messageInfo.autoHideDuration}
           onClose={handleClose}
+          open={open}
+          sx={{ top: { xxs: 72, md: 84 } }}
+          TransitionComponent={SlideDown}
           TransitionProps={{ onExited: handleExited }}
-          anchorOrigin={defaultPosition}
-          sx={{ top: 48 }}
         >
-          <Alert
+          {/* A compact pill: icon, message, close, and a bar that runs down
+              until it hides (paused with the timer while hovered). */}
+          <Box
+            aria-live={messageInfo.severity === "error" ? "assertive" : "polite"}
             data-testid={`alert-${messageInfo.severity}`}
-            onClose={handleClose}
-            severity={messageInfo.severity}
-            variant="filled"
+            role={messageInfo.severity === "error" ? "alert" : "status"}
             sx={{
-              minWidth: isMobile ? "90%" : "30vw",
-              backgroundColor: getBackgroundColor(messageInfo.severity),
+              alignItems: "center",
+              backgroundColor: tone.bg,
+              borderRadius: `${RADIUS.lg}px`,
+              boxShadow: "0px 12px 24px -6px rgba(16, 24, 40, 0.28)",
+              color: "#FFFFFF",
+              display: "flex",
+              gap: 1.25,
+              maxWidth: "420px",
+              minWidth: 240,
+              overflow: "hidden",
+              pl: 1,
+              position: "relative",
+              pr: 0.5,
+              py: 1,
+              "&:hover .toast-countdown": { animationPlayState: "paused" },
             }}
           >
-            {messageInfo.message}
-          </Alert>
+            <Box
+              aria-hidden
+              sx={{
+                alignItems: "center",
+                backgroundColor: "rgba(255, 255, 255, 0.18)",
+                borderRadius: "50%",
+                display: "flex",
+                flexShrink: 0,
+                height: 28,
+                justifyContent: "center",
+                width: 28,
+              }}
+            >
+              <tone.Icon size={16} strokeWidth={2.25} />
+            </Box>
+            <Box sx={{ flex: 1, fontSize: 14, fontWeight: 500, lineHeight: "20px", minWidth: 0 }}>
+              {messageInfo.message}
+            </Box>
+            <IconButton
+              aria-label={t("close")}
+              onClick={handleClose}
+              size="small"
+              sx={{
+                color: "rgba(255, 255, 255, 0.85)",
+                flexShrink: 0,
+                "&:hover": { backgroundColor: "rgba(255, 255, 255, 0.14)", color: "#FFFFFF" },
+                "&.Mui-focusVisible": { outline: "2px solid #FFFFFF" },
+              }}
+            >
+              <X aria-hidden size={16} />
+            </IconButton>
+            <Box
+              aria-hidden
+              className="toast-countdown"
+              sx={{
+                "@keyframes toastCountdown": {
+                  from: { transform: "scaleX(1)" },
+                  to: { transform: "scaleX(0)" },
+                },
+                animation: `toastCountdown ${messageInfo.autoHideDuration}ms linear forwards`,
+                backgroundColor: "rgba(255, 255, 255, 0.45)",
+                bottom: 0,
+                height: 3,
+                left: 0,
+                position: "absolute",
+                right: 0,
+                transformOrigin: "left",
+                "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+              }}
+            />
+          </Box>
         </Snackbar>
       )}
     </SnackbarContext.Provider>

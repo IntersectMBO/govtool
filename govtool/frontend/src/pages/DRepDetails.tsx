@@ -1,5 +1,6 @@
 import { useLocation, useNavigate, useParams } from "react-router";
 import { Box, CircularProgress } from "@mui/material";
+import { ChevronLeft } from "lucide-react";
 
 import { PATHS } from "@consts";
 import { useCardano } from "@context";
@@ -8,9 +9,12 @@ import {
   useGetDRepDetailsQuery,
   useTranslation,
 } from "@hooks";
-import { EmptyStateDrepDirectory, LinkWithIcon, LoadFailed } from "@molecules";
+import { Breadcrumbs, EmptyStateDrepDirectory, LoadFailed } from "@molecules";
 import { isSameDRep } from "@utils";
 import { DRepDetailsCard } from "@organisms";
+import { ds } from "@/consts/designTokens";
+import { useDRepMetadataStatus } from "@/hooks/queries/useDRepMetadataStatus";
+import { trustedDRepText } from "@/utils/dRepDocument";
 
 type DRepDetailsProps = {
   isConnected?: boolean;
@@ -27,6 +31,10 @@ export const DRepDetails = ({ isConnected = false }: DRepDetailsProps) => {
   const displayBackButton = location.state?.enteredFromWithinApp || false;
 
   const { dRep, isLoading, isLoadFailed } = useGetDRepDetailsQuery(dRepParam);
+  // The document's name only once it passed its check, as the card shows it;
+  // the card's own check shares this one's request.
+  const { status: metadataStatus } = useDRepMetadataStatus(dRep?.url, dRep?.metadataHash);
+  const trustedName = dRep ? trustedDRepText(dRep, metadataStatus).givenName : undefined;
 
   if (isLoading)
     return (
@@ -60,21 +68,41 @@ export const DRepDetails = ({ isConnected = false }: DRepDetailsProps) => {
 
   return (
     <>
-      {displayBackButton ? (
-        <LinkWithIcon
-          data-testid="back-button"
-          label={t("back")}
-          onClick={() => navigate(-1)}
-          sx={{ mb: 2 }}
-        />
-      ) : (
-        <LinkWithIcon
-          data-testid="go-to-drep-directory-button"
-          label={t("dRepDirectory.goToDRepDirectory")}
-          onClick={() => navigate(PATHS.dRepDirectory)}
-          sx={{ mb: 2 }}
-        />
-      )}
+      <Breadcrumbs
+        elementOne={t("dRepDirectory.title")}
+        elementOnePath={PATHS.dRepDirectory}
+        elementTwo={trustedName || `${dRep.view.slice(0, 12)}…`}
+        isDataMissing={null}
+      />
+      <Box
+        component="button"
+        data-testid={displayBackButton ? "back-button" : "go-to-drep-directory-button"}
+        onClick={() =>
+          (displayBackButton
+            ? navigate(-1)
+            : navigate(PATHS.dRepDirectory))
+        }
+        type="button"
+        sx={{
+          alignItems: "center",
+          alignSelf: "flex-start",
+          background: "none",
+          border: "none",
+          color: ds.gray["600"],
+          cursor: "pointer",
+          display: "flex",
+          fontFamily: "inherit",
+          fontSize: 13,
+          gap: 0.5,
+          mb: 2,
+          mt: 1,
+          p: 0,
+          "&:hover": { color: ds.primary["600"] },
+        }}
+      >
+        <ChevronLeft aria-hidden size={16} />
+        {displayBackButton ? t("back") : t("dRepDirectory.goToDRepDirectory")}
+      </Box>
       <DRepDetailsCard
         isConnected={isConnected}
         dRepData={dRep}

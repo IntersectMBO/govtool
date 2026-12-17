@@ -4,7 +4,8 @@ import {
   type DRepListSort,
   DRepData,
 } from "@models";
-import { API } from "../API";
+// Not API: a failed list read is the page's to show, not the error page's.
+import { GovernanceActionsAPI } from "../GovernanceActionsAPI";
 import { dRepSearchPhraseProcessor, mapDtoToDrep } from "@/utils";
 
 export type GetDRepListArguments = {
@@ -31,7 +32,7 @@ export const getDRepList = async ({
 }: GetDRepListArguments): Promise<Infinite<DRepData>> => {
   const searchPhrase = await dRepSearchPhraseProcessor(rawSearchPhrase);
 
-  const response = await API.get<Infinite<DRepData>>("/drep/list", {
+  const response = await GovernanceActionsAPI.get<Infinite<DRepData>>("/drep/list", {
     params: {
       page,
       pageSize,

@@ -29,7 +29,6 @@ const Poll = ({
     fetchActivePoll = false,
     fetchUnactivePolls = false,
     proposalUserId,
-    proposalAuthorUsername,
     proposalSubmitted,
     poll,
 }) => {
@@ -162,9 +161,6 @@ const Poll = ({
                         data-testid='poll-vote-card'
                     >
                         <CardContent sx={pollCardContentSx}>
-                            <Typography variant='body2' fontWeight={400}>
-                                @{proposalAuthorUsername}
-                            </Typography>
                             <Typography
                                 variant='caption'
                                 component='span'
@@ -175,8 +171,20 @@ const Poll = ({
                                     poll?.attributes?.poll_start_dt),0,"dd/MM/yyyy - p","UTC"
                                 )}
                             </Typography>
-                            <Typography sx={pollTitleSx} my={2}>
-                                Is this proposal ready to be submitted on chain?
+                            <Typography sx={pollTitleSx} mt={2}>
+                                Poll: is this proposal ready to be submitted on
+                                chain?
+                            </Typography>
+                            <Typography
+                                variant='caption'
+                                component='p'
+                                sx={{ color: 'neutralGray' }}
+                                mt={0.5}
+                                mb={2}
+                                data-testid='poll-helper-text'
+                            >
+                                You can change your vote until the author closes
+                                the poll.
                             </Typography>
 
                             <Button
@@ -217,9 +225,6 @@ const Poll = ({
                 ) : null}
                 <Card sx={pollCardSx} data-testid='poll-result-card'>
                     <CardContent sx={pollCardContentSx}>
-                        <Typography variant='body2' fontWeight={400}>
-                            @{proposalAuthorUsername}
-                        </Typography>
                         <Typography
                             variant='caption'
                             component='span'
@@ -234,7 +239,8 @@ const Poll = ({
                             Poll Results
                         </Typography>
                         <Typography variant='body2' fontWeight={400} mt={1}>
-                            Is this proposal ready to be submitted on chain?
+                            Poll: is this proposal ready to be submitted on
+                            chain?
                         </Typography>
                         <Divider variant='fullWidth' sx={pollDividerSx} />
                         <Typography

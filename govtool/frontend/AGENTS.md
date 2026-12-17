@@ -64,7 +64,18 @@ Pick the Axios instance on purpose: API carries the 500 redirect
 (govtool/AGENTS.md, Frontend and backend), and GovernanceActionsAPI uses the
 same base URL without it. To keep one API call on the page, pass
 validateStatus: () => true and check the status yourself, as
-getSystemFeatures.ts does.
+getSystemFeatures.ts does. The live list (/proposal/list) and the DRep list
+(/drep/list) read through GovernanceActionsAPI: Home, /activity and the
+directory show their failure as LoadFailed or "—" instead of leaving the page.
+A governance action card takes its tallies and status from its list row,
+never one record read per card: voteAggregates on /proposal/list rows,
+vote_aggregates on /governance-actions rows and status on /drep/getVotes rows.
+No backend sends those list-row fields yet (only a /governance-actions detail
+has vote_aggregates and status), so until the backend change lands a card's
+tallies read "—", an Outcomes card shows none, and a decided action on the
+Voted on tab reads live until its expiry epoch passes, then closed. An
+action's details page reads its record once for the status
+(GovernanceActionDetailsCard), so it offers no vote form on a decided action.
 
 main.tsx turns off refetchOnMount and refetchOnWindowFocus, so a remount never
 refreshes data: every value a query depends on belongs in its queryKey.
@@ -72,7 +83,11 @@ refreshes data: every value a query depends on belongs in its queryKey.
 After a transaction, context/pendingTransaction/utils.tsx invalidates by key
 prefix [key, transactionHash]. A query that must refresh after a transaction
 keeps the pending transaction hash second in its key and its own arguments after
-it; see useGetVoterInfo in hooks/queries/useGetVoterInfoQuery.ts.
+it; see useGetVoterInfo in hooks/queries/useGetVoterInfoQuery.ts, which keeps
+the same wallet's voter while the new key loads so a page following its
+transaction does not drop back to a spinner. A DRep profile update has no
+result to wait for: on confirmation refetchData invalidates the voter info and
+every DRep list, whatever page is open.
 
 At boot appContext.tsx reads /system/features; nothing reads
 /system/capabilities. Feature gates fail open: a misspelt id, a failed request
@@ -173,14 +188,184 @@ Only route names are renamed: a renamed first segment goes in
 LEGACY_PATH_SEGMENTS and a renamed second one in LEGACY_CHILD_SEGMENTS, both in
 src/consts/paths.ts.
 
-Wallet-only pages are top-level routes that redirect from a useEffect when no
-wallet is connected; copy CreateGovernanceAction.tsx.
+Wallet flows (creating an action, registering, retiring, editing DRep info)
+are top-level routes that redirect from a useEffect when no wallet is
+connected; copy CreateGovernanceAction.tsx. Choosing a stake key
+(/my/stake-key) has no such redirect: App.tsx sends it home only when a saved
+wallet fails to reconnect. The dashboard pages (/dashboard and the
+notification pages) sit inside the Dashboard route instead. Its layout
+redirects only /dashboard; the notification pages redirect themselves
+(useWalletRequired in pages/Notifications.tsx).
 
 A new page touches src/consts/paths.ts, src/pages/index.ts, App.tsx
 (walletOptionalRoutes when it has both layouts), utils/getPageTitle.ts and
-en.json. It also needs the title function in pages/Dashboard.tsx when it
-renders in the Dashboard without a CONNECTED_NAV_ITEMS entry, and NAV_ITEMS and
-CONNECTED_NAV_ITEMS in src/consts/navItems.tsx when it is in the nav.
+en.json. It also needs NAV_ITEMS and CONNECTED_NAV_ITEMS in
+src/consts/navItems.tsx when it is in the nav. The redesigned Dashboard layout
+has no page title of its own, so nothing else names a page.
+
+Home's news section (organisms/Home/HomeNews, between Outcomes and the FAQ)
+lists the newsletter's four latest posts from its Ghost Content API, links to
+the newsletter site for the rest, and holds the newsletter sign-up, which left
+the footer. Both talk to newsletter.gov.tools directly
+(services/requests/newsletter.ts, consts/links.ts NEWSLETTER): the Content API
+key is Ghost's public read-only one, and signing up asks Ghost to email a
+confirmation link, as its own portal does. Tests that render Home mock
+useNewsletterPosts, so no test reaches that site.
+
+Public pages and the connected Dashboard layout share one frame: TopNav (logo,
+nav, Connect Wallet or the wallet menu that holds disconnect-button), the page,
+Footer. Below 1024px the nav moves into the mobile drawer. Governance Actions is
+one nav link; its three destinations are the Proposed, Live Voting and Outcomes
+tabs (organisms/GovernanceActionsTabs.tsx), which reuse the old dropdown's test
+ids, public or connected. Governance Activity (/activity, pages/GovernanceActivity.tsx,
+organisms/GovernanceActivity/) is one public URL for everyone, mounted outside
+the Dashboard route like Home, built from the
+live list and the newest decided actions. FAQ is a footer link (faqs-link).
+
+TopNav's search button (organisms/GlobalSearch, Ctrl+K or ⌘K) opens one dialog
+over six result types: live actions (/proposal/list), DReps (/drep/list,
+listed), forum proposals (the forum backend, only while the forum flag is on),
+outcomes (/governance-actions), a pasted address (its stake part through
+/account and the ada-holder routes) and an exact ADA handle (handle.me, as the
+DRep directory search already does). Its reads use GovernanceActionsAPI, so a
+failure stays in the dialog. The forum query (utils/globalSearch.ts) must stay
+within the forum backend's PROPOSALS_ALLOWLIST. The button is hidden inside
+wallet flows.
+
+Notifications (organisms/Notifications, hooks/useNotifications.ts) have two
+modes behind one hook. GET /notifications/config answering version 1 means a
+notifications service runs (docs/api/notifications.md): the hook signs in with
+the wallet's signData and reads the service. Anything else (404 today) means
+local mode: utils/notifications.ts derives items from the routes GovTool
+already reads and keeps read state, first-seen times and preferences in
+localStorage per stake key. Both modes share the model in models/notifications.ts
+(kind plus data, copy in en.json), so a new kind needs the model, the
+contract table and notificationContent.ts. The bell renders only for connected
+wallets outside wallet flows; tests that render a connected TopNav stub it,
+since it needs a QueryClient. The Notification Center and its preferences
+(/my/notifications, /my/notifications/preferences) are wallet-only pages
+inside the Dashboard route.
+
+A DRep directory card (organisms/DRepCard) reads nothing per card but its
+delegators (useDRepCardStats): participation needs that DRep's votes and every
+/governance-actions row, so only the DRep's own dashboard shows it.
+Delegators come from the row's delegatorCount (db-sync and Koios fill it), else
+the delegators route once drep.delegatorList is served; with neither, the
+registration date stands in.
+Its menu's View Voting History opens the profile at #voting-history, which
+DRepDetailsCard scrolls to. Every registration date goes through
+utils/drepDashboard.ts registrationDateOf: the row's registrationDate, from the
+registration certificate, or undated ("—" or left out) where it is null or not
+sent. Never latestRegistrationDate, which an update moves
+(docs/api/drep-dashboard.md).
+Participation counts from registeredEpochOf: the row's registrationEpoch, else
+the registration date placed by epoch; never latestRegistrationDate. With
+neither, the rate is unknown ("—"), not counted from epoch 0. Another DRep's
+name, initials and bio show nowhere once its CIP-119 document failed its check
+(cards, profile, breadcrumb, Home's leaderboard, search, the delegation review,
+delegation history and notifications), through
+hooks/queries/useDRepMetadataStatus.ts, which shares validateMetadata's cache
+key and asks again after a failed request, and utils/dRepDocument.ts
+trustedDRepText. Places with no skeleton while the check runs (Home's
+leaderboard, search) use checkedDRepText, which shows nothing until it answers;
+the bell names a DRep only after the check passed and drops a stored name once
+it fails. A wallet's own dashboard still greets it by its own name.
+
+A registered DRep's /dashboard is organisms/DRepDashboard, tabbed by the tab
+query parameter; DashboardCards still builds its wallet and action cards, and
+everyone else keeps the cards. Its figures come from utils/drepDashboard.ts
+over the DRep's votes and every /governance-actions row. Delegators, the full
+history and delegation growth read routes no backend serves yet, and the
+delegation history one only db-sync serves (docs/api/drep-dashboard.md), all
+behind useIsFeatureServed in hooks/queries/useDRepDashboard.ts, which fails closed,
+unlike useFeatureFlag.
+Its story seeds the query cache, since the dashboard needs a wallet.
+A wallet that retired as a DRep, and is neither a DRep nor a direct voter now,
+gets RetiredDRepDashboard instead (utils/drepDashboard.ts isRetiredDRep). Which
+role a wallet held comes from lastRole, never the was* flags alone: GovTool
+switches between DRep and direct voter with an update certificate, the was*
+flags read only the latest registration certificate, and the anchor in force,
+which survives retirement, is what makes a registration a DRep. Retiring needs both
+acknowledgements ticked (retirement-ack-voting, retirement-ack-deposit) before
+continue-retirement-button enables; the Playwright retirement specs tick them.
+
+Creating a governance action (pages/CreateGovernanceAction.tsx) is six steps in
+CenteredBoxPageWrapper's frameless mode, built from
+organisms/CreateGovernanceActionSteps/parts.tsx. The CIP-179 suite drives it by
+continue-button, the ${type}-radio cards, the fields' name attributes,
+storing-information-checkbox and metadata-download-button, so keep those.
+
+Wallet flows sit in CenteredBoxPageWrapper. Its onClickBackToDashboard runs
+the back link and also guards TopNav's logo and links, which pass the chosen
+link's path. Editing DRep info (pages/EditDRepMetadata.tsx) hides the back
+link (hideBackLink). It asks before leaving only when the form is dirty; the
+form resets to the current profile when it loads, so unchanged means clean.
+It then goes to that path, or back, or to the dashboard when the page was
+opened directly.
+
+Connecting goes through organisms/Modal/ChooseWalletModal and
+molecules/WalletOption: wallet.tsx's enable wrapper still opens its own modals,
+and WalletOption replaces them once enable settles with the walletConnection
+modal (organisms/WalletConnect: checking then a summary, or the failure read
+from the error text by utils/walletConnect.ts). Its close button keeps
+confirm-modal-button, which the E2E login clicks (with several stake keys it
+waits for /my/stake-key instead, then dismisses the modal Continue opens); Disconnect opens the
+disconnectWallet modal (confirm-disconnect-button). The avatar opens the profile
+popup (organisms/ProfileMenu) and the wallet pill the wallet popup
+(organisms/ConnectedWalletCard, also in the phone drawer); there is no /profile
+page. View Profile and the connection summary open the profile popup through
+utils/profileMenu.ts, or go to the dashboard where no avatar is shown (phones).
+Switch wallet disconnects, reloads and then reopens the wallet chooser
+(hooks/useConnectedWallet.ts): several queries are keyed without the stake key,
+so only a reload drops the old wallet's data, and enable does nothing while a
+wallet is enabled.
+
+Each page has one main landmark, which TopNav's skip link focuses: public page
+shells pass component="main" to PageContainer (or a Box), while the Dashboard
+layout wraps its outlet in main, so a page rendered inside Dashboard must not
+add another. A filter sidebar renders once per breakpoint (the phone panel or
+the desktop column), never both, because Playwright's strict getByTestId fails
+on a duplicated row id.
+
+## Design system
+
+The redesign's values live in src/consts/designTokens.ts (colour scales ds.*,
+RADIUS, SHADOWS, FONT_FAMILY, PILL_TONES) and feed src/theme.ts; text colours
+must reach 4.5:1 on their background (designTokens.test.ts pins the pairs the
+design gets wrong: orange text uses 700, or 750 on the nav's orange tint, and
+green or amber text uses 700, never 600); the palette
+exposes them as theme.palette.ds, and the older palette keys keep their names
+with the new values. The type scale is src/consts/typography.ts, used by the
+Typography atom: the Figma names (paragraphSM, tagline...) plus the old names
+mapped to the nearest size. Geist and Geist Mono are self-hosted through
+src/fonts.ts; the app loads nothing from Google Fonts. The standalone
+maintenance page (maintenance-page/index.html) still loads Poppins from there. Icons come from lucide-react, pinned to
+an exact version. Rebuilt pages sit in the PageContainer atom (1180px). The
+governance action lists share GovernanceActionsHeader (title, Create Governance
+Action, tabs) and a search, sort and filter-sidebar frame:
+GovernanceActionsListLayout for Live Voting, GovernanceActionHistorySearchFiltersSortBar
+for Outcomes, whose state lives in the URL (its status filter draws
+FilterSidebar's checkbox rows). An outcome's page is organisms/OutcomeDetails:
+tabs in ?tab= (the action's CIP-129 id is the last path segment); each
+role section keeps the ${prefix}-voting-results-data and ${title}-expand-button
+ids and the Overall Outcome rows the ${prefix}-voting-results-indicator ids,
+which test:governance-action-aggregates reads. See all data is a modal dialog in
+a portal (in place, MUI would hide it from screen readers), so read its
+${title}-*-votes ids from the page, not the section. The page shows nothing from
+an anchored document that failed its check (utils/outcomeDetails.ts
+outcomeContent): the backend returns the body with an INVALID_HASH status. The
+Outcomes type rows show short names but keep the long names in their row ids
+(FilterSidebar testLabel), which the E2E filter specs click. The forum's
+Proposed list copies that frame inside pdf-ui. The header's four figures (GovernanceActionsStats)
+come from every /governance-actions row and the live list. On the Proposed tab
+the header's button and notice come from useProposeHeaderControls: GovTool
+knows the wallet, and pdf-ui reports the forum sign-in through the App prop
+onProposeStateChange (pdf-ui lib/proposeState.js). Import
+tokens from @/consts/designTokens rather than @consts in components that tests
+render with a mocked @consts barrel. Toasts (context/snackbar.tsx) are a compact
+pill in success 700, warning 700 or error 600 (white text at 4.5:1) with a
+countdown bar; keep their alert-${severity} test ids and plain message text,
+which the E2E helpers read.
 
 ## Transactions
 
@@ -203,6 +388,24 @@ A new builder goes in CardanoContextType, the provider value and its dependency
 array. A new transaction type also goes in context/pendingTransaction/types.ts,
 usePendingTransaction.ts, pendingTransaction/utils.tsx (getDesiredResult,
 getQueryKey, refetchData) and the alerts.<type> strings in en.json.
+
+Registering as a DRep ends on a fifth step, Confirm
+(organisms/RegisterAsDRepSteps/RegistrationConfirmation): it follows the
+submitted registration through the voter info entry keyed by its transaction,
+as the delegation dialog does, and shows waiting, taking longer, "You're now a
+DRep" or not confirmed (utils/registrationProgress.ts). Registering as a direct
+voter does the same in organisms/DirectVoterRegistrationDialog. Both pages skip
+their "already registered" screen while they follow their own registration,
+since the voter info flips mid-way. The waiting states keep the ids the E2E
+specs read (governance-action-submitted-modal for a DRep,
+registration-transaction-submitted-modal for a direct voter) and every state
+keeps confirm-modal-button, which goes to the dashboard.
+
+Delegating to a DRep goes through organisms/DelegationReviewDialog: it calls
+useDelegateTodRep's delegate on "Continue to wallet", then follows
+pendingTransaction.delegate and reads the delegation query entry keyed by that
+transaction to tell confirmed from not confirmed. The Abstain and No Confidence
+options still call delegate directly.
 
 wallet.test.tsx covers vote and certificate submission, but not the guardrail
 script path nor any governance action builder. Check those on tests/devnet.
@@ -228,8 +431,10 @@ path that src/theme.ts does not define.
 
 The forum backend pins the query strings the forum sends, in its SPEC.md
 appendix, its *.allowlists.ts files and test/helpers/pdf-ui-corpus.ts. They are
-built in lib/api.js and in components such as ProposalsList and CommentCard;
-changing a proposal, comment or poll query means changing all of them.
+built in lib/api.js, lib/proposalList.js (the proposals list: one request across
+the chosen types) and components such as ProposalsList (now only the unfinished
+drafts) and CommentCard; changing a proposal, comment or poll query means
+changing all of them.
 
 The budget archive never calls the forum backend: its E2E spec fails on any
 budget-discussion API request, and the shared CommentCard stays off the forum API only while the
@@ -239,6 +444,20 @@ this repository; the script strips creators' credentials, so any new export goes
 through it. The path is hard-coded in lib/budgetArchive.js, nginx.conf (404 for
 a missing file, 30-day cache), the split script and
 tests/govtool-frontend/playwright/lib/pages/budgetDiscussionPage.ts.
+
+A forum proposal's page (pages/ProposedGovernanceActions/SingleGovernanceAction)
+follows OutcomeDetails: it imports Card, CardTitle, MonoTag and HEADER_TINTS from
+organisms/OutcomeDetails/parts and shares through ShareDialog (kind proposal).
+detailsState.js decides which side card shows; the forum E2E specs read the
+page's ids, and copy-link-text appears beside the share button for two seconds
+after a copy, as spec 8E expects.
+
+The forum's access JWT sits in sessionStorage (pdfUserJwt), one per tab.
+context/context.jsx restores a tab that has none from the forum's refresh
+cookie once the wallet is ready (helpers.js restoreSessionFromCookie) and keeps
+the JWT only for that wallet's stake key, since the cookie holds whichever
+account signed in last. The forum has no logout route, so a disconnect clears
+only the tab's JWT.
 
 Keep its four-space, single-quote style. lib/markdownRenderer.jsx renders raw
 HTML from user content; do not copy that into GovTool code.

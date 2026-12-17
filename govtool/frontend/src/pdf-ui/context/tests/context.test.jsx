@@ -244,11 +244,98 @@ describe('session sync', () => {
         expect(getDataFromSession('pdfUserJwt')).toBeNull();
     });
 
-    it('does nothing when ready without a JWT', async () => {
+    it('stays signed out when ready without a JWT or a refresh cookie', async () => {
+        // The forum answers 400 No Authorization when the cookie is missing.
+        getRefreshToken.mockRejectedValue({ response: { status: 400 } });
+        const props = hostProps();
+        renderProvider(props);
+        await flush();
+        expect(getRefreshToken).toHaveBeenCalledTimes(1);
+        expect(getLoggedInUserInfo).not.toHaveBeenCalled();
+        expect(getChallenge).not.toHaveBeenCalled();
+        expect(props.addErrorAlert).not.toHaveBeenCalled();
+        expect(screen.getByTestId('probe-user')).toHaveTextContent('none');
+        expect(getDataFromSession('pdfUserJwt')).toBeNull();
+    });
+});
+
+// sessionStorage is per tab, so a new tab or a restarted browser starts
+// without the JWT while the forum's refresh cookie is still valid.
+describe('session restore from the refresh cookie', () => {
+    const cookieJwt = (claims) => {
+        const jwt = makeJwt({ exp: inMinutes(60), ...claims });
+        getRefreshToken.mockResolvedValue({ jwt });
+        return jwt;
+    };
+
+    it('signs a new tab in without asking the wallet to sign', async () => {
+        const jwt = cookieJwt({ stakeKey: 'stake1' });
+        const props = hostProps();
+        renderProvider(props);
+        await flush();
+        expect(screen.getByTestId('probe-user')).toHaveTextContent('alice');
+        expect(getDataFromSession('pdfUserJwt')).toBe(jwt);
+        expect(getChallenge).not.toHaveBeenCalled();
+        expect(props.walletAPI.cip95.signData).not.toHaveBeenCalled();
+    });
+
+    it('keeps no JWT that belongs to another stake key', async () => {
+        cookieJwt({ stakeKey: 'stake2' });
         renderProvider(hostProps());
         await flush();
         expect(getLoggedInUserInfo).not.toHaveBeenCalled();
-        expect(getChallenge).not.toHaveBeenCalled();
+        expect(screen.getByTestId('probe-user')).toHaveTextContent('none');
+        expect(getDataFromSession('pdfUserJwt')).toBeNull();
+    });
+
+    it('keeps no DRep JWT for another DRep id', async () => {
+        cookieJwt({ stakeKey: 'stake1', dRepID: 'drep2' });
+        renderProvider(hostProps());
+        await flush();
+        expect(getLoggedInUserInfo).not.toHaveBeenCalled();
+        expect(screen.getByTestId('probe-user')).toHaveTextContent('none');
+        expect(getDataFromSession('pdfUserJwt')).toBeNull();
+    });
+
+    it('waits for a ready wallet and asks once per wallet', async () => {
+        cookieJwt({ stakeKey: 'stake1' });
+        const props = hostProps({ walletStatus: 'connecting' });
+        const { rerenderWith } = renderProvider(props);
+        await flush();
+        rerenderWith({ ...props, walletStatus: 'disconnected' });
+        await flush();
+        expect(getRefreshToken).not.toHaveBeenCalled();
+
+        for (let i = 0; i < 3; i += 1) {
+            rerenderWith({
+                ...props,
+                walletStatus: 'ready',
+                walletAPI: makeWallet(),
+            });
+            await flush();
+        }
+        expect(getRefreshToken).toHaveBeenCalledTimes(1);
+        expect(screen.getByTestId('probe-user')).toHaveTextContent('alice');
+    });
+
+    it('ignores a refresh that finishes after a disconnect', async () => {
+        let resolveMe;
+        getRefreshToken.mockImplementation(
+            () => new Promise((r) => (resolveMe = r))
+        );
+        const props = hostProps();
+        const { rerenderWith } = renderProvider(props);
+        await flush();
+        rerenderWith({ ...props, walletStatus: 'disconnected' });
+        await flush();
+        await act(async () =>
+            resolveMe({
+                jwt: makeJwt({ stakeKey: 'stake1', exp: inMinutes(60) }),
+            })
+        );
+        expect(getLoggedInUserInfo).not.toHaveBeenCalled();
+        expect(screen.getByTestId('probe-user')).toHaveTextContent('none');
+        expect(getDataFromSession('pdfUserJwt')).toBeNull();
     });
 });
 

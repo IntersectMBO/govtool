@@ -16,10 +16,13 @@ import { LINKS } from "@/consts/links";
 
 type StorageInformationProps = {
   setStep: Dispatch<SetStateAction<number>>;
+  /** Called with the transaction once the wallet signed and submitted it. */
+  onSubmitted?: (txHash: string) => void;
 };
 
 export const DRepStorageInformation = ({
   setStep,
+  onSubmitted,
 }: StorageInformationProps) => {
   const { t } = useTranslation();
   const {
@@ -31,7 +34,7 @@ export const DRepStorageInformation = ({
     onClickDownloadJson,
     registerAsDrep,
     watch,
-  } = useRegisterAsdRepForm(setStep);
+  } = useRegisterAsdRepForm(setStep, onSubmitted);
   const { screenWidth } = useScreenDimension();
 
   const fileName = getValues("givenName");
@@ -49,7 +52,7 @@ export const DRepStorageInformation = ({
 
   return (
     <>
-      <Typography sx={{ textAlign: "center" }} variant="headline4">
+      <Typography component="h1" variant="headline4">
         {t("registration.storingInformationTitle")}
       </Typography>
       <Button
@@ -70,7 +73,7 @@ export const DRepStorageInformation = ({
       >
         {t("registration.storingInformationStep2Link")}
       </Button>
-      <Typography fontWeight={400} sx={{ textAlign: "center" }} variant="body1">
+      <Typography fontWeight={400} variant="body1">
         {t("registration.storingInformationDescription")}
       </Typography>
       <Box sx={{ my: 4 }}>

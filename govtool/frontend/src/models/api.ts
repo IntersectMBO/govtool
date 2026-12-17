@@ -1,4 +1,8 @@
 import { GovernanceActionType } from "@/types/governanceAction";
+import type {
+  GovernanceActionStatus,
+  GovernanceActionVoteAggregate,
+} from "./governanceActions";
 
 export type EpochParams = {
   block_id: number | null;
@@ -167,7 +171,17 @@ export type DrepDataDTO = {
   deposit: number;
   drepId: string;
   isScriptBased: boolean;
+  /** The newest registration or update certificate's date. */
   latestRegistrationDate: string;
+  /**
+   * The latest registration certificate's date and transaction, without the
+   * updates after it. Absent from backends that predate them; read through
+   * registrationDateOf (utils/drepDashboard.ts).
+   */
+  registrationDate?: string | null;
+  /** That certificate's epoch, known even where its date is not. */
+  registrationEpoch?: number | null;
+  registrationTxHash?: string | null;
   latestTxHash?: string;
   metadataHash?: string;
   status: DRepStatus;
@@ -179,6 +193,8 @@ export type DrepDataDTO = {
    * since, or the provider reported no amount. Shown as "—", never 0 (D179).
    */
   votingPower: number | null;
+  /** Current delegators, where the backend's provider counts them; else null. */
+  delegatorCount?: number | null;
   imageUrl: string | null;
   identityReferences: Reference[];
   linkReferences: Reference[];
@@ -253,6 +269,13 @@ export type ProposalData = {
     signature?: string;
   }[];
   json?: Record<string, unknown>;
+  /**
+   * Each role's tally, once /proposal/list rows carry it (no backend sends it
+   * yet); empty where the provider has none.
+   */
+  voteAggregates?: GovernanceActionVoteAggregate[];
+  /** How the action ended, once /drep/getVotes rows carry it; no backend sends it yet. */
+  status?: GovernanceActionStatus;
 } & SubmittedVotesData;
 
 export type NewConstitutionAnchor = {
@@ -269,7 +292,8 @@ export type CurrentDelegation = {
   dRepHash: string | null;
   dRepView: string | null;
   isDRepScriptBased: boolean;
-  txHash: string | null;
+  /** "" when the backend's provider cannot tell the transaction. */
+  txHash: string;
 } | null;
 
 export type Infinite<T> = {

@@ -2,17 +2,17 @@ import { Dispatch, SetStateAction } from "react";
 import { Box } from "@mui/material";
 
 import { useRegisterAsdRepForm, useTranslation } from "@hooks";
-import { VoterInfo } from "@models";
 import { CenteredBoxBottomButtons, DRepDataForm } from "@molecules";
 
 export const RegisterAsDRepForm = ({
+  isReturningDRep = false,
   onClickCancel,
   setStep,
-  voter,
 }: {
+  /** A retired DRep skipped the first step, so going back leaves instead. */
+  isReturningDRep?: boolean;
   onClickCancel: () => void;
   setStep: Dispatch<SetStateAction<number>>;
-  voter?: VoterInfo;
 }) => {
   const { t } = useTranslation();
   const { control, errors, isError, register, watch } = useRegisterAsdRepForm();
@@ -34,8 +34,8 @@ export const RegisterAsDRepForm = ({
       <CenteredBoxBottomButtons
         onActionButton={onClickContinue}
         disableActionButton={isContinueButtonDisabled}
-        onBackButton={voter?.wasRegisteredAsDRep ? onClickCancel : onClickBack}
-        backButtonText={voter?.wasRegisteredAsDRep ? t("cancel") : t("back")}
+        onBackButton={isReturningDRep ? onClickCancel : onClickBack}
+        backButtonText={isReturningDRep ? t("cancel") : t("back")}
       />
     </Box>
   );

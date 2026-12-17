@@ -63,6 +63,21 @@ describe("useGetVoterInfo", () => {
     expect(mocks.getVoterInfo).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps the voter while a newly submitted registration's entry loads", async () => {
+    mocks.wallet = { ...mocks.wallet, dRepID: "aa" };
+    const hook = render();
+    await waitFor(() => expect(hook.result.current.voter).toEqual({ dRepID: "aa" }));
+
+    // The pending hash joins the key, so a new entry starts loading.
+    mocks.getVoterInfo.mockImplementationOnce(() => new Promise(() => {}));
+    mocks.wallet = {
+      ...mocks.wallet,
+      pendingTransaction: { registerAsDirectVoter: { transactionHash: "tx" } },
+    };
+    hook.rerender();
+    expect(hook.result.current.voter).toEqual({ dRepID: "aa" });
+  });
+
   it("does not fetch without a DRep ID", () => {
     const hook = render();
     expect(hook.result.current.voter).toBeUndefined();

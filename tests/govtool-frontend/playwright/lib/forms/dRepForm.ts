@@ -41,8 +41,6 @@ export default class DRepForm {
 
   // input fields
   readonly nameInput = this.form.getByTestId("name-input");
-  readonly emailInput = this.form.getByTestId("email-input");
-  readonly bioInput = this.form.getByTestId("bio-input");
   readonly linkRefrenceFirstUrlInput = this.form.getByTestId(
     "link-reference-url-1-input"
   );

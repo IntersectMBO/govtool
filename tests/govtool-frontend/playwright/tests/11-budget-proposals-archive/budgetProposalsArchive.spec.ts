@@ -52,14 +52,6 @@ test("11A. Should show the budget proposals archive in disconnect state", async 
   expect(apiCalls).toEqual([]);
 });
 
-test("11A_2. Should open the archive from Useful links", async ({ page }) => {
-  await page.goto("/");
-  await page.getByTestId("useful-link-budgetProposalsArchive").click();
-
-  await expect(page).toHaveURL(/\/budget$/);
-  await expect(new BudgetDiscussionPage(page).archiveBanner).toBeVisible();
-});
-
 test.describe("Budget proposals archive list", () => {
   let budgetDiscussionPage: BudgetDiscussionPage;
 

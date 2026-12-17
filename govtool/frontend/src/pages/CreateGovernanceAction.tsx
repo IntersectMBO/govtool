@@ -33,34 +33,47 @@ export const CreateGovernanceAction = () => {
     }
   }, []);
 
-  const backToDashboard = () => {
-    navigate(PATHS.dashboard);
+  // To the top nav link the user chose, or the dashboard.
+  const leave = (to?: string) => {
+    navigate(to ?? PATHS.dashboard);
     closeModal();
   };
 
-  const onClickBackToDashboard = () =>
+  const onClickBackToDashboard = (to?: string) =>
     openModal({
       type: "statusModal",
       state: {
         status: "warning",
-        message: t("modals.createGovernanceAction.cancelModalDescription"),
-        buttonText: t("modals.common.goToDashboard"),
-        title: t("modals.createGovernanceAction.cancelModalTitle"),
+        message: t("createGA.modals.cancelBody"),
+        buttonText: t("createGA.modals.cancelConfirm"),
+        cancelText: t("createGA.modals.cancelBack"),
+        title: t("createGA.modals.cancelTitle"),
         dataTestId: "cancel-governance-action-creation-modal",
-        onSubmit: backToDashboard,
+        onSubmit: () => leave(to),
       },
     });
 
   return (
     <CenteredBoxPageWrapper
       pageTitle={t("createGovernanceAction.title")}
+      frameless
       onClickBackToDashboard={onClickBackToDashboard}
-      showVotingPower
+      stepper={{
+        steps: [
+          t("createGA.steps.understand"),
+          t("createGA.steps.type"),
+          t("createGA.steps.details"),
+          t("createGA.steps.review"),
+          t("createGA.steps.prepareFile"),
+          t("createGA.steps.confirm"),
+        ],
+        current: step,
+      }}
     >
       <FormProvider {...methods}>
         {step === 1 && (
           <WhatGovernanceActionIsAbout
-            onClickCancel={onClickBackToDashboard}
+            onClickCancel={() => onClickBackToDashboard()}
             setStep={setStep}
           />
         )}

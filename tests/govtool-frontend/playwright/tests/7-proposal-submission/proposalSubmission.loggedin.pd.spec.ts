@@ -24,9 +24,15 @@ test.describe("Proposal created logged state", () => {
   test.use({ walletName: "proposal01", walletFundsAda: 0 });
   test("7B. Should access proposal creation page", async ({ page }) => {
     await page.goto("/");
+    await page.getByTestId("governance-actions-link").click();
     await page.getByTestId("proposal-discussion-link").click();
 
-    await expect(page.getByText("Proposals", { exact: true })).toHaveCount(2);
+    // The Proposed tab is the forum's page; no heading reads "Proposals" now.
+    await expect(page).toHaveURL(/\/proposals/);
+    await expect(page.getByTestId("proposal-discussion-link")).toHaveAttribute(
+      "aria-current",
+      "page"
+    );
   });
 
   test.describe("Accept valid data", () => {

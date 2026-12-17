@@ -46,11 +46,11 @@ test("4A_2. Should access Governance Actions page without connecting wallet", as
   await page.goto("/");
   await page.getByTestId("move-to-governance-actions-button").click();
 
-  if (!isMobile(page)) {
-    await page.getByTestId("governance-actions").click();
-  }
-
-  await expect(page.getByText(/Live Voting/i)).toHaveCount(2);
+  await expect(page).toHaveURL(/\/actions(\?|$)/);
+  await expect(page.getByTestId("governance-actions-link")).toHaveAttribute(
+    "aria-current",
+    "page"
+  );
 });
 
 test("4B_2. Should restrict voting for users who are not registered as DReps (without wallet connected)", async ({
@@ -71,7 +71,7 @@ test("4C_1. Should filter Governance Action Type on governance actions page", as
   const govActionsPage = new GovernanceActionsPage(page);
   await govActionsPage.goto();
 
-  await govActionsPage.filterBtn.click();
+  await govActionsPage.openFilters();
 
   // Single filter
   for (const option of filterOptionNames) {
@@ -124,7 +124,7 @@ test("4C_3. Should filter and sort Governance Action Type on governance actions 
   const govActionsPage = new GovernanceActionsPage(page);
   await govActionsPage.goto();
 
-  await govActionsPage.filterBtn.click();
+  await govActionsPage.openFilters();
 
   const choice = Math.floor(Math.random() * filterOptionNames.length);
   await govActionsPage.filterProposalByNames([filterOptionNames[choice]]);
@@ -170,7 +170,9 @@ test("4L. Should search governance actions", async ({ page }) => {
 
       for (const proposalCard of proposalCards) {
         await expect(
-          proposalCard.getByTestId(`${governanceActionId}-id`)
+          proposalCard.getByTestId(
+            `govaction-${governanceActionId}-view-detail`
+          )
         ).toBeVisible();
       }
     },
@@ -225,9 +227,11 @@ test("4H. Should verify none of the displayed governance actions have expired", 
       const proposalCards = await govActionsPage.getAllProposals();
       for (const proposalCard of proposalCards) {
         await expect(proposalCard).toBeVisible();
-        const expiryDateEl = proposalCard.getByTestId("expiry-date");
-        const expiryDateTxt = await expiryDateEl.innerText();
-        const expiryDate = extractExpiryDateFromText(expiryDateTxt);
+        // The card shows the expiry date only as its info icon's label.
+        const expiryDateTxt = await proposalCard
+          .getByTestId("expiry-date")
+          .getAttribute("aria-label");
+        const expiryDate = extractExpiryDateFromText(expiryDateTxt ?? "");
         const today = new Date();
         expect(today <= expiryDate).toBeTruthy();
       }

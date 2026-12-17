@@ -54,10 +54,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- The "Show votes" button DReps and direct voters had on a live action's page, and its dialog, which repeated the tallies the page already shows [Issue 4345](https://github.com/IntersectMBO/govtool/issues/4345)
 - The proposal discussion list's likes, dislikes, comments and name sorts and its status filter; it sorts by date and lists the proposals still under discussion
 
 ### Fixed
 
+- The Playwright specs that failed on the devnet run against develop: sorts reopen a closing menu (2K_2, 4C_2, 9C_2A), login waits for the saved wallet to reconnect (1B), the Ratified filter accepts an enacted action (9C_1A, 9C_1B), the budget archive search waits for its results (11B_1) and the vote counts read the details card (4G) [Issue 4355](https://github.com/IntersectMBO/govtool/issues/4355)
 - A hard fork's Details tab shows the previous governance action when that action's index is 0, instead of leaving it out
 - Opening another governance action from an action's page (search, a notification, back or forward) shows that action, instead of keeping the first one on screen beside the second one's vote form
 - Choosing another stake key without reloading shows that key's voting power, not the previous key's

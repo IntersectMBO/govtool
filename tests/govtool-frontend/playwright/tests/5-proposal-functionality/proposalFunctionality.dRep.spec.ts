@@ -68,7 +68,7 @@ test.describe("Proposal checks", () => {
       currentPage.getByTestId(`${cip129GovActionId}-id`)
     ).toBeVisible();
 
-    await expect(govActionDetailsPage.showVotesBtn).toBeVisible();
+    await expect(govActionDetailsPage.votesSubmitted).toBeVisible();
 
     await expect(govActionDetailsPage.voteBtn).toBeVisible();
     await expect(govActionDetailsPage.yesVoteRadio).toBeVisible();

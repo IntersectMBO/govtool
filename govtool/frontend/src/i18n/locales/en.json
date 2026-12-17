@@ -1235,7 +1235,6 @@
     },
     "seeExternalData": "See external data",
     "selectDifferentOption": "Select a different option to change your vote",
-    "showVotes": "Show votes",
     "submissionDate": "Submission date:",
     "submittedDateWithEpoch": "Submitted: <0>{{date}}</0> <1>(Epoch {{epoch}})</1>",
     "supportingLinks": "Supporting links",

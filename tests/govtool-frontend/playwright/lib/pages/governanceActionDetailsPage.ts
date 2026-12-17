@@ -17,7 +17,8 @@ export default class GovernanceActionDetailsPage {
   readonly governanceActionType = this.page
     .getByTestId("governance-action-details-header")
     .locator('[data-testid$="-type"]');
-  readonly showVotesBtn = this.page.getByTestId("show-votes-button");
+  // The tallies sit in the details card; there is no "Show votes" dialog.
+  readonly votesSubmitted = this.page.getByTestId("votes-submitted");
   readonly submittedDate = this.page.getByTestId("submission-date");
   readonly expiryDate = this.page.getByTestId("expiry-date");
   readonly externalModalBtn = this.page.getByTestId("external-modal-button");

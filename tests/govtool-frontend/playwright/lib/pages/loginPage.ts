@@ -62,9 +62,14 @@ export default class LoginPage {
   }
 
   // Disconnect lives in the wallet menu on desktop and in the drawer on
-  // phones; below 480px the bar shows no wallet pill at all.
+  // phones; below 480px the bar shows no wallet pill at all. A saved wallet
+  // reconnects after the page loads, so wait for the pill or the drawer
+  // button (desktop has none) before choosing.
   async openWalletMenu() {
     const walletMenu = this.page.getByTestId("wallet-menu-button");
+    await expect(
+      walletMenu.or(this.page.getByTestId("open-drawer-button")).first()
+    ).toBeVisible();
     if (isMobile(this.page) || !(await walletMenu.isVisible())) {
       await openDrawer(this.page);
       return;

@@ -134,6 +134,14 @@ describe("GovernanceActionDetailsCard voting", () => {
     expect(screen.getByTestId("vote-action-form")).toBeInTheDocument();
   });
 
+  it("offers no vote form during the expiry epoch", () => {
+    context.epoch = 501;
+    renderCard();
+    expect(screen.queryByTestId("vote-action-form")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("vote-on-action-button")).not.toBeInTheDocument();
+    expect(screen.getByTestId("governance-action-status")).toHaveTextContent("Voting closed");
+  });
+
   it("offers no vote form after the expiry epoch has passed", () => {
     context.epoch = 503;
     renderCard();

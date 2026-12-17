@@ -115,7 +115,12 @@ describe("GovernanceActionCard", () => {
     expect(screen.getByTestId("governance-action-phase")).toHaveTextContent("Voting closed");
   });
 
-  it("calls an action active while its expiry epoch has not passed", () => {
+  it("says voting closed during its expiry epoch", () => {
+    renderCard({ expiryEpochNo: 100 });
+    expect(screen.getByTestId("governance-action-phase")).toHaveTextContent("Voting closed");
+  });
+
+  it("calls an action active before its expiry epoch", () => {
     renderCard();
     expect(screen.getByTestId("governance-action-phase")).toHaveTextContent("Active");
   });

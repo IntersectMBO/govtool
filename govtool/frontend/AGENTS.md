@@ -73,7 +73,9 @@ vote_aggregates on /governance-actions rows and status on /drep/getVotes rows.
 No backend sends those list-row fields yet (only a /governance-actions detail
 has vote_aggregates and status), so until the backend change lands a card's
 tallies read "—", an Outcomes card shows none, and a decided action on the
-Voted on tab reads live until its expiry epoch passes, then closed. An
+Voted on tab reads live until its expiry epoch starts, then closed. Voting
+closes at the start of expiryEpochNo, which is the expiryDate, so the last
+voting epoch is the one before it (governanceActionFormat.ts lastVotingEpoch). An
 action's details page reads its record once for the status
 (GovernanceActionDetailsCard), so it offers no vote form on a decided action.
 

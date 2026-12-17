@@ -228,9 +228,9 @@ TopNav's search button (organisms/GlobalSearch, Ctrl+K or ⌘K) opens one dialog
 over six result types: live actions (/proposal/list), DReps (/drep/list,
 listed), forum proposals (the forum backend, only while the forum flag is on),
 outcomes (/governance-actions), a pasted address (its stake part through
-/account and the ada-holder routes) and an exact ADA handle (handle.me, as the
-DRep directory search already does). Its reads use GovernanceActionsAPI, so a
-failure stays in the dialog. The forum query (utils/globalSearch.ts) must stay
+/account and the ada-holder routes) and a $handle (handle.me, only for a query
+that starts with $, since the lookup sends the text there). Its reads use
+GovernanceActionsAPI, so a failure stays in the dialog. The forum query (utils/globalSearch.ts) must stay
 within the forum backend's PROPOSALS_ALLOWLIST. The button is hidden inside
 wallet flows.
 
@@ -239,8 +239,8 @@ modes behind one hook. GET /notifications/config answering version 1 means a
 notifications service runs (docs/api/notifications.md): the hook signs in with
 the wallet's signData and reads the service. Anything else (404 today) means
 local mode: utils/notifications.ts derives items from the routes GovTool
-already reads and keeps read state, first-seen times and preferences in
-localStorage per stake key. Both modes share the model in models/notifications.ts
+already reads and keeps read state, first-seen times, the last delegation and
+its recent changes, and preferences in localStorage per stake key. Both modes share the model in models/notifications.ts
 (kind plus data, copy in en.json), so a new kind needs the model, the
 contract table and notificationContent.ts. The bell renders only for connected
 wallets outside wallet flows; tests that render a connected TopNav stub it,
@@ -323,7 +323,19 @@ utils/profileMenu.ts, or go to the dashboard where no avatar is shown (phones).
 Switch wallet disconnects, reloads and then reopens the wallet chooser
 (hooks/useConnectedWallet.ts): several queries are keyed without the stake key,
 so only a reload drops the old wallet's data, and enable does nothing while a
-wallet is enabled.
+wallet is enabled. Disconnect and Switch wallet also clear the browser storage
+tied to a wallet (the notification stores, the DRep welcome flag and recent
+searches), listed by prefix in utils/walletStorage.ts; a new store of that kind
+takes its prefix from there and a row in the privacy policy's storage table
+(docs/docs/legal/privacy-policy.md).
+
+Nothing loads from another host before the user asks for something from it:
+mapDtoToDrep requests no DRep image (a page that shows one loads it from
+imageUrl), drepSearchPhraseProcessor asks handle.me nothing about a phrase that
+is already a DRep id, images in an action's markdown render through
+atoms/MarkdownImage, which loads them on click, and Chatwoot's SDK loads on the
+first Feedback click (context/chatwootContext.tsx). A new request to another
+host also goes in the privacy policy's third-party content.
 
 Each page has one main landmark, which TopNav's skip link focuses: public page
 shells pass component="main" to PageContainer (or a Box), while the Dashboard

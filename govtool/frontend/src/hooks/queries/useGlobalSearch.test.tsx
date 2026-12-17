@@ -60,7 +60,7 @@ describe("useGlobalSearch", () => {
     expect(mocks.getHandleDetails).not.toHaveBeenCalled();
   });
 
-  it("searches every text category and the one-word handle for a keyword", async () => {
+  it("searches every text category for a keyword, and no handle", async () => {
     const { result } = renderHook(
       () => useGlobalSearch("treasury", { isForumEnabled: true }),
       { wrapper },
@@ -77,13 +77,24 @@ describe("useGlobalSearch", () => {
       1,
       5,
     );
-    expect(mocks.getHandleDetails).toHaveBeenCalledWith("treasury");
+    // Typed words go to handle.me only as a $handle.
+    expect(mocks.getHandleDetails).not.toHaveBeenCalled();
+    expect(result.current.handles.isEnabled).toBe(false);
     expect(mocks.lookupStakeAddress).not.toHaveBeenCalled();
     expect(result.current.actions).toMatchObject({ total: 12, hasMore: true });
     expect(result.current.dreps).toMatchObject({ total: 2, hasMore: false });
     // The history endpoint gives no total; a full page means there may be more.
     expect(result.current.outcomes).toMatchObject({ total: undefined, hasMore: true });
     expect(result.current.addresses.isEnabled).toBe(false);
+  });
+
+  it("looks up a $handle", async () => {
+    const { result } = renderHook(
+      () => useGlobalSearch("$intersect", { isForumEnabled: true }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.handles.isLoading).toBe(false));
+    expect(mocks.getHandleDetails).toHaveBeenCalledWith("intersect");
   });
 
   it("leaves the forum out while it is off", async () => {

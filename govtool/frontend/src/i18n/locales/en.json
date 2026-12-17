@@ -828,7 +828,7 @@
     "browse": "Browse by type",
     "browseHint": "Try a name, $handle, governance action ID, keyword or a pasted Cardano address.",
     "addressHint": "Paste a full stake1… or addr1… address.",
-    "handleHint": "Type one word to look up a handle, like $intersect.",
+    "handleHint": "Type $ and a handle to look it up, like $intersect.",
     "categoriesLabel": "Result types",
     "categories": {
       "actions": "Governance Actions",
@@ -982,7 +982,7 @@
     "viewAll": "View all notifications",
     "centerTitle": "Notification Center",
     "centerDescription": "Updates about your delegation, participation and governance activity, newest first.",
-    "localNote": "Worked out in this browser from on-chain data each time you visit. Read status and settings stay in this browser.",
+    "localNote": "Worked out in this browser from on-chain data each time you visit. Read status, settings and your recent delegation changes stay in this browser until you disconnect.",
     "filtersLabel": "Show notifications",
     "filters": {
       "all": "All",
@@ -1152,6 +1152,10 @@
   },
   "searchNotReady": "Search is not available yet: GovTool is still loading DRep and governance action data. Please try again in a minute.",
   "loadFailed": "This could not be loaded right now. Please try again in a moment.",
+  "markdownImage": {
+    "load": "Load image from {{host}}",
+    "loadNamed": "{{alt}}: load image from {{host}}"
+  },
   "govActions": {
     "about": "About",
     "abstract": "Abstract",

@@ -11,6 +11,7 @@ import { useFormContext } from "react-hook-form";
 import { blake2bHex } from "blakejs";
 import { useTranslation } from "react-i18next";
 import { NodeObject } from "jsonld";
+import { isAxiosError } from "axios";
 
 import {
   GOVERNANCE_ACTION_CONTEXT,
@@ -360,11 +361,15 @@ export const useCreateGovernanceActionForm = (
   const onSubmit = useCallback(
     async (data: CreateGovernanceActionValues) => {
       let validation: ValidateMetadataResult<unknown> | undefined;
+      // Set while checking what the form holds (the survey link, the action's
+      // fields): a failure there repeats on every retry, so it offers Edit.
+      let stage: "survey" | "metadata" | "build" | "wallet" = "survey";
 
       try {
         setIsLoading(true);
         showLoadingModal();
         await validateSurveyLink(data.surveyTxId);
+        stage = "metadata";
         if (!hash) throw MetadataValidationStatus.INVALID_HASH;
         validation = await validateMetadata({
           url: data.storingURL,
@@ -376,7 +381,14 @@ export const useCreateGovernanceActionForm = (
           throw validation.status;
         }
 
+        stage = "build";
         const govActionBuilder = await buildTransaction(data);
+        // The wallet's builders return nothing when they fail. Without a
+        // proposal the wallet would sign a transaction that only pays a fee.
+        if (!govActionBuilder) {
+          throw new Error(t("errors.appCannotCreateTransaction"));
+        }
+        stage = "wallet";
         const result = await buildSignSubmitConwayCertTx({
           govActionBuilder,
           type: "createGovAction",
@@ -385,6 +397,13 @@ export const useCreateGovernanceActionForm = (
         if (result) showSuccessModal(result);
       } catch (error: unknown) {
         const failure = readSubmissionError(error);
+        // The survey read failing on the network or the server is worth
+        // another try; any other survey or builder failure is the form's.
+        const isUnreachable =
+          isAxiosError(error) &&
+          (!error.response || error.response.status >= 500);
+        const isFormProblem =
+          stage === "build" || (stage === "survey" && !isUnreachable);
 
         if (failure.kind === "metadata") {
           openModal({
@@ -394,8 +413,25 @@ export const useCreateGovernanceActionForm = (
               metadataAnchor: { url: data.storingURL, hash: hash ?? "" },
               metadataReportId: validation?.reportId,
               metadataError: validation?.error,
+              cancelText: t("modals.common.goToDashboard"),
               onSubmit: backToForm,
               onCancel: backToDashboard,
+            },
+          });
+        } else if (isFormProblem) {
+          const body = t("createGA.modals.invalidBody");
+          openModal({
+            type: "statusModal",
+            state: {
+              status: "warning",
+              title: t("createGA.modals.invalidTitle"),
+              message: failure.text
+                ? `${body}\n\n${t("createGA.modals.reason", { reason: failure.text })}`
+                : body,
+              buttonText: t("createGA.modals.edit"),
+              cancelText: t("createGA.modals.close"),
+              dataTestId: "create-governance-action-error-modal",
+              onSubmit: backToForm,
             },
           });
         } else if (failure.kind === "insufficient") {

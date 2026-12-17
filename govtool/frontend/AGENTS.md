@@ -299,7 +299,11 @@ storing-information-checkbox and metadata-download-button, so keep those.
 
 Wallet flows sit in CenteredBoxPageWrapper. Its onClickBackToDashboard runs
 the back link and also guards TopNav's logo and links, which pass the chosen
-link's path. Editing DRep info (pages/EditDRepMetadata.tsx) hides the back
+link's path. Every flow passes it, even one with nothing to lose: without it
+TopNav shows search, the bell and the profile menu, which no flow shows. A
+metadata check's error modals (consts/externalDataModalConfig.ts) say "Cancel
+Registration", so a flow other than registration sets its own cancelText.
+Editing DRep info (pages/EditDRepMetadata.tsx) hides the back
 link (hideBackLink). It asks before leaving only when the form is dirty; the
 form resets to the current profile when it loads, so unchanged means clean.
 It then goes to that path, or back, or to the dashboard when the page was

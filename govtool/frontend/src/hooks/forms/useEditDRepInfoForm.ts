@@ -174,6 +174,8 @@ export const useEditDRepInfoForm = (
               metadataAnchor: { url, hash: hash ?? "" },
               metadataReportId: validation?.reportId,
               metadataError: validation?.error,
+              // The shared texts say "Cancel Registration"; this is an edit.
+              cancelText: t("modals.common.goToDashboard"),
               onSubmit: backToForm,
               onCancel: backToDashboard,
             },

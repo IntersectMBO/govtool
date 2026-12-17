@@ -77,6 +77,8 @@ type GovernanceActionDetailsCardDataProps = {
   isValidating?: boolean;
   /** The action's document is being read for its authors. */
   isDocumentLoading?: boolean;
+  /** Voting is open, so the header counts down; a decided or closed action shows no countdown. */
+  isVotingOpen?: boolean;
   /** Called when a retry makes the anchored metadata resolve. */
   onMetadataRecovered?: () => void;
   proposal: ProposalData;
@@ -100,6 +102,7 @@ export const GovernanceActionDetailsCardData = ({
   metadataIssues,
   isValidating,
   isDocumentLoading,
+  isVotingOpen = true,
   onMetadataRecovered,
   section = "main",
   statusPill,
@@ -261,7 +264,7 @@ export const GovernanceActionDetailsCardData = ({
     ],
   );
 
-  const left = timeLeft(expiryDate);
+  const left = isVotingOpen ? timeLeft(expiryDate) : undefined;
 
   if (section === "header") {
     return (

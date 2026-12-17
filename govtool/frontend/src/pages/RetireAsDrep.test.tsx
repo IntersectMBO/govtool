@@ -30,7 +30,21 @@ vi.mock("@/hooks/queries/useGetVoterInfoQuery", () => ({ useGetVoterInfo: () => 
 vi.mock("@/hooks/useWalletErrorModal", () => ({ useWalletErrorModal: () => vi.fn() }));
 vi.mock("@/utils/checkIsWalletConnected", () => ({ checkIsWalletConnected: () => true }));
 vi.mock("@/components/molecules/CenteredBoxPageWrapper", () => ({
-  CenteredBoxPageWrapper: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  // The top nav hands the chosen link's path to onClickBackToDashboard.
+  CenteredBoxPageWrapper: ({
+    children,
+    onClickBackToDashboard,
+  }: {
+    children: React.ReactNode;
+    onClickBackToDashboard?: (to?: string) => void;
+  }) => (
+    <div>
+      {onClickBackToDashboard && (
+        <button onClick={() => onClickBackToDashboard("/actions")} type="button">nav link</button>
+      )}
+      {children}
+    </div>
+  ),
 }));
 vi.mock("@/components/organisms/WrongRouteInfo", () => ({
   WrongRouteInfo: ({ title }: { title: string }) => <div data-testid="wrong-route">{title}</div>,
@@ -85,5 +99,11 @@ describe("RetireAsDrep", () => {
     mocks.voter = { ...dRepVoter, isRegisteredAsDRep: false };
     render(<RetireAsDrep />);
     expect(screen.getByTestId("wrong-route")).toBeInTheDocument();
+  });
+
+  it("guards the top nav like every wallet flow, going to the link the user chose", () => {
+    render(<RetireAsDrep />);
+    fireEvent.click(screen.getByRole("button", { name: "nav link" }));
+    expect(mocks.navigate).toHaveBeenCalledWith("/actions");
   });
 });

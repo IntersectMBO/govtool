@@ -149,7 +149,6 @@ export const RegisterAsdRep = () => {
         {step === 2 && (
           <RegisterAsDRepForm
             isReturningDRep={isReturningDRep}
-            onClickCancel={() => confirmLeave()}
             setStep={setStep}
           />
         )}

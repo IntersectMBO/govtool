@@ -84,6 +84,7 @@ export const DRepDirectoryContent: FC<DRepDirectoryContentProps> = ({
     debouncedSearchText,
     setSearchText,
     lastPath,
+    isDRepDirectoryViewKept,
     ...dataActionsBarProps
   } = useDataActionsBar();
 
@@ -120,7 +121,7 @@ export const DRepDirectoryContent: FC<DRepDirectoryContentProps> = ({
 
   const { pathname } = useLocation();
   useEffect(() => {
-    if (!lastPath.includes("/dreps")) {
+    if (!isDRepDirectoryViewKept) {
       // The list context restores the directory's remembered filters; the
       // default is only for a directory with none.
       if (!getRememberedListView(pathname)) {

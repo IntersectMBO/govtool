@@ -78,7 +78,7 @@
       "voting": "Voting",
       "ratified": "Ratified",
       "enacted": "Enacted",
-      "alternate": "If thresholds or checks are not met, an action may be Expired or Rejected."
+      "alternate": "If thresholds or checks are not met, an action may be Expired or Dropped."
     },
     "feed": {
       "label": "Recent governance activity",
@@ -95,8 +95,14 @@
         "expired": "Expired",
         "dropped": "Dropped"
       },
+      "roles": {
+        "drep": "DReps",
+        "spo": "SPOs",
+        "cc": "the Constitutional Committee",
+        "list": "{{first}} and {{last}}"
+      },
       "details": {
-        "votingOpened": "DReps, SPOs and the Constitutional Committee can now vote on this action.",
+        "votingOpened": "{{roles}} can now vote on this action.",
         "ratified": "The action met its voting thresholds and will be enacted at the next epoch boundary.",
         "enacted": "The approved change is now in effect on the Cardano network.",
         "expired": "The action closed without being ratified, so it will not take effect.",
@@ -498,7 +504,7 @@
       "total": "Total votes"
     },
     "type": "Credential",
-    "votesCast": "Votes cast"
+    "votesCast": "Lifetime votes cast"
   },
   "dRepDirectory": {
     "activeFilters": "Active filters:",
@@ -1925,8 +1931,6 @@
     "progressTitle": "Direct Voter retirement in progress",
     "progressBody": "Once the transaction is confirmed, your ₳{{deposit}} deposit will be refunded to your wallet.",
     "progressBodyNoAmount": "Once the transaction is confirmed, your deposit will be refunded to your wallet.",
-    "retiredBanner": "You have successfully retired as a Direct Voter",
-    "dismiss": "Dismiss",
     "headerRetire": "Retire as Direct Voter",
     "alreadyRegistered": {
       "title": "You already are a Direct Voter",
@@ -2371,6 +2375,9 @@
       "failedTitle": "Submission failed",
       "failedBody": "Your Governance Action could not be submitted. Your details are still on this page, so you can try again.",
       "reason": "Details: {{reason}}",
+      "invalidTitle": "Check your Governance Action",
+      "invalidBody": "Something in your Governance Action's details stops it from being submitted, so trying again would fail the same way. Edit the details, then submit again.",
+      "edit": "Back to edit",
       "close": "Close",
       "tryAgain": "Try again",
       "cancelTitle": "Do you want to cancel your Governance Action submission?",
@@ -2413,7 +2420,7 @@
       "tenureMonths_one": "{{count}} month",
       "tenureMonths_other": "{{count}} months",
       "registeredOn": "Registered",
-      "totalVotes": "Total Votes Cast",
+      "totalVotes": "Lifetime Votes Cast",
       "totalVotesValue_one": "{{count}} proposal",
       "totalVotesValue_other": "{{count}} proposals",
       "peak": "Peak Delegation",
@@ -2429,7 +2436,7 @@
       "body": "Your previous DRep registration was retired. You can register again to become an active DRep and continue participating in governance.",
       "nextTitle": "What happens next",
       "next1": "By continuing, you'll submit a new DRep registration transaction through your connected wallet. Once the transaction is confirmed on-chain, your DRep status will become Active.",
-      "next2": "Your DRep ID stays the same. The new registration publishes the profile you submit next, so fill it in again or reuse your previous metadata file.",
+      "next2": "Your DRep ID stays the same. The new registration publishes the profile you fill in next.",
       "beforeTitle": "Before you continue",
       "before": "Make sure your wallet is connected and has enough funds to cover the registration deposit and transaction fee. Your wallet will ask you to review and approve the transaction.",
       "cancel": "Cancel",
@@ -2439,7 +2446,7 @@
       "title": "Registration wasn't completed",
       "body": "Your wallet didn't confirm the registration transaction. Check your wallet, then try again.",
       "reason": "Wallet message: {{reason}}",
-      "close": "Close",
+      "backToDashboard": "Back to Dashboard",
       "retry": "Try Again"
     },
     "welcome": "Welcome, {{name}}",

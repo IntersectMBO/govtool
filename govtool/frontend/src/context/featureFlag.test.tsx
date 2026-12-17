@@ -405,6 +405,28 @@ describe("capability-derived feature flags", () => {
       ).toEqual(["VotingPower", "Random"]);
     });
 
+    it("offers the delegator sort only when the backend counts delegators", () => {
+      withCapabilities(
+        makeFeatureSet({ options: { "drepDirectory.sort": ["votingPower", "delegators"] } }),
+      );
+      const { result } = renderHook(() => useFeatureFlag(), {
+        wrapper: FeatureFlagProvider,
+      });
+      expect(
+        result.current.dRepDirectorySort.options.map(({ key }) => key),
+      ).toEqual(["VotingPower", "Delegators"]);
+
+      withCapabilities(
+        makeFeatureSet({ options: { "drepDirectory.sort": ["votingPower"] } }),
+      );
+      const { result: withheld } = renderHook(() => useFeatureFlag(), {
+        wrapper: FeatureFlagProvider,
+      });
+      expect(withheld.current.dRepDirectorySort.isSelectionStale("Delegators")).toBe(
+        true,
+      );
+    });
+
     it("reports GovTool's forced `Activity` default as stale and falls back", () => {
       withCapabilities(
         makeFeatureSet({ options: { "drepDirectory.sort": ["votingPower", "random"] } }),

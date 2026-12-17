@@ -16,6 +16,10 @@ export const DREP_DIRECTORY_SORTING = [
     label: "Voting power",
   },
   {
+    key: "Delegators",
+    label: "Number of delegators",
+  },
+  {
     key: "Status",
     label: "Status",
   },
@@ -42,4 +46,5 @@ export const DREP_DIRECTORY_SORT_CAPABILITY_KEYS: Readonly<
   [DRepListSort.VotingPower]: "votingPower",
   [DRepListSort.Status]: "status",
   [DRepListSort.Random]: "random",
+  [DRepListSort.Delegators]: "delegators",
 };

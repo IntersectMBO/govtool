@@ -17,6 +17,7 @@ enum SortOption {
   RegistrationDate = "RegistrationDate",
   VotingPower = "VotingPower",
   Status = "Status",
+  Delegators = "Delegators",
 }
 
 const statusRank: Record<DRepStatus, number> = {
@@ -48,6 +49,11 @@ test("2K_2. Should sort DReps", async ({ page }) => {
   await dRepDirectory.sortAndValidate(
     SortOption.Status,
     (d1, d2) => statusRank[d1.status] <= statusRank[d2.status]
+  );
+
+  await dRepDirectory.sortAndValidate(
+    SortOption.Delegators,
+    (d1, d2) => (d1.delegatorCount ?? -1) >= (d2.delegatorCount ?? -1)
   );
 });
 

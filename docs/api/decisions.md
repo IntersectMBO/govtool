@@ -6068,3 +6068,22 @@ to completely render something for seo, rather serving index.html from nginx see
   IPFS.
 - Non-production sites send `X-Robots-Tag: noindex` when `SEO_NOINDEX` is set; robots.txt allows
   everything everywhere, since a blocked page's `noindex` is never read.
+
+## D181 — The directory sorts by delegators where rows carry counts
+
+**Date:** 2026-12-02
+**Amends:** D157 (which DRep sorts are gated) and D177 (what the count is used for).
+**Evidence:** issue 1991 asks to sort the DRep directory by its number of delegators; since D177
+db-sync and Koios fill `delegatorCount` on every row, and Blockfrost and the fixture leave it out.
+
+- `/drep/list?sort=Delegators` orders the cached directory snapshot by `delegatorCount`, most
+  first. A tie goes to the larger voting power, and a DRep without a count goes last.
+- `/system/features` offers it as the `delegators` value of `drepDirectory.sort` only when the
+  directory snapshot carries counts. The backend sorts in memory and the contract's `DRepSort` is
+  unchanged, so the evidence is the field on the rows, not a provider declaration. A snapshot that
+  cannot be read withholds the value until the feature set is next built.
+- The route asks the same question of the same snapshot, so the answer holds for the whole
+  directory, not for the rows one request read. Where the snapshot carries no counts it answers
+  501 for every search, as activity sorting does under a provider that does not declare it
+  (D157). Where it does, a search by id that finds no DRep returns an empty page, as every other
+  sort does.

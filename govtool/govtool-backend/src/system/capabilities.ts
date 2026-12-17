@@ -266,10 +266,12 @@ function providerControls(
  * of naming it.
  */
 /**
- * Which optional chain-data members the provider has. Availability is the
+ * What the provider can serve beyond its declaration. Availability is the
  * interface (SPEC.md §4): an absent namespace is the only way a provider says
- * it cannot serve something, so it is read off the provider object, not off
- * its declaration.
+ * it cannot serve something, so `surveys` and `delegationHistory` are read off
+ * the provider object, not off its declaration. `drepDelegatorCounts` is read
+ * off the directory's data instead, since the count is an optional field on
+ * the rows, not a member.
  */
 export interface ProviderSurface {
   /** `chain.surveys`: CIP-179 survey definitions (SPEC.md §5.6). */
@@ -279,12 +281,14 @@ export interface ProviderSurface {
    * /account/{stakeKey}/delegation-history. Absent means not served.
    */
   delegationHistory?: boolean;
+  /** Directory rows carry `delegatorCount` (D177), which the delegator sort orders by. */
+  drepDelegatorCounts: boolean;
 }
 
 export function backendFeatures(
   provider: ProviderCapabilities,
   network: NetworkId,
-  surface: ProviderSurface = { surveys: false },
+  surface: ProviderSurface = { surveys: false, drepDelegatorCounts: false },
 ): FeatureSet {
   const options = providerControls(provider);
   for (const control of SUPPLIED_BY_BACKEND) {
@@ -293,14 +297,21 @@ export function backendFeatures(
     delete options[control];
   }
 
-  // Sorting in memory cannot recover activity omitted from directory rows.
-  if (!provider.sorts.dreps.includes('activity')) {
+  // Sorting in memory cannot recover activity or delegator counts omitted
+  // from directory rows.
+  const unsortable = [
+    ...(provider.sorts.dreps.includes('activity') ? [] : ['activity']),
+    ...(surface.drepDelegatorCounts ? [] : ['delegators']),
+  ];
+  if (unsortable.length > 0) {
     options['drepDirectory.sort'] = [
       'votingPower',
       'registrationDate',
+      'activity',
       'status',
       'random',
-    ];
+      'delegators',
+    ].filter((sort) => !unsortable.includes(sort));
   }
 
   const unavailable: Partial<Record<FeatureId, Unavailable>> = {};

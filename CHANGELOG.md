@@ -58,6 +58,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- GovTool no longer contacts other hosts before the user asks: Home's DRep leaderboard and the notification bell request no DRep images, the global search sends only a `$handle` to handle.me, DRep ids are never sent to handle.me, images in a governance action's text load only when clicked, and the support chat loads on the first Feedback click. Disconnecting or switching wallets deletes the notification, DRep welcome and recent search data kept in the browser, and the privacy policy lists the newsletter, handle.me, DRep image hosts and this storage [Issue 4350](https://github.com/IntersectMBO/govtool/issues/4350)
 - A hard fork's Details tab shows the previous governance action when that action's index is 0, instead of leaving it out
 - Opening another governance action from an action's page (search, a notification, back or forward) shows that action, instead of keeping the first one on screen beside the second one's vote form
 - Choosing another stake key without reloading shows that key's voting power, not the previous key's

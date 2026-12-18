@@ -9,13 +9,11 @@ import {
 
 import { getEnactedProposalDetails } from "@services";
 import { useDelegateTodRep } from "@/hooks/useDelegateToDrep";
+import { COMPILED_GUARDRAIL_SCRIPT } from "@/consts/guardrailScript";
 import en from "@/i18n/locales/en.json";
 import { CardanoProvider, useCardano } from "./wallet";
 
 const mocks = vi.hoisted(() => ({
-  // A tiny always-succeeds script stands in for the guardrail script; no
-  // test runs it, they only check where it is attached.
-  guardrailScript: "4e4d01000033222220051200120011",
   storage: new Map<string, unknown>(),
   pending: vi.fn(() => false),
   update: vi.fn(),
@@ -36,6 +34,9 @@ vi.mock("@utils", async () => ({
   generateAnchor: (
     await vi.importActual<typeof import("@/utils/generateAnchor")>("@/utils/generateAnchor")
   ).generateAnchor,
+  setProtocolParameterUpdate: (
+    await vi.importActual<typeof import("@/utils/setProtocolParameterUpdate")>("@/utils/setProtocolParameterUpdate")
+  ).setProtocolParameterUpdate,
   PROTOCOL_PARAMS_KEY: "params",
   NETWORK_INFO_KEY: "network",
   WALLET_LS_KEY: "wallet",
@@ -60,9 +61,9 @@ vi.mock("@services", () => ({
   getEnactedProposalDetails: vi.fn().mockResolvedValue(null),
   getTransactionStatus: mocks.transactionStatus,
 }));
-vi.mock("@consts", () => ({
+vi.mock("@consts", async () => ({
   PATHS: { home: "/" },
-  COMPILED_GUARDRAIL_SCRIPT: mocks.guardrailScript,
+  ...(await vi.importActual<typeof import("@/consts/guardrailScript")>("@/consts/guardrailScript")),
 }));
 vi.mock(".", () => ({
   useAppContext: () => ({ networkName: "Preview", ...mocks.appContext }),
@@ -648,7 +649,7 @@ describe("protocol parameters on a first visit", () => {
 describe("guardrail script state", () => {
   type Wallet = Awaited<ReturnType<typeof connect>>;
   const guardrailScriptHash = CSL.PlutusScript.from_bytes_v3(
-    Buffer.from(mocks.guardrailScript, "hex"),
+    Buffer.from(COMPILED_GUARDRAIL_SCRIPT, "hex"),
   )
     .hash()
     .to_hex();
@@ -685,6 +686,25 @@ describe("guardrail script state", () => {
     });
   };
 
+  const proposeParameterChange = async (wallet: Wallet) => {
+    const govActionBuilder =
+      await wallet.hook.result.current.buildProtocolParameterChangeGovernanceAction(
+        {
+          prevGovernanceActionHash: "",
+          prevGovernanceActionIndex: "",
+          hash: "66".repeat(32),
+          url: "https://example.com/parameters.jsonld",
+          protocolParamsUpdate: { maxTxSize: 16000 },
+        },
+      );
+    expect(console.error).not.toHaveBeenCalled();
+    expect(govActionBuilder?.has_plutus_scripts()).toBe(true);
+    return wallet.hook.result.current.buildSignSubmitConwayCertTx({
+      govActionBuilder,
+      type: "createGovAction",
+    });
+  };
+
   const vote = async (wallet: Wallet) => {
     const votingBuilder = await wallet.hook.result.current.buildVote(
       "yes",
@@ -706,6 +726,17 @@ describe("guardrail script state", () => {
       scripts: tx.witness_set().plutus_scripts()?.len() ?? 0,
       redeemers: tx.witness_set().redeemers()?.len() ?? 0,
       collateral: tx.body().collateral()?.len() ?? 0,
+    };
+  };
+  const budget = (hex: string) => {
+    const units = CSL.Transaction.from_hex(hex)
+      .witness_set()
+      .redeemers()!
+      .get(0)
+      .ex_units();
+    return {
+      mem: Number(units.mem().to_str()),
+      steps: Number(units.steps().to_str()),
     };
   };
   const noScript = { scripts: 0, redeemers: 0, collateral: 0 };
@@ -757,6 +788,88 @@ describe("guardrail script state", () => {
     expect(
       wallet.api.submitTx.mock.calls.map(([hex]) => scriptParts(hex)),
     ).toEqual([
+      { scripts: 1, redeemers: 1, collateral: 1 },
+      { scripts: 1, redeemers: 1, collateral: 1 },
+    ]);
+  });
+
+  it("attaches the guardrail script its policy hash names to a parameter change proposal", async () => {
+    const wallet = await connect();
+    await act(async () => {
+      await proposeParameterChange(wallet);
+    });
+
+    const [[hex]] = wallet.api.submitTx.mock.calls;
+    const tx = CSL.Transaction.from_hex(hex);
+    const action = tx
+      .body()
+      .voting_proposals()
+      ?.get(0)
+      .governance_action()
+      .as_parameter_change_action();
+    expect(action?.protocol_param_updates().max_tx_size()).toBe(16000);
+    const policyHash = action?.policy_hash()?.to_hex();
+    expect(policyHash).toBe(guardrailScriptHash);
+    expect(scriptParts(hex)).toEqual({
+      scripts: 1,
+      redeemers: 1,
+      collateral: 1,
+    });
+    const scriptHash = tx.witness_set().plutus_scripts()?.get(0).hash();
+    expect(scriptHash?.to_hex()).toBe(policyHash);
+    expect(tx.body().script_data_hash()).toBeDefined();
+  });
+
+  it("budgets the script for the action it checks", async () => {
+    // The script the costs below were measured on; measure again if it changes.
+    expect(guardrailScriptHash).toBe(
+      "fa24fb305126805cf2164c161d852a0e7330cf988f1fe558cf7d4a64",
+    );
+    const wallet = await connect();
+    await act(async () => {
+      await proposeTreasury(wallet);
+    });
+    const treasury = budget(lastSubmitted(wallet));
+    expect(treasury.mem).toBeGreaterThanOrEqual(345409);
+    expect(treasury.steps).toBeGreaterThanOrEqual(78557292);
+
+    await act(async () => {
+      await proposeParameterChange(wallet);
+    });
+    // Every parameter changed at once, with the values that cost the most.
+    const parameterChange = budget(lastSubmitted(wallet));
+    expect(parameterChange.mem).toBeGreaterThanOrEqual(3030000);
+    expect(parameterChange.steps).toBeGreaterThanOrEqual(615000000);
+  });
+
+  it("leaves no script on a vote after a parameter change proposal's signing was declined", async () => {
+    const wallet = await connect();
+    wallet.api.signTx.mockRejectedValueOnce(new Error("User declined"));
+    await expect(proposeParameterChange(wallet)).rejects.toThrow(
+      "User declined",
+    );
+
+    await vote(wallet);
+
+    expect(scriptParts(lastSubmitted(wallet))).toEqual(noScript);
+  });
+
+  it("gives parameter changes after a treasury proposal exactly one redeemer each", async () => {
+    const wallet = await connect();
+    await act(async () => {
+      await proposeTreasury(wallet);
+    });
+    await act(async () => {
+      await proposeParameterChange(wallet);
+    });
+    await act(async () => {
+      await proposeParameterChange(wallet);
+    });
+
+    expect(
+      wallet.api.submitTx.mock.calls.map(([hex]) => scriptParts(hex)),
+    ).toEqual([
+      { scripts: 1, redeemers: 1, collateral: 1 },
       { scripts: 1, redeemers: 1, collateral: 1 },
       { scripts: 1, redeemers: 1, collateral: 1 },
     ]);

@@ -407,8 +407,14 @@ pendingTransaction.delegate and reads the delegation query entry keyed by that
 transaction to tell confirmed from not confirmed. The Abstain and No Confidence
 options still call delegate directly.
 
-wallet.test.tsx covers vote and certificate submission, but not the guardrail
-script path nor any governance action builder. Check those on tests/devnet.
+A builder whose action carries the guardrail script's policy hash sets
+isGuardrailScriptUsed before addVotingProposalToBuilder, which otherwise adds
+the proposal without the script, and CSL refuses a proposal that has a script
+hash but no witness.
+
+wallet.test.tsx covers vote and certificate submission and the parameter change
+builder's guardrail script, but no other governance action builder. Check those
+on tests/devnet, whose constitution names no guardrail script.
 
 ## pdf-ui
 

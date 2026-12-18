@@ -289,7 +289,8 @@ export const DRepCard = ({
             <Box
               component={type === "DRep" ? Link : "span"}
               data-testid={type === "DRep" ? `${view}-view-details-button` : undefined}
-              state={{ enteredFromWithinApp: true }}
+              rel={type === "DRep" ? "noopener" : undefined}
+              target={type === "DRep" ? "_blank" : undefined}
               to={detailsPath}
               sx={{
                 color: metadataStatus ? ds.error["600"] : ds.gray["900"],
@@ -355,8 +356,9 @@ export const DRepCard = ({
               component={Link}
               data-testid={`${view}-menu-view-profile`}
               onClick={() => setMenuAnchor(null)}
-              state={{ enteredFromWithinApp: true }}
+              rel="noopener"
               sx={menuItemSx}
+              target="_blank"
               to={detailsPath}
             >
               <CircleUserRound aria-hidden size={18} />
@@ -368,8 +370,9 @@ export const DRepCard = ({
               component={Link}
               data-testid={`${view}-menu-voting-history`}
               onClick={() => setMenuAnchor(null)}
-              state={{ enteredFromWithinApp: true }}
+              rel="noopener"
               sx={menuItemSx}
+              target="_blank"
               to={`${detailsPath}#${VOTING_HISTORY_ID}`}
             >
               <History aria-hidden size={18} />

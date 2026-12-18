@@ -252,8 +252,9 @@ delegators (useDRepCardStats): participation needs that DRep's votes and every
 Delegators come from the row's delegatorCount (db-sync and Koios fill it), else
 the delegators route once drep.delegatorList is served; with neither, the
 registration date stands in.
-Its menu's View Voting History opens the profile at #voting-history, which
-DRepDetailsCard scrolls to. Every registration date goes through
+Its name, View Profile and View Voting History open the profile in a new tab
+(issue 3141), so it shows no back button; View Voting History opens it at
+#voting-history, which DRepDetailsCard scrolls to. Every registration date goes through
 utils/drepDashboard.ts registrationDateOf: the row's registrationDate, from the
 registration certificate, or undated ("—" or left out) where it is null or not
 sent. Never latestRegistrationDate, which an update moves

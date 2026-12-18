@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { useEffect } from "react";
 
@@ -8,17 +8,36 @@ import { DRepDirectoryContent } from "./DRepDirectoryContent";
 const mocks = vi.hoisted(() => ({
   mounts: 0,
   currentDelegation: { dRepView: null, dRepHash: null } as unknown,
+  dRepList: [] as unknown[],
+  delegate: vi.fn(),
 }));
+
+type MockDRep = { drepId: string };
 
 vi.mock("@organisms", () => ({
   AutomatedVotingOptions: () => null,
   DRepBanner: () => null,
-  DRepCard: () => null,
-  DelegationReviewDialog: () => {
+  DRepCard: ({ dRep, onDelegate }: { dRep: MockDRep; onDelegate?: () => void }) =>
+    (onDelegate ? (
+      <button data-testid={`delegate-${dRep.drepId}`} onClick={onDelegate} type="button">
+        delegate
+      </button>
+    ) : null),
+  DelegationReviewDialog: ({
+    dRep,
+    onConfirm,
+  }: {
+    dRep?: MockDRep;
+    onConfirm: () => void;
+  }) => {
     useEffect(() => {
       mocks.mounts += 1;
     }, []);
-    return null;
+    return dRep ? (
+      <button data-testid="review-confirm" onClick={onConfirm} type="button">
+        confirm
+      </button>
+    ) : null;
   },
 }));
 
@@ -78,14 +97,14 @@ vi.mock("@context", () => ({
 }));
 
 vi.mock("@hooks", () => ({
-  useDelegateTodRep: () => ({ delegate: vi.fn(), isDelegating: null }),
+  useDelegateTodRep: () => ({ delegate: mocks.delegate, isDelegating: null }),
   useGetAdaHolderVotingPowerQuery: () => ({ votingPower: 1 }),
   useGetAdaHolderCurrentDelegationQuery: () => ({
     currentDelegation: mocks.currentDelegation,
   }),
   useGetDRepDetailsQuery: () => ({ dRep: undefined }),
   useGetDRepListPaginatedQuery: () => ({
-    dRepData: [],
+    dRepData: mocks.dRepList,
     isFetching: false,
     isPreviousData: false,
     total: 0,
@@ -104,6 +123,22 @@ describe("DRepDirectoryContent", () => {
   beforeEach(() => {
     mocks.mounts = 0;
     mocks.currentDelegation = { dRepView: null, dRepHash: null };
+    mocks.dRepList = [];
+    mocks.delegate.mockReset();
+  });
+
+  it("delegates to the reviewed DRep by hash, saying whether it is a script", async () => {
+    const hash = "ab".repeat(28);
+    mocks.dRepList = [
+      { drepId: hash, view: "drep_script1fixture", isScriptBased: true, doNotList: false },
+    ];
+    render(renderPage());
+
+    fireEvent.click(screen.getByTestId(`delegate-${hash}`));
+    fireEvent.click(screen.getByTestId("review-confirm"));
+
+    await waitFor(() =>
+      expect(mocks.delegate).toHaveBeenCalledWith(hash, { isScriptBased: true }));
   });
 
   it("keeps the delegation dialog mounted while the page shows its loader", () => {

@@ -212,7 +212,9 @@ export const DRepDirectoryContent: FC<DRepDirectoryContentProps> = ({
       onConfirm={async () => {
         if (!reviewDRep) return;
         setInProgressDelegationDRepData(reviewDRep);
-        await delegate(reviewDRep.drepId);
+        await delegate(reviewDRep.drepId, {
+          isScriptBased: reviewDRep.isScriptBased,
+        });
       }}
       onViewDRep={() =>
         reviewDRep &&

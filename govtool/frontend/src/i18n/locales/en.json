@@ -262,8 +262,9 @@
           "tip": "General summary of the Action"
         },
         "amount": {
-          "label": "Amount",
-          "placeholder": "e.g. 20000"
+          "label": "Amount (ada)",
+          "placeholder": "e.g. 20000",
+          "tip": "In ada, with a dot for decimals and at most 6 of them. GovTool converts it to lovelace for the transaction."
         },
         "motivation": {
           "label": "Motivation",
@@ -350,6 +351,7 @@
         }
       },
       "validations": {
+        "adaAmount": "Enter an amount in ada above 0 and up to 45,000,000,000, with a dot for decimals and at most 6 of them",
         "bech32": "Invalid bech32 address",
         "maxLength": "Max {{maxLength}} characters",
         "number": "Only number is allowed",

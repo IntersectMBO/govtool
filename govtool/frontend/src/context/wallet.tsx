@@ -259,27 +259,31 @@ interface CardanoContextType {
   pendingTransaction: PendingTransaction;
   isPendingTransaction: () => boolean;
   isStakeKeyRegistered: () => boolean;
+  /**
+   * The governance action builders throw when they cannot make the proposal,
+   * so a caller never passes buildSignSubmitConwayCertTx an empty builder.
+   */
   buildNewInfoGovernanceAction: (
     infoProps: InfoProps,
-  ) => Promise<VotingProposalBuilder | undefined>;
+  ) => Promise<VotingProposalBuilder>;
   buildTreasuryGovernanceAction: (
     treasuryProps: TreasuryProps,
-  ) => Promise<VotingProposalBuilder | undefined>;
+  ) => Promise<VotingProposalBuilder>;
   buildProtocolParameterChangeGovernanceAction: (
     protocolParamsProps: ProtocolParameterChangeProps,
-  ) => Promise<VotingProposalBuilder | undefined>;
+  ) => Promise<VotingProposalBuilder>;
   buildHardForkGovernanceAction: (
     hardForkInitiationProps: HardForkInitiationProps,
-  ) => Promise<VotingProposalBuilder | undefined>;
+  ) => Promise<VotingProposalBuilder>;
   buildNewConstitutionGovernanceAction: (
     newConstitutionProps: NewConstitutionProps,
-  ) => Promise<VotingProposalBuilder | undefined>;
+  ) => Promise<VotingProposalBuilder>;
   buildUpdateCommitteeGovernanceAction: (
     updateCommitteeProps: UpdateCommitteeProps,
-  ) => Promise<VotingProposalBuilder | undefined>;
+  ) => Promise<VotingProposalBuilder>;
   buildNoConfidenceGovernanceAction: (
     noConfidenceProps: NoConfidenceProps,
-  ) => Promise<VotingProposalBuilder | undefined>;
+  ) => Promise<VotingProposalBuilder>;
 }
 
 type Utxos = {
@@ -687,6 +691,12 @@ const CardanoProvider = (props: Props) => {
       votingBuilder,
       transactionMetadata,
     }: BuildSignSubmitConwayCertTxArgs) => {
+      // With no certificate, vote or proposal the wallet would sign a
+      // transaction that only pays its fee (and a stake key deposit when the
+      // key is unregistered), as when a governance action builder failed.
+      if (!certBuilder && !votingBuilder && !govActionBuilder) {
+        throw new Error(t("errors.appCannotCreateTransaction"));
+      }
       await checkIsMaintenanceOn({ blockDuringNotice: true });
       const isPendingTx = isPendingTransaction();
       if (isPendingTx) return;
@@ -1249,6 +1259,7 @@ const CardanoProvider = (props: Props) => {
         return govActionBuilder;
       } catch (e) {
         console.error(e);
+        throw e;
       }
     },
     [requireEpochParams, getRewardAddress],
@@ -1327,6 +1338,7 @@ const CardanoProvider = (props: Props) => {
         return govActionBuilder;
       } catch (e) {
         console.error(e);
+        throw e;
       }
     },
     [buildCredentialFromBech32Key, requireEpochParams, getRewardAddress],
@@ -1360,6 +1372,7 @@ const CardanoProvider = (props: Props) => {
         return govActionBuilder;
       } catch (err) {
         console.error(err);
+        throw err;
       }
     },
     [requireEpochParams, getRewardAddress],
@@ -1408,6 +1421,7 @@ const CardanoProvider = (props: Props) => {
         return govActionBuilder;
       } catch (err) {
         console.error(err);
+        throw err;
       }
     },
     [requireEpochParams, getRewardAddress],
@@ -1480,6 +1494,7 @@ const CardanoProvider = (props: Props) => {
         return govActionBuilder;
       } catch (err) {
         console.error(err);
+        throw err;
       }
     },
     [
@@ -1564,6 +1579,7 @@ const CardanoProvider = (props: Props) => {
         return govActionBuilder;
       } catch (err) {
         console.error(err);
+        throw err;
       }
     },
     [
@@ -1632,6 +1648,7 @@ const CardanoProvider = (props: Props) => {
         return govActionBuilder;
       } catch (err) {
         console.error(err);
+        throw err;
       }
     },
     [requireEpochParams, getRewardAddress],

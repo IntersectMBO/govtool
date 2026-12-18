@@ -330,8 +330,16 @@ CardanoContext.displayName = "CardanoContext";
 
 const CardanoProvider = (props: Props) => {
   const [isEnabled, setIsEnabled] = useState(false);
+  // The guardrail script a proposal builder attached, for the one transaction
+  // it builds: each builder that can attach it starts from a clear state, and
+  // the next buildSignSubmitConwayCertTx attempt takes it, whatever its
+  // outcome, so a failed or declined proposal never leaves it on a later one.
   const isGuardrailScriptUsed = useRef(false);
   const redeemers = useRef<Redeemer[]>([]);
+  const resetGuardrailScript = useCallback(() => {
+    isGuardrailScriptUsed.current = false;
+    redeemers.current = [];
+  }, []);
   const [isEnableLoading, setIsEnableLoading] = useState<string | null>(null);
   const [walletApi, setWalletApi] = useState<CardanoApiWallet | undefined>(
     undefined,
@@ -687,6 +695,9 @@ const CardanoProvider = (props: Props) => {
       votingBuilder,
       transactionMetadata,
     }: BuildSignSubmitConwayCertTxArgs) => {
+      const usesGuardrailScript = isGuardrailScriptUsed.current;
+      const guardrailRedeemers = redeemers.current;
+      resetGuardrailScript();
       await checkIsMaintenanceOn({ blockDuringNotice: true });
       const isPendingTx = isPendingTransaction();
       if (isPendingTx) return;
@@ -731,7 +742,7 @@ const CardanoProvider = (props: Props) => {
           txBuilder.set_auxiliary_data(auxiliaryData);
         }
 
-        if (isGuardrailScriptUsed.current) {
+        if (usesGuardrailScript) {
           try {
             const scripts = PlutusScripts.new();
             scripts.add(
@@ -742,7 +753,7 @@ const CardanoProvider = (props: Props) => {
             transactionWitnessSet.set_plutus_scripts(scripts);
 
             const newRedeemers = Redeemers.new();
-            redeemers.current.forEach((redeemer) => {
+            guardrailRedeemers.forEach((redeemer) => {
               newRedeemers.add(redeemer);
             });
             transactionWitnessSet.set_redeemers(newRedeemers);
@@ -792,7 +803,7 @@ const CardanoProvider = (props: Props) => {
         // Find the available UTXOs in the wallet and use them as Inputs for the transaction
         const txUnspentOutputs = await getTxUnspentOutputs(utxos);
 
-        if (isGuardrailScriptUsed.current) {
+        if (usesGuardrailScript) {
           const txInputsBuilder = TxInputsBuilder.new();
           const probableCollaterals = utxos
             .filter((utxo) => !utxo.multiAssetStr)
@@ -882,8 +893,6 @@ const CardanoProvider = (props: Props) => {
           );
         }
 
-        isGuardrailScriptUsed.current = false;
-
         // eslint-disable-next-line no-console
         console.log(signedTx.to_hex(), "signed tx cbor");
         return resultHash;
@@ -913,6 +922,7 @@ const CardanoProvider = (props: Props) => {
       disconnectWallet,
       isStakeKeyRegistered,
       stakeKey,
+      resetGuardrailScript,
     ],
   );
 
@@ -1416,6 +1426,7 @@ const CardanoProvider = (props: Props) => {
   // treasury action
   const buildTreasuryGovernanceAction = useCallback(
     async ({ hash, url, withdrawals }: TreasuryProps) => {
+      resetGuardrailScript();
       const govActionBuilder = VotingProposalBuilder.new();
       try {
         const mappedWithdrawals: {
@@ -1451,7 +1462,6 @@ const CardanoProvider = (props: Props) => {
               guardrailPlutusScript.hash(),
             )
           : TreasuryWithdrawalsAction.new(treasuryWithdrawals);
-        isGuardrailScriptUsed.current = !!guardrailPlutusScript;
 
         const treasuryGovAct =
           GovernanceAction.new_treasury_withdrawals_action(treasuryAction);
@@ -1471,6 +1481,8 @@ const CardanoProvider = (props: Props) => {
           ),
         );
 
+        // Set only now, so a step above that throws leaves no script behind.
+        isGuardrailScriptUsed.current = !!guardrailPlutusScript;
         addVotingProposalToBuilder(
           govActionBuilder,
           votingProposal,
@@ -1487,6 +1499,7 @@ const CardanoProvider = (props: Props) => {
       getGuardrailScript,
       requireEpochParams,
       getRewardAddress,
+      resetGuardrailScript,
     ],
   );
 
@@ -1498,6 +1511,7 @@ const CardanoProvider = (props: Props) => {
       hash,
       protocolParamsUpdate,
     }: ProtocolParameterChangeProps) => {
+      resetGuardrailScript();
       const govActionBuilder = VotingProposalBuilder.new();
 
       try {
@@ -1571,6 +1585,7 @@ const CardanoProvider = (props: Props) => {
       getGuardrailScript,
       requireEpochParams,
       getRewardAddress,
+      resetGuardrailScript,
     ],
   );
 

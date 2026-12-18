@@ -58,6 +58,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A treasury proposal that failed, or whose signing was declined, no longer leaves the guardrail script, its redeemer and collateral on the wallet's next transaction, such as a vote or a delegation, which the ledger would reject; a second treasury proposal in the same session carries only its own redeemer
 - A hard fork's Details tab shows the previous governance action when that action's index is 0, instead of leaving it out
 - Opening another governance action from an action's page (search, a notification, back or forward) shows that action, instead of keeping the first one on screen beside the second one's vote form
 - Choosing another stake key without reloading shows that key's voting power, not the previous key's

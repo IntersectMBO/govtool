@@ -121,6 +121,20 @@ describe("DRepCard", () => {
     expect(alerts.success).toHaveBeenCalled();
   });
 
+  it("opens the profile and its votes in a new tab", async () => {
+    renderCard();
+    const name = await screen.findByTestId(`${VIEW}-view-details-button`);
+    expect(name).toHaveAttribute("target", "_blank");
+    expect(name).toHaveAttribute("rel", "noopener");
+    fireEvent.click(screen.getByTestId(`${VIEW}-menu-button`));
+    const menu = within(screen.getByRole("menu"));
+    ["View Profile", "View Voting History"].forEach((label) => {
+      const link = menu.getByText(label).closest("a");
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener");
+    });
+  });
+
   it("asks a visitor to connect a wallet when delegating from the menu", () => {
     renderCard(false);
     fireEvent.click(screen.getByTestId(`${VIEW}-menu-button`));

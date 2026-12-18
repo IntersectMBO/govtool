@@ -58,6 +58,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A parameter change proposal can be built on a network whose constitution names a guardrail script, such as mainnet: it attaches the script, its redeemer and collateral, as a treasury proposal does, instead of failing to build and leaving the wallet a transaction without the proposal
 - A hard fork's Details tab shows the previous governance action when that action's index is 0, instead of leaving it out
 - Opening another governance action from an action's page (search, a notification, back or forward) shows that action, instead of keeping the first one on screen beside the second one's vote form
 - Choosing another stake key without reloading shows that key's voting power, not the previous key's

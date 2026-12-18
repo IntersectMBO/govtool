@@ -1555,6 +1555,9 @@ const CardanoProvider = (props: Props) => {
             String((await requireEpochParams()).gov_action_deposit),
           ),
         );
+        // The policy hash needs the script as a witness, with a redeemer and
+        // collateral, as for a treasury proposal.
+        isGuardrailScriptUsed.current = !!guardrailPlutusScript;
         addVotingProposalToBuilder(
           govActionBuilder,
           votingProposal,

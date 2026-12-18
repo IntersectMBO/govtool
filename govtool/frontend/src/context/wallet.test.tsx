@@ -499,6 +499,33 @@ describe("a wallet that connected", () => {
   });
 });
 
+describe("a transaction with nothing to submit", () => {
+  it("is refused before the wallet signs, even with an unregistered stake key", async () => {
+    const wallet = await connect({ registered: false });
+    await expect(
+      act(() =>
+        wallet.hook.result.current.buildSignSubmitConwayCertTx({
+          type: "createGovAction",
+        })),
+    ).rejects.toThrow();
+
+    expect(wallet.api.signTx).not.toHaveBeenCalled();
+    expect(wallet.api.submitTx).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it("is never built from a governance action builder that failed", async () => {
+    const wallet = await connect();
+    // The anchor's hash is not hex, so the builder cannot make the proposal.
+    await expect(
+      wallet.hook.result.current.buildNewInfoGovernanceAction({
+        hash: "not-a-hash",
+        url: "https://example.com/action.jsonld",
+      }),
+    ).rejects.toBeDefined();
+  });
+});
+
 describe("wallet disconnect", () => {
   it("clears the DRep identity so the next wallet cannot inherit it", async () => {
     const wallet = await connect();

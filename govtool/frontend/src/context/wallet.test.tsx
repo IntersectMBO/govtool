@@ -7,10 +7,14 @@ import {
   type SurveyResponse,
 } from "cip-179";
 
+import { getEnactedProposalDetails } from "@services";
 import { useDelegateTodRep } from "@/hooks/useDelegateToDrep";
 import { CardanoProvider, useCardano } from "./wallet";
 
 const mocks = vi.hoisted(() => ({
+  // A tiny always-succeeds script stands in for the guardrail script; no
+  // test runs it, they only check where it is attached.
+  guardrailScript: "4e4d01000033222220051200120011",
   storage: new Map<string, unknown>(),
   pending: vi.fn(() => false),
   update: vi.fn(),
@@ -28,6 +32,8 @@ vi.mock("@utils", () => ({
   NETWORK_INFO_KEY: "network",
   WALLET_LS_KEY: "wallet",
   checkIsMaintenanceOn: vi.fn(),
+  generateAnchor: (url: string, hash: string) =>
+    CSL.Anchor.new(CSL.URL.new(url), CSL.AnchorDataHash.from_hex(hash)),
   getItemFromLocalStorage: (key: string) => mocks.storage.get(key),
   setItemToLocalStorage: (key: string, value: unknown) =>
     mocks.storage.set(key, value),
@@ -48,7 +54,7 @@ vi.mock("@services", () => ({
 }));
 vi.mock("@consts", () => ({
   PATHS: { home: "/" },
-  COMPILED_GUARDRAIL_SCRIPT: "",
+  COMPILED_GUARDRAIL_SCRIPT: mocks.guardrailScript,
 }));
 vi.mock(".", () => ({
   useAppContext: () => ({ networkName: "Preview", ...mocks.appContext }),
@@ -74,6 +80,7 @@ vi.mock("@sentry/react", () => ({
 const key = CSL.PrivateKey.from_normal_bytes(new Uint8Array(32).fill(7));
 const credential = CSL.Credential.from_keyhash(key.to_public().hash());
 const address = CSL.BaseAddress.new(0, credential, credential).to_address();
+const rewardAddress = CSL.RewardAddress.new(0, credential).to_address();
 const utxo = CSL.TransactionUnspentOutput.new(
   CSL.TransactionInput.new(CSL.TransactionHash.from_hex("33".repeat(32)), 0),
   CSL.TransactionOutput.new(
@@ -110,6 +117,7 @@ const connect = async ({ registered = true } = {}) => {
     getExtensions: async () => [{ cip: 95 }],
     getNetworkId: async () => 0,
     getUtxos: async () => [utxo.to_hex()],
+    getRewardAddresses: vi.fn(async () => [rewardAddress.to_hex()]),
     cip95: {
       getRegisteredPubStakeKeys: vi.fn(async () => (
         registered ? [key.to_public().to_hex()] : []
@@ -473,5 +481,123 @@ describe("protocol parameters on a first visit", () => {
     ).rejects.toThrow("errors.appCannotCreateTransaction");
     expect(wallet.api.signTx).not.toHaveBeenCalled();
     expect(wallet.api.submitTx).not.toHaveBeenCalled();
+  });
+});
+
+describe("guardrail script state", () => {
+  type Wallet = Awaited<ReturnType<typeof connect>>;
+  const guardrailScriptHash = CSL.PlutusScript.from_bytes_v3(
+    Buffer.from(mocks.guardrailScript, "hex"),
+  )
+    .hash()
+    .to_hex();
+
+  beforeEach(() => {
+    mocks.appContext.epochParams = {
+      ...params,
+      gov_action_deposit: 1000000000,
+    };
+    vi.mocked(getEnactedProposalDetails).mockResolvedValue({
+      description: { guardrailsScriptHash: guardrailScriptHash },
+    } as unknown as Awaited<ReturnType<typeof getEnactedProposalDetails>>);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.mocked(getEnactedProposalDetails).mockResolvedValue(null);
+  });
+
+  const buildTreasury = (wallet: Wallet) =>
+    wallet.hook.result.current.buildTreasuryGovernanceAction({
+      hash: "66".repeat(32),
+      url: "https://example.com/treasury.jsonld",
+      withdrawals: [
+        { receivingAddress: rewardAddress.to_bech32(), amount: "1000000" },
+      ],
+    });
+
+  const proposeTreasury = async (wallet: Wallet) => {
+    const govActionBuilder = await buildTreasury(wallet);
+    expect(govActionBuilder?.has_plutus_scripts()).toBe(true);
+    return wallet.hook.result.current.buildSignSubmitConwayCertTx({
+      govActionBuilder,
+      type: "createGovAction",
+    });
+  };
+
+  const vote = async (wallet: Wallet) => {
+    const votingBuilder = await wallet.hook.result.current.buildVote(
+      "yes",
+      actionHash,
+      2,
+    );
+    await act(async () => {
+      await wallet.hook.result.current.buildSignSubmitConwayCertTx({
+        votingBuilder,
+        type: "vote",
+        resourceId: "fixture",
+      });
+    });
+  };
+
+  const scriptParts = (hex: string) => {
+    const tx = CSL.Transaction.from_hex(hex);
+    return {
+      scripts: tx.witness_set().plutus_scripts()?.len() ?? 0,
+      redeemers: tx.witness_set().redeemers()?.len() ?? 0,
+      collateral: tx.body().collateral()?.len() ?? 0,
+    };
+  };
+  const noScript = { scripts: 0, redeemers: 0, collateral: 0 };
+  const lastSubmitted = (wallet: Wallet) =>
+    wallet.api.submitTx.mock.calls.at(-1)![0];
+
+  it("leaves no script on a vote after a treasury proposal's signing was declined", async () => {
+    const wallet = await connect();
+    wallet.api.signTx.mockRejectedValueOnce(new Error("User declined"));
+    await expect(proposeTreasury(wallet)).rejects.toThrow("User declined");
+    expect(scriptParts(wallet.api.signTx.mock.calls[0][0])).toEqual({
+      scripts: 1,
+      redeemers: 1,
+      collateral: 1,
+    });
+
+    await vote(wallet);
+
+    expect(scriptParts(lastSubmitted(wallet))).toEqual(noScript);
+    expect(
+      CSL.Transaction.from_hex(lastSubmitted(wallet))
+        .body()
+        .script_data_hash(),
+    ).toBeUndefined();
+  });
+
+  it("leaves no script on a vote after the treasury builder failed", async () => {
+    const wallet = await connect();
+    wallet.api.getRewardAddresses.mockRejectedValueOnce(
+      new Error("No reward address"),
+    );
+    // Swallowed or thrown, the failed builder gives the caller nothing to submit.
+    expect(await buildTreasury(wallet).catch(() => undefined)).toBeUndefined();
+
+    await vote(wallet);
+
+    expect(scriptParts(lastSubmitted(wallet))).toEqual(noScript);
+  });
+
+  it("gives each of two treasury proposals exactly one redeemer", async () => {
+    const wallet = await connect();
+    await act(async () => {
+      await proposeTreasury(wallet);
+    });
+    await act(async () => {
+      await proposeTreasury(wallet);
+    });
+
+    expect(
+      wallet.api.submitTx.mock.calls.map(([hex]) => scriptParts(hex)),
+    ).toEqual([
+      { scripts: 1, redeemers: 1, collateral: 1 },
+      { scripts: 1, redeemers: 1, collateral: 1 },
+    ]);
   });
 });

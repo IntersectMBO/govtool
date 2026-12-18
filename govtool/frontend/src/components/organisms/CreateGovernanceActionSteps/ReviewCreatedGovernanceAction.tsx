@@ -4,7 +4,7 @@ import { Box } from "@mui/material";
 import { GOVERNANCE_ACTION_FIELDS } from "@consts";
 import { useCreateGovernanceActionForm, useTranslation } from "@hooks";
 import { CenteredBoxBottomButtons } from "@molecules";
-import { openInNewTab, testIdFromLabel } from "@utils";
+import { formatAdaAmount, openInNewTab, testIdFromLabel } from "@utils";
 import { ds, FONT_FAMILY, RADIUS, SHADOWS } from "@/consts/designTokens";
 
 type ReviewCreatedGovernanceActionProps = {
@@ -113,7 +113,7 @@ export const ReviewCreatedGovernanceAction = ({
                     data-testid={contentTestId(key)}
                     sx={{ color: ds.gray["800"], fontFamily: FONT_FAMILY.mono, fontSize: 13, m: 0, mb: { xxs: 1, sm: 0 }, whiteSpace: "pre-wrap", wordBreak: "break-all" }}
                   >
-                    {String(value(key))}
+                    {key === "amount" ? formatAdaAmount(String(value(key))) : String(value(key))}
                   </Box>
                 </Fragment>
               ))}

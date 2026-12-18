@@ -282,7 +282,8 @@ export const DRepDetailsCard = ({
       <DelegationReviewDialog
         dRep={isReviewOpen ? dRepData : undefined}
         onClose={() => setIsReviewOpen(false)}
-        onConfirm={() => delegate(dRepData.drepId)}
+        onConfirm={() =>
+          delegate(dRepData.drepId, { isScriptBased: dRepData.isScriptBased })}
       />
 
       {/* STATS */}

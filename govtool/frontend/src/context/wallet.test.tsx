@@ -383,6 +383,37 @@ describe("stake key registration across delegations", () => {
   });
 });
 
+describe("delegating to a DRep by its hash", () => {
+  // A key DRep and a script DRep can share these 28 bytes; only the kind
+  // tells them apart.
+  const hash = "ab".repeat(28);
+  const delegatedDRep = (hex: string) => {
+    const certs = CSL.Transaction.from_hex(hex).body().certs();
+    for (let i = 0; i < (certs?.len() ?? 0); i++) {
+      const delegation = certs?.get(i).as_vote_delegation();
+      if (delegation) return delegation.drep();
+    }
+    throw new Error("No vote delegation certificate");
+  };
+
+  it.each([
+    ["a key-hash DRep", false, CSL.DRepKind.KeyHash],
+    ["a script-hash DRep", true, CSL.DRepKind.ScriptHash],
+  ] as const)("signs %s", async (_name, isScriptBased, kind) => {
+    const wallet = await connect({ registered: true });
+    await act(async () => {
+      await wallet.hook.result.current.delegation.delegate(hash, { isScriptBased });
+    });
+
+    expect(mocks.walletErrorModal).not.toHaveBeenCalled();
+    const dRep = delegatedDRep(wallet.api.submitTx.mock.calls[0][0]);
+    expect(dRep.kind()).toBe(kind);
+    expect(
+      (isScriptBased ? dRep.to_script_hash() : dRep.to_key_hash())?.to_hex(),
+    ).toBe(hash);
+  });
+});
+
 describe("wallet disconnect", () => {
   it("clears the DRep identity so the next wallet cannot inherit it", async () => {
     const wallet = await connect();

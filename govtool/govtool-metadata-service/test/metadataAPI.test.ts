@@ -147,3 +147,68 @@ describe('PUT and GET /api/data/:identifier (hash)', () => {
     // Content-Type assertion removed as per user's clarification
   });
 });
+
+describe('/api/data entries are write-once', () => {
+  it('accepts the same content again under the same name', async () => {
+    const first = await request(server).put('/api/data/same-twice').send('one').set('Content-Type', 'text/plain');
+    const second = await request(server).put('/api/data/same-twice').send('one').set('Content-Type', 'text/plain');
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+  });
+
+  it('refuses different content under a name that is taken', async () => {
+    await request(server).put('/api/data/taken').send('original').set('Content-Type', 'text/plain');
+    const overwrite = await request(server).put('/api/data/taken').send('replacement').set('Content-Type', 'text/plain');
+    expect(overwrite.status).toBe(409);
+    const getResponse = await request(server).get('/api/data/taken');
+    expect(getResponse.text).toBe('original');
+  });
+
+  it('refuses the same content under a second name', async () => {
+    await request(server).put('/api/data/name-a').send('shared').set('Content-Type', 'text/plain');
+    const second = await request(server).put('/api/data/name-b').send('shared').set('Content-Type', 'text/plain');
+    expect(second.status).toBe(409);
+    expect(second.body.identifier).toBe('name-a');
+  });
+
+  it('accepts a hash upload of content already stored under a name', async () => {
+    const content = 'stored by name first';
+    const hash = blake2b.hash32(Buffer.from(content)).toString('hex');
+    await request(server).put('/api/data/by-name').send(content).set('Content-Type', 'text/plain');
+    const byHash = await request(server).put(`/api/data/${hash}`).send(content).set('Content-Type', 'text/plain');
+    expect(byHash.status).toBe(200);
+    expect(byHash.body.identifier).toBe('by-name');
+  });
+
+  it('accepts the same bytes again for a row stored without a hash', async () => {
+    await prisma.datastore.create({ data: { name: 'legacy', value: Buffer.from('L'), hash: null } });
+    const same = await request(server).put('/api/data/legacy').send('L').set('Content-Type', 'text/plain');
+    expect(same.status).toBe(200);
+    const other = await request(server).put('/api/data/legacy').send('M').set('Content-Type', 'text/plain');
+    expect(other.status).toBe(409);
+  });
+
+  it('has no delete', async () => {
+    await request(server).put('/api/data/kept').send('kept').set('Content-Type', 'text/plain');
+    const del = await request(server).delete('/api/data/kept');
+    expect(del.status).toBe(404);
+    const getResponse = await request(server).get('/api/data/kept');
+    expect(getResponse.status).toBe(200);
+  });
+});
+
+describe('GET /api/data response headers', () => {
+  it('serves JSON as application/json and other text as text/plain', async () => {
+    await request(server).put('/api/data/json-doc').send({ a: 1 }).set('Content-Type', 'application/json');
+    await request(server).put('/api/data/html-doc').send('<b>text</b>').set('Content-Type', 'text/plain');
+
+    const json = await request(server).get('/api/data/json-doc');
+    expect(json.headers['content-type']).toBe('application/json; charset=utf-8');
+
+    const text = await request(server).get('/api/data/html-doc');
+    expect(text.headers['content-type']).toBe('text/plain; charset=utf-8');
+    expect(text.headers['x-content-type-options']).toBe('nosniff');
+    expect(text.headers['content-security-policy']).toBe("default-src 'none'; sandbox");
+    expect(text.text).toBe('<b>text</b>');
+  });
+});

@@ -13,7 +13,45 @@ const isHash = (str: string): boolean => {
     return /^[0-9a-fA-F]{64}$/.test(str);
 };
 
-// PUT endpoint to save data by filename or hash
+type StoredEntry = { name: string; hash: string | null; value: Uint8Array };
+
+// The entry already holding this name, or this content under another name.
+const findStored = async (name: string, hash: string): Promise<StoredEntry | null> =>
+    (await prisma.datastore.findUnique({ where: { name }, select: { name: true, hash: true, value: true } })) ??
+    (await prisma.datastore.findUnique({ where: { hash }, select: { name: true, hash: true, value: true } }));
+
+const sendExisting = (res: Response, existing: StoredEntry, name: string, hash: string, content: Buffer) => {
+    // Rows stored before the hash column have none: compare their bytes.
+    const sameContent = existing.hash === null
+        ? Buffer.from(existing.value).equals(content)
+        : existing.hash === hash;
+    // Same content under the same name, or a hash identifier whose content is
+    // already stored (GET by that hash serves it either way).
+    if (sameContent && (existing.name === name || isHash(name))) {
+        return res.status(200).json({ message: 'Data stored successfully', identifier: existing.name, hash });
+    }
+    if (existing.name === name) {
+        return res.status(409).json({ message: 'An entry with this name already exists', identifier: name });
+    }
+    return res.status(409).json({
+        message: 'This content is already stored under another name',
+        identifier: existing.name,
+        hash,
+    });
+};
+
+// Stored bytes are returned unchanged, as JSON when they parse as JSON and as
+// plain text otherwise.
+const contentTypeOf = (value: Buffer): string => {
+    try {
+        JSON.parse(value.toString('utf-8'));
+        return 'application/json; charset=utf-8';
+    } catch {
+        return 'text/plain; charset=utf-8';
+    }
+};
+
+// PUT endpoint to save data by filename or hash; there is no update or delete
 router.put('/:identifier', async (req: Request<IdentifierParams>, res: Response) => {
     const { identifier } = req.params;
     const data = req.body;
@@ -74,12 +112,23 @@ router.put('/:identifier', async (req: Request<IdentifierParams>, res: Response)
     }
 
     try {
+        // Entries are write-once: a name keeps the content first stored under
+        // it. Repeating the same upload is accepted; different content is not.
+        const existing = await findStored(filename, hash);
+        if (existing) {
+            return sendExisting(res, existing, filename, hash, fileContentBuffer);
+        }
         const value = fileContentBuffer as Uint8Array<ArrayBuffer>;
-        await prisma.datastore.upsert({
-            where: { name: filename },
-            update: { value, hash, updatedAt: new Date() },
-            create: { name: filename, value, hash, createdAt: new Date(), updatedAt: new Date() },
-        });
+        try {
+            await prisma.datastore.create({
+                data: { name: filename, value, hash, createdAt: new Date(), updatedAt: new Date() },
+            });
+        } catch (error: any) {
+            // A concurrent upload took the name or the hash first.
+            const raced = error?.code === 'P2002' ? await findStored(filename, hash) : null;
+            if (!raced) throw error;
+            return sendExisting(res, raced, filename, hash, fileContentBuffer);
+        }
         console.log('Data stored successfully in DB.');
         res.status(200).json({ message: 'Data stored successfully', identifier: filename, hash: hash });
     } catch (error: any) {
@@ -116,41 +165,17 @@ router.get('/:identifier', async (req: Request<IdentifierParams>, res: Response)
         console.log('Data found in DB. Value content (first 50 chars):', value.toString('utf-8').substring(0, 50));
 
 
-        // Send the content as a string. Content-Type will be inferred by Express.
-        res.status(200).send(value.toString('utf-8'));
+        res.status(200)
+            .set({
+                'Content-Type': contentTypeOf(value),
+                'X-Content-Type-Options': 'nosniff',
+                'Content-Security-Policy': "default-src 'none'; sandbox",
+            })
+            .send(value);
         console.log('Response sent with status 200 and raw content.');
     } catch (error: any) {
         console.error('Error retrieving data:', error);
         res.status(500).json({ message: 'Failed to retrieve data' });
-    }
-});
-
-// DELETE endpoint to delete data by filename or hash
-router.delete('/:identifier', async (req: Request<IdentifierParams>, res: Response) => {
-    const { identifier } = req.params;
-
-    try {
-        let deleteResult;
-        if (isHash(identifier)) {
-            deleteResult = await prisma.datastore.delete({
-                where: { hash: identifier },
-            });
-        } else {
-            deleteResult = await prisma.datastore.delete({
-                where: { name: identifier },
-            });
-        }
-
-        res.status(200).json({ message: 'Data deleted successfully', identifier: identifier });
-    } catch (error: any) {
-        console.error(error);
-
-        // Handle case where data does not exist
-        if (error.code === 'P2025') {
-            return res.status(404).json({ message: 'Data not found' });
-        }
-
-        res.status(500).json({ message: 'Failed to delete data' });
     }
 });
 

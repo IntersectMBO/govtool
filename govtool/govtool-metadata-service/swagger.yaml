@@ -198,8 +198,13 @@ paths:
 
   /data/{filename}:
     put:
-      summary: Save or update a file
-      description: Saves or updates a file with the given filename. The file content must not exceed 4 MB.
+      summary: Save a file
+      description: >-
+        Saves a file under the given filename, or under its blake2b-256 hash when
+        the identifier is 64 hex characters (the content must then hash to it).
+        The file content must not exceed 4 MB. Entries are write-once: the same
+        content again is accepted, different content under a taken name is
+        refused with 409, and there is no update or delete.
       operationId: saveFile
       parameters:
         - name: filename
@@ -207,7 +212,7 @@ paths:
           required: true
           schema:
             type: string
-          description: The name of the file to be saved or updated.
+          description: The name of the file to be saved, or its hash.
       requestBody:
         required: true
         content:
@@ -227,6 +232,20 @@ paths:
                   success:
                     type: boolean
                     example: true
+        '409':
+          description: The name is taken by different content, or this content is stored under another name (returned as identifier).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "An entry with this name already exists"
+                  identifier:
+                    type: string
+                  hash:
+                    type: string
         '400':
           description: File size exceeds 4 MB limit.
           content:
@@ -250,7 +269,11 @@ paths:
 
     get:
       summary: Retrieve a file
-      description: Retrieves a file by its filename.
+      description: >-
+        Retrieves a file by its filename or blake2b-256 hash. The stored bytes are
+        returned unchanged, as application/json when they parse as JSON and as
+        text/plain otherwise, with X-Content-Type-Options nosniff and a
+        Content-Security-Policy of default-src 'none'; sandbox.
       operationId: getFile
       parameters:
         - name: filename
@@ -264,6 +287,10 @@ paths:
           description: Successfully retrieved file content.
           content:
             application/json:
+              schema:
+                type: string
+                description: The content of the retrieved file.
+            text/plain:
               schema:
                 type: string
                 description: The content of the retrieved file.
@@ -287,46 +314,6 @@ paths:
                   message:
                     type: string
                     example: "Failed to retrieve file"
-
-    delete:
-      summary: Delete a file
-      description: Deletes a file with the specified filename.
-      operationId: deleteFile
-      parameters:
-        - name: filename
-          in: path
-          required: true
-          schema:
-            type: string
-          description: The name of the file to be deleted.
-      responses:
-        '200':
-          description: File deleted successfully.
-          content:
-            text/plain:
-              schema:
-                type: string
-                example: "File deleted successfully"
-        '404':
-          description: File not found.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-                    example: "File not found"
-        '500':
-          description: Failed to delete file.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-                    example: "Failed to delete file"
 
   /api/health:
       get:

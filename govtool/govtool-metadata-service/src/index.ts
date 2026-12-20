@@ -34,7 +34,7 @@ const dynamicCors = (req: Request, res: Response, next: any) => {
 
     // Allow requests from any origin but with credentials
     res.header('Access-Control-Allow-Origin', origin || '*');
-    res.header('Access-Control-Allow-Methods', 'GET,HEAD,PUT,PATCH,POST,DELETE');
+    res.header('Access-Control-Allow-Methods', 'GET,HEAD,PUT,POST');
     res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept');
     res.header('Access-Control-Allow-Credentials', 'true');
 

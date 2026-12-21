@@ -14,8 +14,8 @@ npx vitest run        # add a test file's path to run only that file
 ```
 
 npm test is bare vitest: it exits in a non-interactive shell but watches in a
-terminal, so use npx vitest run. Every run rewrites junit-report.xml, which is
-tracked; git checkout -- junit-report.xml before committing. A module that
+terminal, so use npx vitest run. Each run writes junit-report.xml, which is
+ignored (CI regenerates it for Sonar). A module that
 package.json lists but Vite or tsc cannot resolve means node_modules is stale:
 npm ci.
 

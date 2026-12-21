@@ -9,7 +9,6 @@ on:
         type: choice
         options:
           - "@intersect.mbo/intersectmbo.org-icons-set"
-          - "@intersect.mbo/pdf-ui"
       new_version:
         description: "Enter the new version (e.g., 1.1.0)"
         required: true

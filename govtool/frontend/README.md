@@ -96,7 +96,7 @@ npm run lint
 npx vitest run
 ```
 
-`npm test` runs the same tests, but stays in watch mode in a terminal. Each test run rewrites the tracked `junit-report.xml`; restore it with `git checkout -- junit-report.xml` before committing.
+`npm test` runs the same tests, but stays in watch mode in a terminal. Each test run writes `junit-report.xml`, which git ignores; CI regenerates it for Sonar.
 
 ## Troubleshooting
 

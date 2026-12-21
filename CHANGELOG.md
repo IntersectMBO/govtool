@@ -54,6 +54,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- `govtool/govtool-metadata-service/test.txt`, an unrelated file
+- `govtool/frontend/junit-report.xml` from git: test runs write it and CI regenerates it for Sonar, so it is now ignored
+- The `@intersect.mbo/pdf-ui` choice in the update-intersect-package workflow: the forum UI is frontend source, not a package
+- `govtool/govtool-metadata-service/deploy/docker-compose.yml`, a deploy file no longer used; GovTool runs the metadata service from `docker/swarm-stack/docker-stack.yml`
 - The proposal discussion list's likes, dislikes, comments and name sorts and its status filter; it sorts by date and lists the proposals still under discussion
 
 ### Fixed

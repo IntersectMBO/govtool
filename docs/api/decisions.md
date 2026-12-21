@@ -3999,8 +3999,9 @@ A publisher is handed a button to verify a fix and no way to learn what to fix.
   backend, and the box re-renders with the new result, success or a new
   failure with its sample.
 - **OPEN-56** — Is `drep-id/metadata` reachable directly from browsers, or only
-  through `govtool-backend`? D93 puts rate limiting in the backend, but the
-  service is public at metadata.drep.id, so its refresh bypasses that.
+  through `govtool-backend`? D93 puts rate limiting in the backend, but a
+  directly reachable service would let its refresh bypass that. (D119 closes
+  this: in GovTool the service is private.)
   *Recommended:* the service enforces its own floor of one refetch per
   (url, hash) per 10 seconds; inside that window refresh replays the cached
   result. The backend may add stricter limits on top.

@@ -8,6 +8,8 @@
 .env
 .env.local
 coverage
+junit-report.xml
+json-report.json
 
 # Tool version management file (e.g., asdf version manager)
 .tool-versions

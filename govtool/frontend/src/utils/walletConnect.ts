@@ -1,3 +1,4 @@
+import { USER_DECLINED } from "@/utils/submissionError";
 import { walletErrorReason } from "@/utils/walletErrorReason";
 
 // Helpers for the wallet connection states. wallet.tsx reports a failed
@@ -27,6 +28,9 @@ export const classifyWalletError = (error?: string | null): WalletErrorKind => {
 // CIP-30 APIError codes: Refused and AccountChange.
 const EXPECTED_CODES = [-3, -4];
 
+// What wallets, and the check for a wallet with no address yet, say.
+const EXPECTED_STATES = /account changed|no account set|no addresses found/i;
+
 /**
  * True when connecting failed because of the user's choice or their wallet's
  * state, which they are told about. Anything else may be a bug.
@@ -37,10 +41,9 @@ export const isExpectedWalletError = (cause: unknown): boolean => {
   const code = (cause as { code?: number } | null | undefined)?.code;
   if (code !== undefined && EXPECTED_CODES.includes(code)) return true;
   const reason = walletErrorReason(cause);
-  return (
-    /account changed|no account set/i.test(reason) ||
-    classifyWalletError(reason).kind !== "generic"
-  );
+  if (USER_DECLINED.test(reason) || EXPECTED_STATES.test(reason)) return true;
+  // Not "declined": it also matches bugs, such as "connection refused".
+  return ["network", "unsupported"].includes(classifyWalletError(reason).kind);
 };
 
 const LABELS: Record<string, string> = {

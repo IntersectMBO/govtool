@@ -9,6 +9,7 @@ import {
 
 import { getEnactedProposalDetails } from "@services";
 import { useDelegateTodRep } from "@/hooks/useDelegateToDrep";
+import en from "@/i18n/locales/en.json";
 import { CardanoProvider, useCardano } from "./wallet";
 
 const mocks = vi.hoisted(() => ({
@@ -453,7 +454,9 @@ describe("a wallet that fails to connect", () => {
       getUsedAddresses: async () => [address.to_hex()],
       getExtensions: async () => [{ cip: 95 }],
       getNetworkId: () => Promise.reject(new Error(
-        "You are trying to connect with a wallet connected to testnet. Please adjust your wallet settings to connect to mainnet",
+        en.errors.tryingConnectTo
+          .replace("{{networkFrom}}", "testnet")
+          .replace("{{networkTo}}", "mainnet"),
       )),
     }));
     expect(mocks.captureException).not.toHaveBeenCalled();

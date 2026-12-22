@@ -2362,6 +2362,7 @@
       "signatureTitle": "Your wallet will request a signature",
       "signatureBody": "Your wallet will open after you continue. Review and sign the transaction there to submit this governance action for community review.",
       "storageTitle": "Prepare your metadata file",
+      "fileFailed": "Your metadata file could not be prepared: {{reason}}",
       "edit": "Back to edit",
       "submit": "Continue to wallet"
     },

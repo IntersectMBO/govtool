@@ -19,7 +19,13 @@ import {
   PATHS,
   storageInformationErrorModals,
 } from "@consts";
-import { useCardano, useModal, useAppContext, QuorumThreshold } from "@context";
+import {
+  useCardano,
+  useModal,
+  useAppContext,
+  useSnackbar,
+  QuorumThreshold,
+} from "@context";
 import {
   adaOrUnknown,
   correctVoteAdaFormat,
@@ -28,7 +34,7 @@ import {
   generateMetadataBody,
 } from "@utils";
 import { useWalletErrorModal } from "@hooks";
-import { MetadataValidationStatus, ValidateMetadataResult } from "@models";
+import { ValidateMetadataResult } from "@models";
 import { API } from "@services";
 import {
   decodeDefinition,
@@ -98,7 +104,8 @@ export const useCreateGovernanceActionForm = (
   const navigate = useNavigate();
   const { openModal, closeModal } = useModal();
   const openWalletErrorModal = useWalletErrorModal();
-  const { cExplorerBaseUrl, epochParams } = useAppContext();
+  const { addErrorAlert } = useSnackbar();
+  const { cExplorerBaseUrl, ensureEpochParams, epochParams } = useAppContext();
 
   // Queries
   const { validateMetadata } = useValidateMutation();
@@ -143,19 +150,17 @@ export const useCreateGovernanceActionForm = (
           "Survey transaction hash must be 64 hexadecimal characters",
         );
       }
-      if (
-        epochParams?.epoch_no === null ||
-        epochParams?.epoch_no === undefined ||
-        epochParams.gov_action_lifetime === null ||
-        epochParams.gov_action_lifetime === undefined
-      ) {
+      // Empty until the app's first fetch lands: this joins it or asks again.
+      const params =
+        epochParams ?? (await ensureEpochParams().catch(() => undefined));
+      if (params?.epoch_no == null || params.gov_action_lifetime == null) {
         throw new Error("Current governance action lifetime is unavailable");
       }
       const { data } = await API.get<SurveyDefinitionEnvelope>(
         `/survey/definition/${normalized}/0`,
       );
       const actionExpiration =
-        epochParams.epoch_no + epochParams.gov_action_lifetime + 1;
+        params.epoch_no + params.gov_action_lifetime + 1;
       let renderabilityProblem: string | null;
       try {
         renderabilityProblem = getRenderabilityProblem(
@@ -168,16 +173,16 @@ export const useCreateGovernanceActionForm = (
       }
       if (renderabilityProblem) throw new SurveyLinkProblem(renderabilityProblem);
     },
-    [epochParams?.epoch_no, epochParams?.gov_action_lifetime],
+    [epochParams, ensureEpochParams],
   );
 
-  const generateMetadata = useCallback(async () => {
+  // The file the user stores and the hash the action anchors it by.
+  const makeMetadataFile = useCallback(async () => {
     if (!govActionType) {
       throw new Error("Governance action type is not defined");
     }
 
     const values = getValues();
-    await validateSurveyLink(values.surveyTxId);
     const body = await generateMetadataBody({
       data: values,
       acceptedKeys: ["title", "motivation", "abstract", "rationale"],
@@ -203,20 +208,33 @@ export const useCreateGovernanceActionForm = (
     setHash(jsonHash);
     setJson(jsonld);
 
-    return jsonld;
-  }, [getValues, validateSurveyLink]);
+    return { jsonld, jsonHash };
+  }, [getValues, govActionType]);
 
-  const onClickDownloadJson = useCallback(() => {
-    if (!json) return;
-    downloadJson(json, govActionType);
-  }, [govActionType, json]);
+  const generateMetadata = useCallback(async () => {
+    await validateSurveyLink(getValues().surveyTxId);
+    const { jsonld } = await makeMetadataFile();
+    return jsonld;
+  }, [getValues, makeMetadataFile, validateSurveyLink]);
+
+  // The confirm step makes the file as it opens. When the survey check failed
+  // then, there is none yet, so Download and submit make it themselves.
+  const onClickDownloadJson = useCallback(async () => {
+    try {
+      downloadJson(json ?? (await generateMetadata()), govActionType);
+    } catch (error) {
+      addErrorAlert(
+        t("createGA.confirm.fileFailed", {
+          reason: readSubmissionError(error).text,
+        }),
+      );
+    }
+  }, [addErrorAlert, generateMetadata, govActionType, json, t]);
 
   const buildTransaction = useCallback(
-    async (data: CreateGovernanceActionValues) => {
-      if (!hash) return;
-
+    async (data: CreateGovernanceActionValues, metadataHash: string) => {
       const commonGovActionDetails = {
-        hash,
+        hash: metadataHash,
         url: data.storingURL,
       };
       switch (govActionType) {
@@ -346,7 +364,19 @@ export const useCreateGovernanceActionForm = (
           throw new Error(t("errors.invalidGovernanceActionType"));
       }
     },
-    [hash],
+    // The builders change with the wallet: Try again must use the one
+    // connected now.
+    [
+      govActionType,
+      buildNewInfoGovernanceAction,
+      buildTreasuryGovernanceAction,
+      buildNoConfidenceGovernanceAction,
+      buildNewConstitutionGovernanceAction,
+      buildUpdateCommitteeGovernanceAction,
+      buildHardForkGovernanceAction,
+      buildProtocolParameterChangeGovernanceAction,
+      t,
+    ],
   );
 
   const showSuccessModal = useCallback((link: string) => {
@@ -380,6 +410,7 @@ export const useCreateGovernanceActionForm = (
   const onSubmit = useCallback(
     async (data: CreateGovernanceActionValues) => {
       let validation: ValidateMetadataResult<unknown> | undefined;
+      let metadataHash = hash;
       // Which check failed decides what the error modal offers.
       let stage: "survey" | "metadata" | "build" | "wallet" = "survey";
 
@@ -388,10 +419,10 @@ export const useCreateGovernanceActionForm = (
         showLoadingModal();
         await validateSurveyLink(data.surveyTxId);
         stage = "metadata";
-        if (!hash) throw MetadataValidationStatus.INVALID_HASH;
+        metadataHash ??= (await makeMetadataFile()).jsonHash;
         validation = await validateMetadata({
           url: data.storingURL,
-          hash,
+          hash: metadataHash,
           verifyUrl: true,
         });
 
@@ -400,7 +431,7 @@ export const useCreateGovernanceActionForm = (
         }
 
         stage = "build";
-        const govActionBuilder = await buildTransaction(data);
+        const govActionBuilder = await buildTransaction(data, metadataHash);
         stage = "wallet";
         const result = await buildSignSubmitConwayCertTx({
           govActionBuilder,
@@ -422,7 +453,7 @@ export const useCreateGovernanceActionForm = (
             type: "statusModal",
             state: {
               ...storageInformationErrorModals[failure.status],
-              metadataAnchor: { url: data.storingURL, hash: hash ?? "" },
+              metadataAnchor: { url: data.storingURL, hash: metadataHash ?? "" },
               metadataReportId: validation?.reportId,
               metadataError: validation?.error,
               cancelText: t("modals.common.goToDashboard"),
@@ -510,6 +541,7 @@ export const useCreateGovernanceActionForm = (
     },
     [
       hash,
+      makeMetadataFile,
       buildTransaction,
       buildSignSubmitConwayCertTx,
       validateSurveyLink,

@@ -5,6 +5,8 @@ import { FormProvider, useForm } from "react-hook-form";
 import { AxiosError } from "axios";
 
 import "@/i18n";
+import { downloadJson } from "@utils";
+import surveyFixture from "@/cip179/fixtures/dbSyncMetadata.json";
 import { GovernanceActionType } from "@/types/governanceAction";
 
 import { useCreateGovernanceActionForm } from "./useCreateGovernanceActionForm";
@@ -13,13 +15,17 @@ import { useRegisterAsdRepForm } from "./useRegisterAsdRepForm";
 
 const mocks = vi.hoisted(() => ({
   epochParams: { epoch_no: 600, gov_action_lifetime: 6 } as Record<string, number> | undefined,
+  addErrorAlert: vi.fn(),
   apiGet: vi.fn(),
   buildInfo: vi.fn(),
   closeModal: vi.fn(),
+  ensureEpochParams: vi.fn(),
   navigate: vi.fn(),
   openModal: vi.fn(),
   submit: vi.fn(),
   validate: vi.fn(),
+  // The builders of the wallet connected now: new ones after a reconnect.
+  wallet: { buildInfo: undefined as unknown },
 }));
 
 vi.mock("react-router", async (importOriginal) => ({
@@ -29,12 +35,13 @@ vi.mock("react-router", async (importOriginal) => ({
 vi.mock("@context", () => ({
   useAppContext: () => ({
     cExplorerBaseUrl: "https://cexplorer.io",
+    ensureEpochParams: mocks.ensureEpochParams,
     epochParams: mocks.epochParams,
   }),
   useCardano: () => ({
     buildDRepRegCert: vi.fn(async () => "cert"),
     buildDRepUpdateCert: vi.fn(async () => "cert"),
-    buildNewInfoGovernanceAction: mocks.buildInfo,
+    buildNewInfoGovernanceAction: mocks.wallet.buildInfo,
     buildSignSubmitConwayCertTx: mocks.submit,
     buildStakeKeyRegCert: vi.fn(async () => "cert"),
     buildVoteDelegationCert: vi.fn(async () => "cert"),
@@ -42,6 +49,7 @@ vi.mock("@context", () => ({
     isStakeKeyRegistered: () => true,
   }),
   useModal: () => ({ closeModal: mocks.closeModal, openModal: mocks.openModal }),
+  useSnackbar: () => ({ addErrorAlert: mocks.addErrorAlert }),
 }));
 vi.mock("@hooks", () => ({
   useGetVoterInfo: () => ({ voter: { isRegisteredAsSoleVoter: false } }),
@@ -56,6 +64,7 @@ vi.mock("@services", async (importOriginal) => ({
 }));
 vi.mock("@utils", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@utils")>()),
+  downloadJson: vi.fn(),
   generateJsonld: vi.fn(async () => ({ body: {} })),
   generateMetadataBody: vi.fn(async () => ({})),
 }));
@@ -81,8 +90,11 @@ beforeEach(() => {
   Object.values(mocks).forEach((mock) => {
     if (typeof mock === "function") mock.mockReset();
   });
+  vi.mocked(downloadJson).mockReset();
+  mocks.ensureEpochParams.mockResolvedValue(undefined);
   mocks.validate.mockResolvedValue({});
   mocks.buildInfo.mockResolvedValue({ proposal: true });
+  mocks.wallet.buildInfo = mocks.buildInfo;
 });
 
 describe("DRep registration, when the wallet does not sign", () => {
@@ -208,5 +220,133 @@ describe("Creating a governance action", () => {
     await renderCreate({});
 
     expect(lastStatusModal().cancelText).toBe("Go to Dashboard");
+  });
+
+  describe("after a failure", () => {
+    const surveyTxId = surveyFixture.txId;
+    const survey = {
+      data: {
+        txId: surveyTxId,
+        surveyIndex: 0,
+        metadataLabel: 17,
+        payloadCborHex: surveyFixture.dbSyncRowCborHex,
+      },
+    };
+    // The survey ends in epoch 500, the action's last voting epoch.
+    const epochParams = { epoch_no: 494, gov_action_lifetime: 6 };
+    const rateLimited = new AxiosError("Too many", "ERR_BAD_REQUEST", undefined, undefined, { status: 429 } as never);
+
+    // The confirm step as it opens: it makes the file and its hash once.
+    const openConfirmStep = async (values: Record<string, unknown> = {}) => {
+      const hook = renderHook(() => useCreateGovernanceActionForm(vi.fn()), {
+        wrapper: withForm({
+          governance_action_type: GovernanceActionType.InfoAction,
+          storingURL: "https://x.io/a.jsonld",
+          ...values,
+        }),
+      });
+      await act(async () => {
+        await hook.result.current.generateMetadata().catch(() => undefined);
+      });
+      return hook;
+    };
+    const tryAgain = async () => {
+      const modal = lastStatusModal();
+      expect(modal.buttonText).toBe("Try again");
+      await act(async () => {
+        modal.onSubmit?.();
+      });
+    };
+
+    it("submits again when Try again is pressed", async () => {
+      mocks.submit.mockRejectedValueOnce("user declined").mockResolvedValueOnce("tx");
+      const { result } = await openConfirmStep();
+      await act(async () => {
+        await result.current.createGovernanceAction();
+      });
+      await tryAgain();
+
+      expect(mocks.submit).toHaveBeenCalledTimes(2);
+      expect(lastStatusModal().status).toBe("success");
+    });
+
+    it("recovers once the survey answers, though its check failed as the step opened", async () => {
+      mocks.epochParams = epochParams;
+      mocks.apiGet.mockRejectedValue(rateLimited);
+      const { result } = await openConfirmStep({ surveyTxId });
+      await act(async () => {
+        await result.current.createGovernanceAction();
+      });
+      expect(mocks.submit).not.toHaveBeenCalled();
+
+      mocks.apiGet.mockResolvedValue(survey);
+      mocks.submit.mockResolvedValue("tx");
+      await tryAgain();
+
+      const { hash } = mocks.validate.mock.lastCall![0];
+      expect(hash).toMatch(/^[0-9a-f]{64}$/);
+      expect(mocks.buildInfo).toHaveBeenCalledWith({ hash, url: "https://x.io/a.jsonld" });
+      expect(lastStatusModal().status).toBe("success");
+    });
+
+    it("names the hash it checked when the stored file does not match", async () => {
+      mocks.epochParams = epochParams;
+      mocks.apiGet.mockRejectedValueOnce(rateLimited).mockResolvedValue(survey);
+      mocks.validate.mockResolvedValue({ status: "INVALID_HASH" });
+      const { result } = await openConfirmStep({ surveyTxId });
+      await act(async () => {
+        await result.current.createGovernanceAction();
+      });
+
+      const { hash } = mocks.validate.mock.lastCall![0];
+      expect(lastStatusModal().metadataAnchor).toEqual({ url: "https://x.io/a.jsonld", hash });
+    });
+
+    it("waits for the epoch parameters instead of failing the survey check", async () => {
+      mocks.epochParams = undefined;
+      mocks.ensureEpochParams.mockResolvedValue(epochParams);
+      mocks.apiGet.mockResolvedValue(survey);
+      mocks.submit.mockResolvedValue("tx");
+      const { result } = await openConfirmStep({ surveyTxId });
+      await act(async () => {
+        await result.current.createGovernanceAction();
+      });
+
+      expect(lastStatusModal().status).toBe("success");
+    });
+
+    it("builds with the wallet connected now, not the one the step opened with", async () => {
+      mocks.buildInfo.mockRejectedValue(new Error("account changed"));
+      const { rerender, result } = await openConfirmStep();
+      await act(async () => {
+        await result.current.createGovernanceAction();
+      });
+
+      const reconnected = vi.fn(async () => ({ proposal: true }));
+      mocks.wallet.buildInfo = reconnected;
+      mocks.submit.mockResolvedValue("tx");
+      rerender();
+      await tryAgain();
+
+      expect(reconnected).toHaveBeenCalledTimes(1);
+      expect(lastStatusModal().status).toBe("success");
+    });
+
+    it("makes the file when Download is pressed, or says why it cannot", async () => {
+      mocks.epochParams = epochParams;
+      mocks.apiGet.mockRejectedValue(rateLimited);
+      const { result } = await openConfirmStep({ surveyTxId });
+      await act(async () => {
+        await result.current.onClickDownloadJson();
+      });
+      expect(downloadJson).not.toHaveBeenCalled();
+      expect(mocks.addErrorAlert).toHaveBeenCalledWith(expect.stringContaining("Too many"));
+
+      mocks.apiGet.mockResolvedValue(survey);
+      await act(async () => {
+        await result.current.onClickDownloadJson();
+      });
+      expect(downloadJson).toHaveBeenCalledTimes(1);
+    });
   });
 });

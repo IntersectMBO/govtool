@@ -32,13 +32,14 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 vi.mock("@/config/env", () => ({ env: { VITE_NETWORK_FLAG: "0" } }));
-vi.mock("@utils", () => ({
+vi.mock("@utils", async () => ({
+  generateAnchor: (
+    await vi.importActual<typeof import("@/utils/generateAnchor")>("@/utils/generateAnchor")
+  ).generateAnchor,
   PROTOCOL_PARAMS_KEY: "params",
   NETWORK_INFO_KEY: "network",
   WALLET_LS_KEY: "wallet",
   checkIsMaintenanceOn: mocks.maintenance,
-  generateAnchor: (url: string, hash: string) =>
-    CSL.Anchor.new(CSL.URL.new(url), CSL.AnchorDataHash.from_hex(hash)),
   getItemFromLocalStorage: (key: string) => mocks.storage.get(key),
   setItemToLocalStorage: (key: string, value: unknown) => {
     mocks.setItem(key);
@@ -496,6 +497,50 @@ describe("a wallet that connected", () => {
     );
     expect(mocks.captureException).toHaveBeenCalledExactlyOnceWith(quota);
     mocks.setItem.mockReset();
+  });
+});
+
+describe("a transaction with nothing to submit", () => {
+  it("is refused before the wallet signs, even with an unregistered stake key", async () => {
+    const wallet = await connect({ registered: false });
+    await expect(
+      act(() =>
+        wallet.hook.result.current.buildSignSubmitConwayCertTx({
+          type: "createGovAction",
+        })),
+    ).rejects.toThrow("errors.appCannotCreateTransaction");
+
+    expect(wallet.api.signTx).not.toHaveBeenCalled();
+    expect(wallet.api.submitTx).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it("stops at a governance action builder that failed, before the wallet signs", async () => {
+    const wallet = await connect();
+    // A locked wallet refuses its reward address, so no proposal can be made.
+    Object.assign(wallet.api, {
+      getRewardAddresses: vi.fn(async () => {
+        throw new Error("Wallet is locked");
+      }),
+    });
+    const { current } = wallet.hook.result;
+    // What the create form does: build, then submit what was built.
+    await expect(
+      act(async () => {
+        const govActionBuilder = await current.buildNewInfoGovernanceAction({
+          hash: "ab".repeat(32),
+          url: "https://example.com/action.jsonld",
+        });
+        await current.buildSignSubmitConwayCertTx({
+          govActionBuilder,
+          type: "createGovAction",
+        });
+      }),
+    ).rejects.toThrow("Wallet is locked");
+
+    expect(wallet.api.signTx).not.toHaveBeenCalled();
+    expect(wallet.api.submitTx).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
   });
 });
 

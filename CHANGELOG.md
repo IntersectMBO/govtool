@@ -62,6 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A governance action reads as closed, with no vote button, from the start of its expiry epoch, when voting closes, and Home's "Ends this epoch" counts the actions whose voting closes at the end of the current epoch, with closed actions left out of its active count [Issue 4353](https://github.com/IntersectMBO/govtool/issues/4353)
 - A hard fork's Details tab shows the previous governance action when that action's index is 0, instead of leaving it out
 - Opening another governance action from an action's page (search, a notification, back or forward) shows that action, instead of keeping the first one on screen beside the second one's vote form
 - Choosing another stake key without reloading shows that key's voting power, not the previous key's

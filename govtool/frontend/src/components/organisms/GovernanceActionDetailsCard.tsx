@@ -94,7 +94,8 @@ export const GovernanceActionDetailsCard = ({
     useGetGovernanceActionRecordQuery(
       proposal.status ? "" : `${proposal.txHash}#${proposal.index}`,
     );
-  // A decided action, or one past its expiry epoch, takes no more votes.
+  // A decided action, or one that has reached its expiry epoch, takes no more
+  // votes.
   const phase = actionPhase(
     { ...proposal, status: proposal.status ?? record?.status },
     typeof epochParams?.epoch_no === "number" ? epochParams.epoch_no : undefined,

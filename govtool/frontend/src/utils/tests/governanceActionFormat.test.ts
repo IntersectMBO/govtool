@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import type { GovernanceActionRecord } from "@/models";
 
 import {
+  actionPhase,
   decidedStatus,
+  lastVotingEpoch,
   timeLeft,
   treasuryTotal,
   voteBar,
@@ -151,5 +153,32 @@ describe("decidedStatus", () => {
     expect(
       decidedStatus({ status: status({}), status_times: times({}) }),
     ).toBeUndefined();
+  });
+});
+
+describe("lastVotingEpoch", () => {
+  it("is the epoch before the expiry epoch, when the ledger stops taking votes", () => {
+    expect(lastVotingEpoch(675)).toBe(674);
+  });
+});
+
+describe("actionPhase", () => {
+  it("is live up to the epoch before its expiry epoch", () => {
+    expect(actionPhase({ expiryEpochNo: 675 }, 674)).toBe("live");
+  });
+
+  it("is closed from the start of its expiry epoch", () => {
+    expect(actionPhase({ expiryEpochNo: 675 }, 675)).toBe("closed");
+    expect(actionPhase({ expiryEpochNo: 675 }, 676)).toBe("closed");
+  });
+
+  it("stays live while the current epoch is unknown", () => {
+    expect(actionPhase({ expiryEpochNo: 675 }, undefined)).toBe("live");
+  });
+
+  it("names a decided action's outcome before looking at the epoch", () => {
+    expect(
+      actionPhase({ expiryEpochNo: 675, status: status({ ratified_epoch: 674 }) }, 674),
+    ).toBe("ratified");
   });
 });

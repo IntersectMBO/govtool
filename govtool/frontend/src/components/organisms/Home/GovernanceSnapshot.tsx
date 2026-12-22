@@ -13,7 +13,7 @@ import {
 import { getProposalTypeLabel } from "@utils";
 import { ds, RADIUS } from "@/consts/designTokens";
 
-import { decidedStatus } from "@/utils/governanceActionFormat";
+import { actionPhase, decidedStatus, lastVotingEpoch } from "@/utils/governanceActionFormat";
 import { trustedDocumentText } from "@/utils/outcomeDetails";
 
 const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
@@ -24,14 +24,17 @@ const Metric = ({
   label,
   value,
   caption,
+  dataTestId,
 }: {
   bg: string;
   dot: string;
   label: string;
   value: ReactNode;
   caption: string;
+  dataTestId: string;
 }) => (
   <Box
+    data-testid={dataTestId}
     sx={{
       backgroundColor: bg,
       borderRadius: `${RADIUS.lg}px`,
@@ -113,9 +116,21 @@ export const GovernanceSnapshot = () => {
   const isDecidedKnown = !areDecidedActionsLoading && !isDecidedActionsError;
   const epoch = epochParams?.epoch_no ?? undefined;
 
-  const typeCount = new Set(liveProposals.map((proposal) => proposal.type)).size;
+  // The list keeps an action in its expiry epoch until the backend marks it
+  // expired. Its card already says voting has closed, so it is not counted.
+  const inVoting = liveProposals.filter(
+    (proposal) => actionPhase(proposal, epoch) === "live",
+  );
+  const inVotingTotal = liveProposalsTotal - (liveProposals.length - inVoting.length);
+
+  const typeCount = new Set(inVoting.map((proposal) => proposal.type)).size;
+  // Voting closes at the start of the expiry epoch, so the actions that end
+  // this epoch expire in the next one.
   const closingThisEpoch = liveProposals.filter(
-    (proposal) => epoch !== undefined && proposal.expiryEpochNo === epoch,
+    ({ expiryEpochNo }) =>
+      epoch !== undefined &&
+      typeof expiryEpochNo === "number" &&
+      lastVotingEpoch(expiryEpochNo) === epoch,
   ).length;
   const now = Date.now();
   const recentlyRatified = decidedActions.filter((action) => {
@@ -134,7 +149,7 @@ export const GovernanceSnapshot = () => {
     trustedDocumentText(metadata, latest?.title, metadata?.data?.title) ??
     (latest ? getProposalTypeLabel(latest.type) : undefined);
 
-  const votingOn = liveProposals[0];
+  const votingOn = inVoting[0];
 
   return (
     <Box
@@ -178,13 +193,15 @@ export const GovernanceSnapshot = () => {
         <Metric
           bg={ds.primary["50"]}
           caption={isLiveKnown ? t("landing.snapshot.acrossTypes", { count: typeCount }) : ""}
+          dataTestId="snapshot-active-actions"
           dot={ds.primary["600"]}
           label={t("landing.snapshot.activeActions")}
-          value={isLiveKnown ? liveProposalsTotal : "—"}
+          value={isLiveKnown ? inVotingTotal : "—"}
         />
         <Metric
           bg={ds.warning["50"]}
-          caption={isLiveKnown ? t("landing.snapshot.ofInVoting", { total: liveProposalsTotal }) : ""}
+          caption={isLiveKnown ? t("landing.snapshot.ofInVoting", { total: inVotingTotal }) : ""}
+          dataTestId="snapshot-closing-this-epoch"
           dot={ds.orange["600"]}
           label={t("landing.snapshot.closingThisEpoch")}
           value={isLiveKnown && epoch !== undefined ? closingThisEpoch : "—"}
@@ -192,6 +209,7 @@ export const GovernanceSnapshot = () => {
         <Metric
           bg="#ECFDF3"
           caption={t("landing.snapshot.lastThirtyDays")}
+          dataTestId="snapshot-recently-ratified"
           dot={ds.success["600"]}
           label={t("landing.snapshot.recentlyRatified")}
           value={isDecidedKnown ? recentlyRatified : "—"}

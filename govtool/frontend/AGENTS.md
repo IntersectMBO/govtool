@@ -384,7 +384,9 @@ buildSignSubmitConwayCertTx returns undefined, with no error, while another
 transaction is pending, though its type says Promise<string>. Check for
 undefined. It throws when given no certificate, vote or proposal builder, and
 the governance action builders throw when they cannot make the proposal, so a
-failed builder never reaches the wallet.
+failed builder never reaches the wallet. Update Committee is the exception
+until issue 4373: it adds members in unawaited callbacks, so a bad member key
+leaves the proposal without that member instead of throwing.
 The context default is {}, so a component outside CardanoProvider fails with "x
 is not a function" rather than a provider error. Consume it through useCardano.
 pdf-ui calls builders by name through its walletAPI prop, and nothing

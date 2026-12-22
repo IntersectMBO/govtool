@@ -15,6 +15,8 @@ import 'highlight.js/styles/github.css';
 import hljs from 'highlight.js';
 import { useTheme } from '@emotion/react';
 import { fadedPurple, primaryBlue } from '@/consts/colors';
+import { MarkdownImage } from '@/components/atoms/MarkdownImage';
+import { rehypeLinkedImages } from '@/utils/markdownLinkedImages';
 
 // List of Markdown tags that we want to consider for format
 const markdownTags = [
@@ -430,11 +432,24 @@ const MarkdownTypography = ({ content, testId, onLinkClick }) => {
             sx={{ '& > :last-child': { marginBottom: '0 !important' } }}
         >
             <ReactMarkdown
-                components={typographyComponents}
+                components={{
+                    ...typographyComponents,
+                    // An image loads from its author's host only when the
+                    // reader asks, as in GovTool's own markdown.
+                    img: ({ src, alt, 'data-link-href': href }) => (
+                        <MarkdownImage
+                            alt={alt}
+                            href={href}
+                            onLinkClick={onLinkClick}
+                            src={src}
+                        />
+                    ),
+                }}
                 key={testId}
                 rehypePlugins={[
                     rehypeRaw,
                     [rehypeSanitize, sanitizeSchema],
+                    rehypeLinkedImages,
                     rehypeKatex,
                 ]}
                 // A single $ is a currency sign in proposals; math needs $$.

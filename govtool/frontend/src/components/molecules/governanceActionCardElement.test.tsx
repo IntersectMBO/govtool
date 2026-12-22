@@ -39,6 +39,21 @@ describe("GovernanceActionCardElement", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps a linked image's load button out of its link, and links the image once loaded", () => {
+    const { container } = render(
+      <GovernanceActionCardElement
+        label="Abstract"
+        text="[![chart](https://img.example/chart.png)](https://site.example/report)"
+        isMarkdown
+      />,
+    );
+
+    expect(container.querySelector("a button")).toBeNull();
+    fireEvent.click(screen.getByTestId("markdown-image-button"));
+    expect(container.querySelector("a img")).toHaveAttribute("src", "https://img.example/chart.png");
+    expect(container.querySelector("a")).toHaveAttribute("href", "https://site.example/report");
+  });
+
   it("loads an image in the text only when asked", () => {
     const { container } = render(
       <GovernanceActionCardElement

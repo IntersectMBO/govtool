@@ -10,6 +10,7 @@ import "./tableMarkdown.css";
 
 import { Typography, Tooltip, CopyButton, TooltipProps } from "@atoms";
 import { MarkdownImage } from "@/components/atoms/MarkdownImage";
+import { rehypeLinkedImages } from "@/utils/markdownLinkedImages";
 import { removeMarkdown } from "@/utils";
 import { markdownLineBreaks } from "@/utils/markdownLineBreaks";
 import { ICONS } from "@/consts";
@@ -137,8 +138,12 @@ export const GovernanceActionCardElement = ({
       renderMarkdownText({ children: markdownChildren }),
     br: () => <br />,
     // The author's image loads only when the user asks.
-    img: ({ src, alt }: React.ImgHTMLAttributes<HTMLImageElement>) => (
-      <MarkdownImage alt={alt} src={src} />
+    img: ({
+      src,
+      alt,
+      "data-link-href": href,
+    }: React.ImgHTMLAttributes<HTMLImageElement> & { "data-link-href"?: string }) => (
+      <MarkdownImage alt={alt} href={href} src={src} />
     ),
   };
 
@@ -153,7 +158,7 @@ export const GovernanceActionCardElement = ({
           [remarkMath, { singleDollarTextMath: false }],
           remarkGfm,
         ]}
-        rehypePlugins={[rehypeKatex]}
+        rehypePlugins={[rehypeKatex, rehypeLinkedImages]}
       >
         {formattedText}
       </Markdown>

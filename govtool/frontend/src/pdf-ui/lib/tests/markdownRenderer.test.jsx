@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import '@/i18n';
 import MarkdownTypography from '../markdownRenderer';
 
 const renderMarkdown = (content) =>
@@ -56,6 +57,33 @@ describe('MarkdownTypography', () => {
         expect(container.querySelector('sup')).toHaveTextContent('th');
         expect(container.querySelector('sub')).toHaveTextContent('2');
         expect(container.querySelector('del')).toHaveTextContent('gone');
+    });
+
+    it('loads an image only when asked, a linked one included', () => {
+        const container = renderMarkdown(
+            [
+                '![chart](https://img.example/chart.png)',
+                '<img src="https://img.example/raw.png" alt="raw">',
+                '[![logo](https://img.example/logo.png)](https://site.example)',
+            ].join('\n\n')
+        );
+
+        expect(container.querySelector('img')).toBeNull();
+        expect(container.querySelector('a button')).toBeNull();
+        const buttons = screen.getAllByTestId('markdown-image-button');
+        expect(buttons).toHaveLength(3);
+        buttons.forEach((button) => fireEvent.click(button));
+        expect(
+            [...container.querySelectorAll('img')].map((img) => img.getAttribute('src'))
+        ).toEqual([
+            'https://img.example/chart.png',
+            'https://img.example/raw.png',
+            'https://img.example/logo.png',
+        ]);
+        expect(container.querySelector('a img').closest('a')).toHaveAttribute(
+            'href',
+            'https://site.example/'
+        );
     });
 
     it('leaves single dollar signs as text', () => {

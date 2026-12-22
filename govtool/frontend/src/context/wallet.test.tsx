@@ -545,6 +545,20 @@ describe("a transaction with nothing to submit", () => {
 });
 
 describe("wallet disconnect", () => {
+  it("clears what the browser kept about the wallet, whatever starts the disconnect", async () => {
+    const wallet = await connect();
+    localStorage.setItem("govtool_notifications_e1ab", "{}");
+    localStorage.setItem("govtool_recent_searches", "[]");
+    localStorage.setItem("list_view:/dreps", "{}");
+    await act(async () => {
+      await wallet.hook.result.current.disconnectWallet();
+    });
+    expect(localStorage.getItem("govtool_notifications_e1ab")).toBeNull();
+    expect(localStorage.getItem("govtool_recent_searches")).toBeNull();
+    expect(localStorage.getItem("list_view:/dreps")).toBe("{}");
+    localStorage.clear();
+  });
+
   it("clears the DRep identity so the next wallet cannot inherit it", async () => {
     const wallet = await connect();
     expect(wallet.hook.result.current.dRepID).toBe(

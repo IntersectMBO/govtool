@@ -323,8 +323,8 @@ utils/profileMenu.ts, or go to the dashboard where no avatar is shown (phones).
 Switch wallet disconnects, reloads and then reopens the wallet chooser
 (hooks/useConnectedWallet.ts): several queries are keyed without the stake key,
 so only a reload drops the old wallet's data, and enable does nothing while a
-wallet is enabled. Disconnect and Switch wallet also clear the browser storage
-tied to a wallet (the notification stores, the DRep welcome flag and recent
+wallet is enabled. Every disconnect (disconnectWallet in context/wallet.tsx,
+whatever starts it) also clears the browser storage tied to a wallet (the notification stores, the DRep welcome flag and recent
 searches), listed by prefix in utils/walletStorage.ts; a new store of that kind
 takes its prefix from there and a row in the privacy policy's storage table
 (docs/docs/legal/privacy-policy.md).
@@ -332,8 +332,10 @@ takes its prefix from there and a row in the privacy policy's storage table
 Nothing loads from another host before the user asks for something from it:
 mapDtoToDrep requests no DRep image (a page that shows one loads it from
 imageUrl), drepSearchPhraseProcessor asks handle.me nothing about a phrase that
-is already a DRep id, images in an action's markdown render through
-atoms/MarkdownImage, which loads them on click, and Chatwoot's SDK loads on the
+starts with "drep" in any case, images in an action's markdown and in the
+forum's (pdf-ui lib/markdownRenderer.jsx) render through atoms/MarkdownImage,
+which loads them on click (utils/markdownLinkedImages.ts keeps a linked
+image's button out of its link), and Chatwoot's SDK loads on the
 first Feedback click (context/chatwootContext.tsx). A new request to another
 host also goes in the privacy policy's third-party content.
 

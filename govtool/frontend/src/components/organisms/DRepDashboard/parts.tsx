@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { useSnackbar } from "@/context/snackbar";
 import { ds, PILL_TONES, RADIUS, SHADOWS, type PillTone } from "@/consts/designTokens";
 import type { ActionOutcome } from "@/utils/drepDashboard";
+import { safeUrl } from "@/utils/safeUrl";
 
 // Small pieces the DRep dashboard tabs share.
 
@@ -63,16 +64,7 @@ export const timeAgo = (time?: string | number | null) => {
   return Number.isNaN(date.getTime()) ? "" : formatDistanceToNowStrict(date, { addSuffix: true });
 };
 
-/** Only http(s) URLs become links. */
-export const safeUrl = (value?: string | null) => {
-  if (!value) return undefined;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" || url.protocol === "http:" ? url.href : undefined;
-  } catch {
-    return undefined;
-  }
-};
+export { safeUrl };
 
 export const OUTCOME_TONES: Record<ActionOutcome, PillTone> = {
   active: "primary",

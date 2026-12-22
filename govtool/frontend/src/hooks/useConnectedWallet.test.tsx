@@ -69,27 +69,22 @@ describe("useWalletBalance", () => {
 });
 
 describe("disconnecting", () => {
-  it("clears what the browser kept about the wallet once the user confirms", async () => {
-    localStorage.setItem("govtool_notifications_e1ab", "{}");
-    localStorage.setItem("govtool_recent_searches", "[]");
+  it("disconnects and reloads once the user confirms", async () => {
     const { result } = renderHook(() => useDisconnectWallet(), { wrapper: wrap(client()) });
     result.current.confirmDisconnect();
-    expect(localStorage.getItem("govtool_notifications_e1ab")).not.toBeNull();
+    expect(mocks.disconnectWallet).not.toHaveBeenCalled();
 
     const { onConfirm } = mocks.openModal.mock.calls[0][0].state;
     await act(async () => {
       await onConfirm();
     });
     expect(mocks.disconnectWallet).toHaveBeenCalled();
-    expect(localStorage.getItem("govtool_notifications_e1ab")).toBeNull();
-    expect(localStorage.getItem("govtool_recent_searches")).toBeNull();
     expect(reload).toHaveBeenCalled();
   });
 });
 
 describe("switching wallets", () => {
   it("reloads like a disconnect, so no data of the old wallet survives", async () => {
-    localStorage.setItem("govtool_notifications_e1ab", "{}");
     const { result } = renderHook(() => useDisconnectWallet(), { wrapper: wrap(client()) });
     await act(async () => {
       await result.current.switchWallet();
@@ -97,7 +92,6 @@ describe("switching wallets", () => {
     expect(mocks.disconnectWallet).toHaveBeenCalled();
     expect(reload).toHaveBeenCalled();
     expect(mocks.openModal).not.toHaveBeenCalled();
-    expect(localStorage.getItem("govtool_notifications_e1ab")).toBeNull();
   });
 
   it("opens the wallet chooser once after that reload", async () => {

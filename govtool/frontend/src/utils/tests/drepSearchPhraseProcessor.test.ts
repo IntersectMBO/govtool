@@ -27,6 +27,16 @@ describe("dRepSearchPhraseProcessor", () => {
     expect(getAdaHandleCIP105DRepId).not.toHaveBeenCalled();
   });
 
+  it("reads an upper-case DRep id, and asks handle.me nothing about a phrase starting with drep in any case", async () => {
+    const cip105 = encodeCIP129Identifier({ txID: KEY_HASH, bech32Prefix: "drep" });
+    await expect(dRepSearchPhraseProcessor(cip105.toUpperCase())).resolves.toBe(KEY_HASH);
+    await Promise.all(
+      ["DRep Alice", "DReps", "Drep", "DREP"].map((phrase) =>
+        expect(dRepSearchPhraseProcessor(phrase)).resolves.toBe(phrase)),
+    );
+    expect(getAdaHandleCIP105DRepId).not.toHaveBeenCalled();
+  });
+
   it("resolves a handle to the DRep it names", async () => {
     getAdaHandleCIP105DRepId.mockResolvedValue("drep1resolved");
     await expect(dRepSearchPhraseProcessor("$someone")).resolves.toBe("drep1resolved");

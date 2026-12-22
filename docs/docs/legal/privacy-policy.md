@@ -4,7 +4,7 @@ description: How GovTool handles personal and technical data when you use gov.to
 
 # Privacy Policy
 
-**Last updated: 17 December 2026**
+**Last updated: 22 December 2026**
 
 This Privacy Policy explains what data is processed when you use Cardano GovTool, and how. GovTool is an open-source, non-custodial application for taking part in Cardano on-chain governance. GovTool was initially developed by IntersectMBO. Since September 1st 2026, GovTool is operationally owned and made available by Sireto BV ("**Sireto**", "**we**", "**us**").
 
@@ -82,9 +82,9 @@ Like most websites, GovTool's servers automatically log requests. Logs include y
 ### 9. Third-party content
 
 * GovTool loads its font from **Google Fonts**, so your browser connects to Google's servers, which receive your IP address.
-* GovTool loads images and files stored on IPFS (for example DRep images) through an **IPFS gateway**, which receives your IP address.
+* GovTool loads files stored on IPFS (for example a vote rationale or a survey) through an **IPFS gateway**, which receives your IP address.
 * DRep images hosted elsewhere load from the address the DRep chose when a page shows them (for example the DRep Directory), so that host receives your IP address.
-* Images in a Governance Action's text load from the host its author chose only when you press to load them.
+* Images in a Governance Action's text, and in proposals, budget proposals and comments in Proposals and Budget Proposals, load from the host their author chose only when you press to load them.
 * The home page lists the latest posts of the GovTool newsletter, read from **newsletter.gov.tools** on each visit, which receives your IP address. If you sign up, the email address you enter goes to that site, which emails you a link to confirm.
 * GovTool looks up ADA handles at **Handle.me** (api.handle.me): a search that starts with `$`, a name or handle typed in the DRep Directory search, and a payment or receiving address typed in a form, to check whether it is a handle. Handle.me receives that text and your IP address.
 * Some documentation pages embed videos or files from **Loom** and **Google Drive**. When you view those pages, those services receive your IP address and may set their own cookies.

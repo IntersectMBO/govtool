@@ -103,6 +103,7 @@ import { GovernanceActionType } from "@/types/governanceAction";
 import { env } from "@/config/env";
 import { isExpectedWalletError } from "@/utils/walletConnect";
 import { walletErrorReason } from "@/utils/walletErrorReason";
+import { clearWalletStorage } from "@/utils/walletStorage";
 import { getUtxos } from "./getUtxos";
 import { useAppContext, useModal, useSnackbar } from ".";
 import {
@@ -636,6 +637,9 @@ const CardanoProvider = (props: Props) => {
   const disconnectWallet = useCallback(async () => {
     removeItemFromLocalStorage(`${WALLET_LS_KEY}_name`);
     removeItemFromLocalStorage(`${WALLET_LS_KEY}_stake_key`);
+    // Every disconnect, whatever starts it, forgets what the browser kept
+    // about the wallet (utils/walletStorage.ts).
+    clearWalletStorage();
     setWalletApi(undefined);
     setAddress(undefined);
     setStakeKey(undefined);

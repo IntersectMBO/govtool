@@ -1,34 +1,34 @@
-import { useState } from "react";
+import { MouseEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Box, ButtonBase } from "@mui/material";
 import { Image as ImageIcon } from "lucide-react";
 
 import { ds, RADIUS } from "@/consts/designTokens";
+import { safeUrl } from "@/utils/safeUrl";
 
-const hostOf = (src?: string) => {
-  try {
-    const url = new URL(src ?? "");
-    return url.protocol === "https:" || url.protocol === "http:" ? url.host : undefined;
-  } catch {
-    return undefined;
-  }
+type Props = {
+  src?: string;
+  alt?: string;
+  /** The link around the image (utils/markdownLinkedImages.ts), followed once it has loaded. */
+  href?: string;
+  onLinkClick?: (href: string, event: MouseEvent<HTMLAnchorElement>) => void;
 };
-
-type Props = { src?: string; alt?: string };
 
 /**
  * An image in an action's markdown, which its author can host anywhere. It
  * loads only when the user asks, so opening the page sends nothing to the
  * author's host. An image without a loadable address shows its description.
  */
-export const MarkdownImage = ({ src, alt }: Props) => {
+export const MarkdownImage = ({ src, alt, href, onLinkClick }: Props) => {
   const { t } = useTranslation();
   const [isShown, setIsShown] = useState(false);
-  const host = hostOf(src);
+  const imageUrl = safeUrl(src);
+  const host = imageUrl ? new URL(imageUrl).host : undefined;
+  const link = safeUrl(href);
 
   if (!host) return alt ? <span>{alt}</span> : null;
   if (isShown) {
-    return (
+    const image = (
       <Box
         alt={alt ?? ""}
         component="img"
@@ -36,6 +36,11 @@ export const MarkdownImage = ({ src, alt }: Props) => {
         sx={{ display: "block", height: "auto", maxWidth: "100%" }}
       />
     );
+    return link ? (
+      <a href={link} onClick={onLinkClick ? (event) => onLinkClick(link, event) : undefined}>
+        {image}
+      </a>
+    ) : image;
   }
   return (
     <ButtonBase

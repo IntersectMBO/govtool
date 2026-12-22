@@ -228,6 +228,16 @@ describe("DRepDashboard", () => {
     expect(screen.getByTestId("profile-stub")).toHaveTextContent("enteredFromWithinApp");
   });
 
+  it("shows the epoch table when the DRep's vote on a still open action predates it", () => {
+    mocks.app = { ...mocks.app, epochParams: { epoch_no: 20 } };
+    mocks.votes = [voted("c", "yes", 11)];
+    mocks.actions = [record("c")];
+    renderAt("/dashboard?tab=activity");
+    const table = screen.getByTestId("drep-activity-epochs");
+    expect(within(table).queryByText("No activity data yet")).not.toBeInTheDocument();
+    expect(within(table).getAllByText("100%")).toHaveLength(8);
+  });
+
   it("holds the activity figures until the DRep record has loaded", () => {
     mocks.dRep = undefined;
     renderAt("/dashboard?tab=activity");

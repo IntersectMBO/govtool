@@ -172,7 +172,9 @@ unknown.
 The Activity tab's epoch table rates each epoch by the actions open in it that
 the DRep had voted on by the end of that epoch (`epochActivity`); its Votes
 Cast column counts the votes cast in the epoch. A vote is placed in the epoch
-`/drep/getVotes` gives it.
+`/drep/getVotes` gives it, and that route serves only the DRep's latest vote on
+each action, so a changed vote counts from the epoch of the change and the
+epochs before it read that action as not voted.
 
 ## Read today, without a backend change
 

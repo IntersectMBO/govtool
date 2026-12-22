@@ -361,7 +361,9 @@ const EpochTable = ({ data }: { data: DashboardData }) => {
       8,
     )
     : [];
-  const hasActivity = rows.some((row) => row.votes > 0);
+  // An epoch with no vote cast can still read up to 100%, from votes cast
+  // earlier on actions that stayed open.
+  const hasActivity = rows.some((row) => row.votes > 0 || (row.participation ?? 0) > 0);
   return (
     <Panel testId="drep-activity-epochs" title={t("drepDashboard.activity.epochs.title")} titleId="drep-epochs-title">
       {!hasActivity ? (

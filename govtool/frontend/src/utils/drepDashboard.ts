@@ -252,14 +252,12 @@ export const epochActivity = (
     key: recordKey(record),
     ...votingWindow(record, currentEpoch),
   }));
-  // The epoch each action was first voted on. A vote that was changed later
-  // carries the later epoch, so the earlier epochs read it as not yet voted.
+  // The epoch of the DRep's vote on each action. /drep/getVotes keeps only
+  // the latest vote per action, so a changed vote counts from the epoch of
+  // the change, and the epochs before it read that action as not voted.
   const votedIn = new Map<string, number>();
   votes.forEach((row) => {
-    if (!row.vote) return;
-    const key = voteKey(row);
-    const epoch = votedIn.get(key);
-    votedIn.set(key, epoch === undefined ? row.vote.epochNo : Math.min(epoch, row.vote.epochNo));
+    if (row.vote) votedIn.set(voteKey(row), row.vote.epochNo);
   });
   return Array.from(
     { length: Math.max(0, currentEpoch - last + 1) },

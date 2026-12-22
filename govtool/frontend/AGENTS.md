@@ -309,7 +309,10 @@ Connecting goes through organisms/Modal/ChooseWalletModal and
 molecules/WalletOption: wallet.tsx's enable wrapper still opens its own modals,
 and WalletOption replaces them once enable settles with the walletConnection
 modal (organisms/WalletConnect: checking then a summary, or the failure read
-from the error text by utils/walletConnect.ts). Its close button keeps
+from the error text by utils/walletConnect.ts). The wrapper also reports each
+failure to Sentry unless isExpectedWalletError says it is the user's choice or
+their wallet's state, so callers catch the rejection and report nothing. Its
+close button keeps
 confirm-modal-button, which the E2E login clicks (with several stake keys it
 waits for /my/stake-key instead, then dismisses the modal Continue opens); Disconnect opens the
 disconnectWallet modal (confirm-disconnect-button). The avatar opens the profile

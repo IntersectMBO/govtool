@@ -1,3 +1,5 @@
+import { walletErrorReason } from "@/utils/walletErrorReason";
+
 // Helpers for the wallet connection states. wallet.tsx reports a failed
 // connection as text, so the state is read from it.
 
@@ -20,6 +22,25 @@ export const classifyWalletError = (error?: string | null): WalletErrorKind => {
   if (/declin|reject|refus|denied|user\s+cancel/i.test(text)) return { kind: "declined" };
   if (/CIP-?(30|90|95)|does not support/i.test(text)) return { kind: "unsupported" };
   return { kind: "generic" };
+};
+
+// CIP-30 APIError codes: Refused and AccountChange.
+const EXPECTED_CODES = [-3, -4];
+
+/**
+ * True when connecting failed because of the user's choice or their wallet's
+ * state, which they are told about. Anything else may be a bug.
+ */
+export const isExpectedWalletError = (cause: unknown): boolean => {
+  // A bug's message can name what the patterns look for, such as "cip95".
+  if (cause instanceof TypeError) return false;
+  const code = (cause as { code?: number } | null | undefined)?.code;
+  if (code !== undefined && EXPECTED_CODES.includes(code)) return true;
+  const reason = walletErrorReason(cause);
+  return (
+    /account changed|no account set/i.test(reason) ||
+    classifyWalletError(reason).kind !== "generic"
+  );
 };
 
 const LABELS: Record<string, string> = {

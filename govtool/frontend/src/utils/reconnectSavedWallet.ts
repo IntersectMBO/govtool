@@ -1,7 +1,7 @@
-// Reconnects the wallet saved from an earlier visit. When the wallet refuses
-// (wrong network, a cancelled prompt, no account set), the enable wrapper in
-// useCardano has already disconnected it and told the user why, then rethrows;
-// left unhandled, that rejection only reaches Sentry as noise.
+// Reconnects the wallet saved from an earlier visit. When that fails, enable in
+// useCardano has already disconnected the wallet, told the user why and sent
+// anything but an expected refusal to Sentry, then rethrows; left unhandled,
+// that rejection would reach Sentry again, refusals included.
 export const reconnectSavedWallet = async (
   enable: (walletName: string) => Promise<unknown>,
   walletName: string,
@@ -9,6 +9,6 @@ export const reconnectSavedWallet = async (
   try {
     await enable(walletName);
   } catch {
-    // Already shown to the user.
+    // Already shown to the user, and reported unless expected.
   }
 };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { classifyWalletError, networkLabel } from "../walletConnect";
+import { classifyWalletError, isExpectedWalletError, networkLabel } from "../walletConnect";
 
 describe("classifyWalletError", () => {
   it("reads the network mismatch message", () => {
@@ -29,6 +29,29 @@ describe("classifyWalletError", () => {
   it("falls back to a generic failure", () => {
     expect(classifyWalletError("No addresses found")).toEqual({ kind: "generic" });
     expect(classifyWalletError(undefined)).toEqual({ kind: "generic" });
+  });
+});
+
+describe("isExpectedWalletError", () => {
+  it("expects refusals, account states and unsupported wallets", () => {
+    [
+      { code: -3, info: "no thanks" },
+      { code: -4 },
+      "user canceled connection",
+      new Error("User Rejected"),
+      "account changed",
+      "no account set",
+      new Error("Your wallet does not support CIP-30 extensions."),
+    ].forEach((cause) => expect(isExpectedWalletError(cause)).toBe(true));
+  });
+
+  it("does not expect bugs or wallet internal errors", () => {
+    [
+      new TypeError("Cannot read properties of undefined (reading 'cip95')"),
+      { code: -2, info: "requestStakingCredHex is null" },
+      new Error("Action canceled due to maintenance mode."),
+      undefined,
+    ].forEach((cause) => expect(isExpectedWalletError(cause)).toBe(false));
   });
 });
 

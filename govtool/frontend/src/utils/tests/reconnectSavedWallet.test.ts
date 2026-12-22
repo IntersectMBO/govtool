@@ -9,7 +9,7 @@ describe("reconnectSavedWallet", () => {
     expect(enable).toHaveBeenCalledWith("lace");
   });
 
-  it("settles when the wallet refuses, so nothing reaches Sentry", async () => {
+  it("settles when the wallet refuses, leaving no unhandled rejection", async () => {
     const enable = vi
       .fn()
       .mockRejectedValue({ status: "ERROR", error: "user canceled connection" });

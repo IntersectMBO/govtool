@@ -31,7 +31,7 @@ To be able to vote, you will need to connect your wallet to GovTool, and registe
     5. Governance Action description
     6. Share button
     7. Voting buttons
-    8. "Show Votes" will show you the latest votes on this Action
+    8. The votes cast so far on this Action, by DReps, SPOs and the Constitutional Committee
     9. After you click "Vote", you can optionally "Provide context about your vote": an off-chain rationale for your vote (up to 10,000 characters, stored as CIP-100 JSON-LD). You can let GovTool pin this data to IPFS for you ("GovTool pins data to IPFS"), or download it and store it yourself ("Download and store yourself") and paste its public URL.
 
     **Governance Action Detail Page** This is where you can see all the details of any Governance Action.

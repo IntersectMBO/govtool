@@ -6,6 +6,7 @@ import { Browser, expect, Locator, Page } from "@playwright/test";
 import { actionRecordMetadata, actionRecordProposal, actionRecordType } from "@types";
 import GovernanceActionHistoryDetailsPage from "./governanceActionHistoryDetailsPage";
 import { isMobile } from "@helpers/mobile";
+import { openSortMenu } from "@helpers/sortMenu";
 import extractExpiryDateFromText from "@helpers/extractExpiryDateFromText";
 import { createNewPageWithWallet, injectLogger } from "@helpers/page";
 import { testWallet } from "lib/wallet/testWallets";
@@ -96,9 +97,17 @@ export default class GovernanceActionHistoryPage {
 
   // Filter rows are buttons in the sidebar, named after their label
   // without spaces ("Info Action" → InfoAction-checkbox).
+  // Each click builds the filter from the selection on screen, so a click
+  // made before the last one shows is lost. Status rows report aria-checked
+  // and type rows aria-pressed; wait for that to change before the next.
   async clickCheckboxByNames(names: string[]) {
     for (const name of names) {
-      await this.page.getByTestId(`${name.replace(/ /g, "")}-checkbox`).click();
+      const row = this.page.getByTestId(`${name.replace(/ /g, "")}-checkbox`);
+      const state =
+        (await row.getAttribute("role")) === "checkbox" ? "aria-checked" : "aria-pressed";
+      const before = await row.getAttribute(state);
+      await row.click();
+      await expect(row).not.toHaveAttribute(state, before ?? "");
     }
   }
 
@@ -198,11 +207,8 @@ export default class GovernanceActionHistoryPage {
     );
 
     // The sort menu closes after each choice, so reopen it when needed.
-    const radio = this.page.getByTestId(this.getSortTestId(sortOption));
-    if (!(await radio.isVisible())) {
-      await this.sortBtn.click();
-    }
-    await radio.click();
+    await openSortMenu(this.sortBtn);
+    await this.page.getByTestId(this.getSortTestId(sortOption)).click();
 
     const response = await responsePromise;
     const actionRecordProposalList: actionRecordProposal[] = await response.json();
@@ -272,6 +278,12 @@ export default class GovernanceActionHistoryPage {
       }
       return status.includes(statusType);
     });
+    // The pill shows the last stage reached: an action ratified and then
+    // enacted reads "Enacted" beside a Ratified date, and the Ratified filter
+    // lists it.
+    if ((await proposalCard.locator('[data-testid$="-Ratified-date"]').count()) > 0) {
+      actionRecordStatus.push("Ratified");
+    }
     return actionRecordStatus.some((status) => filters.includes(status));
   }
 

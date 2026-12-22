@@ -53,6 +53,7 @@ import {
   getCurrentUrl,
   isWalletOnlyPath,
 } from "@utils";
+import { reconnectSavedWallet } from "@/utils/reconnectSavedWallet";
 import { TopBanners } from "./components/organisms/TopBanners";
 import { DashboardHome } from "./pages/DashboardHome";
 import { GovernanceActionHistoryPage } from "./pages/GovernanceActionHistory";
@@ -96,7 +97,7 @@ export default () => {
 
       while (Date.now() - startTime < timeout) {
         if (isWalletAvailable()) {
-          enable(walletName);
+          reconnectSavedWallet(enable, walletName);
           return;
         }
         // eslint-disable-next-line no-await-in-loop
@@ -116,7 +117,7 @@ export default () => {
     if (!walletName) return;
 
     if (isWalletAvailable()) {
-      enable(walletName);
+      reconnectSavedWallet(enable, walletName);
     } else {
       waitForWalletExtension();
     }

@@ -101,6 +101,8 @@ import { buildAuxiliaryData } from "@/cip179/csl";
 import { AutomatedVotingOptionDelegationId } from "@/types/automatedVotingOptions";
 import { GovernanceActionType } from "@/types/governanceAction";
 import { env } from "@/config/env";
+import { isExpectedWalletError } from "@/utils/walletConnect";
+import { walletErrorReason } from "@/utils/walletErrorReason";
 import { getUtxos } from "./getUtxos";
 import { useAppContext, useModal, useSnackbar } from ".";
 import {
@@ -477,12 +479,11 @@ const CardanoProvider = (props: Props) => {
 
   const enable = useCallback(
     async (name: string) => {
-      setIsEnableLoading(name);
-      await checkIsMaintenanceOn();
-
       // TODO: use .getSupportedExtensions() to check if wallet supports CIP-95
       if (!isEnabled && name) {
+        setIsEnableLoading(name);
         try {
+          await checkIsMaintenanceOn();
           // Check that this wallet supports CIP-95 connection
           if (!window.cardano[name].supportedExtensions) {
             throw new Error(t("errors.walletNoCIP30Support"));
@@ -506,9 +507,6 @@ const CardanoProvider = (props: Props) => {
                 data: window.cardano[name],
               });
               return enabledWalletApi;
-            })
-            .catch((e) => {
-              throw e.info;
             });
           await getChangeAddress(enabledApi);
           await getUsedAddresses(enabledApi);
@@ -618,7 +616,8 @@ const CardanoProvider = (props: Props) => {
           // eslint-disable-next-line no-throw-literal
           throw {
             status: "ERROR",
-            error: `${e ?? t("errors.somethingWentWrong")}`,
+            error: walletErrorReason(e) || t("errors.somethingWentWrong"),
+            cause: e,
           };
         } finally {
           setIsEnableLoading(null);
@@ -1755,18 +1754,46 @@ function useCardano() {
 
   const enable = useCallback(
     async (walletName: string) => {
+      let result: Awaited<ReturnType<typeof context.enable>>;
       try {
-        const isSanchoInfoShown = getItemFromLocalStorage(
-          `${NETWORK_INFO_KEY}_${walletName}`,
-        );
+        result = await context.enable(walletName);
+        // TODO: type error
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      } catch (e: any) {
+        // Every connection goes through here, so this is the one place that
+        // reports a failure; callers only need to handle the rejection.
+        if (!isExpectedWalletError(e.cause)) {
+          Sentry.captureException(
+            e.cause instanceof Error ? e.cause : new Error(e.error),
+          );
+        }
+        await context.disconnectWallet();
+        navigate(PATHS.home);
+        openModal({
+          type: "statusModal",
+          state: {
+            status: "warning",
+            message: e.error,
+            onSubmit: () => {
+              closeModal();
+            },
+            title: t("modals.common.oops"),
+            dataTestId: "wallet-connection-error-modal",
+          },
+        });
+        throw e;
+      }
 
-        const result = await context.enable(walletName);
-        if (!result.error) {
-          closeModal();
-          if (result.stakeKey) {
-            addSuccessAlert(t("alerts.walletConnected"), 3000);
-          }
-          if (!isSanchoInfoShown) {
+      if (!result.error) {
+        closeModal();
+        if (result.stakeKey) {
+          addSuccessAlert(t("alerts.walletConnected"), 3000);
+        }
+        // The wallet is connected by now: failing to read or save whether this
+        // notice was shown must not disconnect it.
+        try {
+          const networkInfoKey = `${NETWORK_INFO_KEY}_${walletName}`;
+          if (!getItemFromLocalStorage(networkInfoKey)) {
             openModal({
               type: "statusModal",
               state: {
@@ -1792,28 +1819,12 @@ function useCardano() {
                 buttonText: t("ok"),
               },
             });
-            setItemToLocalStorage(`${NETWORK_INFO_KEY}_${walletName}`, true);
+            setItemToLocalStorage(networkInfoKey, true);
           }
-          return result;
+        } catch (e) {
+          Sentry.captureException(e);
         }
-        // TODO: type error
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      } catch (e: any) {
-        await context.disconnectWallet();
-        navigate(PATHS.home);
-        openModal({
-          type: "statusModal",
-          state: {
-            status: "warning",
-            message: e?.error?.replace("Error: ", ""),
-            onSubmit: () => {
-              closeModal();
-            },
-            title: t("modals.common.oops"),
-            dataTestId: "wallet-connection-error-modal",
-          },
-        });
-        throw e;
+        return result;
       }
     },
     [context, closeModal, addSuccessAlert, t, openModal, networkName, navigate],

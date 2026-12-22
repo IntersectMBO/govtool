@@ -6,7 +6,7 @@ export type SubmissionError =
 
 // Only the user declining: a node or the wallet refusing a transaction
 // ("rejected by node", CIP-30's "Refused") is a failure, not a cancel.
-const USER_DECLINED = /user\s*(declin|reject|cancel|denied)|declined/i;
+export const USER_DECLINED = /user\s*(declin|reject|cancel|denied)|declined/i;
 
 const textOf = (error: unknown): string => {
   if (error === undefined || error === null) return "";

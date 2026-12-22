@@ -9,6 +9,7 @@ import {
 
 import { getEnactedProposalDetails } from "@services";
 import { useDelegateTodRep } from "@/hooks/useDelegateToDrep";
+import en from "@/i18n/locales/en.json";
 import { CardanoProvider, useCardano } from "./wallet";
 
 const mocks = vi.hoisted(() => ({
@@ -20,6 +21,10 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   transactionStatus: vi.fn(async () => ({ transactionConfirmed: true })),
   walletErrorModal: vi.fn(),
+  maintenance: vi.fn(),
+  openModal: vi.fn(),
+  setItem: vi.fn(),
+  captureException: vi.fn(),
   useCardano: (() => undefined) as () => unknown,
   appContext: {
     epochParams: undefined as unknown,
@@ -31,12 +36,14 @@ vi.mock("@utils", () => ({
   PROTOCOL_PARAMS_KEY: "params",
   NETWORK_INFO_KEY: "network",
   WALLET_LS_KEY: "wallet",
-  checkIsMaintenanceOn: vi.fn(),
+  checkIsMaintenanceOn: mocks.maintenance,
   generateAnchor: (url: string, hash: string) =>
     CSL.Anchor.new(CSL.URL.new(url), CSL.AnchorDataHash.from_hex(hash)),
   getItemFromLocalStorage: (key: string) => mocks.storage.get(key),
-  setItemToLocalStorage: (key: string, value: unknown) =>
-    mocks.storage.set(key, value),
+  setItemToLocalStorage: (key: string, value: unknown) => {
+    mocks.setItem(key);
+    mocks.storage.set(key, value);
+  },
   removeItemFromLocalStorage: (key: string) => mocks.storage.delete(key),
   getPubDRepID: async () => ({
     dRepID: key.to_public().hash().to_hex(),
@@ -58,7 +65,7 @@ vi.mock("@consts", () => ({
 }));
 vi.mock(".", () => ({
   useAppContext: () => ({ networkName: "Preview", ...mocks.appContext }),
-  useModal: () => ({ openModal: vi.fn(), closeModal: vi.fn() }),
+  useModal: () => ({ openModal: mocks.openModal, closeModal: vi.fn() }),
   useSnackbar: () => ({ addSuccessAlert: vi.fn() }),
   useCardano: () => mocks.useCardano(),
 }));
@@ -73,7 +80,7 @@ vi.mock("./pendingTransaction", () => ({
 vi.mock("@sentry/react", () => ({
   addBreadcrumb: vi.fn(),
   setTag: vi.fn(),
-  captureException: vi.fn(),
+  captureException: mocks.captureException,
 }));
 
 // Public deterministic test key and fabricated UTxO; never use on a live network.
@@ -411,6 +418,84 @@ describe("delegating to a DRep by its hash", () => {
     expect(
       (isScriptBased ? dRep.to_script_hash() : dRep.to_key_hash())?.to_hex(),
     ).toBe(hash);
+  });
+});
+
+describe("a wallet that fails to connect", () => {
+  const connectFailing = async (enable: () => Promise<unknown>) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubGlobal("cardano", {
+      fixture: { supportedExtensions: [{ cip: 95 }], enable },
+    });
+    const { result } = renderHook(() => useCardano(), {
+      wrapper: CardanoProvider,
+    });
+    let error: unknown;
+    await act(async () => {
+      error = await result.current.enable("fixture").catch((e) => e);
+    });
+    return { result, error };
+  };
+  const shownMessage = () => mocks.openModal.mock.lastCall?.[0].state.message;
+
+  it.each([
+    ["a refusal", { code: -3, info: "no thanks" }, "no thanks"],
+    ["a changed account", { code: -4, info: "account changed" }, "account changed"],
+    ["a cancelled prompt", new Error("user canceled connection"), "user canceled connection"],
+  ])("shows %s without reporting it", async (_name, reason, message) => {
+    await connectFailing(() => Promise.reject(reason));
+    expect(shownMessage()).toBe(message);
+    expect(mocks.captureException).not.toHaveBeenCalled();
+  });
+
+  it("does not report a wallet on the wrong network", async () => {
+    await connectFailing(async () => ({
+      getChangeAddress: async () => address.to_hex(),
+      getUsedAddresses: async () => [address.to_hex()],
+      getExtensions: async () => [{ cip: 95 }],
+      getNetworkId: () => Promise.reject(new Error(
+        en.errors.tryingConnectTo
+          .replace("{{networkFrom}}", "testnet")
+          .replace("{{networkTo}}", "mainnet"),
+      )),
+    }));
+    expect(mocks.captureException).not.toHaveBeenCalled();
+  });
+
+  it("shows and reports a bug once, even one that names CIP-95", async () => {
+    const bug = new TypeError("Cannot read properties of undefined (reading 'cip95')");
+    const { result } = await connectFailing(() => Promise.reject(bug));
+    expect(shownMessage()).toBe(bug.message);
+    expect(mocks.captureException).toHaveBeenCalledExactlyOnceWith(bug);
+    expect(result.current.isEnableLoading).toBeNull();
+  });
+
+  it("explains and reports a failed maintenance check, and lets the user try again", async () => {
+    const failure = new Error("Action canceled due to maintenance mode.");
+    mocks.maintenance.mockRejectedValueOnce(failure);
+    const { result } = await connectFailing(async () => ({}));
+    expect(shownMessage()).toBe(failure.message);
+    expect(mocks.captureException).toHaveBeenCalledExactlyOnceWith(failure);
+    expect(result.current.isEnableLoading).toBeNull();
+  });
+});
+
+describe("a wallet that connected", () => {
+  it("stays connected when the network notice cannot be saved", async () => {
+    const quota = new Error("QuotaExceededError");
+    mocks.storage.delete("network_fixture");
+    mocks.setItem.mockImplementation((storageKey: string) => {
+      if (storageKey === "network_fixture") throw quota;
+    });
+    const wallet = await connect();
+    expect(wallet.hook.result.current.isEnabled).toBe(true);
+    expect(mocks.openModal).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        state: expect.objectContaining({ dataTestId: "wallet-connection-error-modal" }),
+      }),
+    );
+    expect(mocks.captureException).toHaveBeenCalledExactlyOnceWith(quota);
+    mocks.setItem.mockReset();
   });
 });
 

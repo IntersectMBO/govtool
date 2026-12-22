@@ -11,6 +11,9 @@ describe("adaToLovelace", () => {
     ["9000000", "9000000000000"],
     ["007.25", "7250000"],
     [" 12 ", "12000000"],
+    // The forum stores its amounts as numbers.
+    [929, "929000000"],
+    [1.005, "1005000"],
   ])("reads %s ada as %s lovelace", (ada, lovelace) => {
     expect(adaToLovelace(ada)).toBe(lovelace);
   });
@@ -40,6 +43,11 @@ describe("adaAmountValidation", () => {
   it("is the treasury withdrawal amount's check", () => {
     const { amount } = GOVERNANCE_ACTION_FIELDS[GovernanceActionType.TreasuryWithdrawals];
     expect(amount?.rules?.validate).toBe(adaAmountValidation);
+  });
+
+  it("keeps amount-input as the field's test id, whatever its label says", () => {
+    const { amount } = GOVERNANCE_ACTION_FIELDS[GovernanceActionType.TreasuryWithdrawals];
+    expect(amount?.testId).toBe("amount");
   });
 });
 

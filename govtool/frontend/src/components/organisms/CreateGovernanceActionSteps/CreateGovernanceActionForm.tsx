@@ -88,6 +88,7 @@ export const CreateGovernanceActionForm = ({
       .filter(([key]) => keys.includes(key))
       .map(([key, field]) => {
         const fieldProps = {
+          dataTestId: field.testId ? `${field.testId}-input` : undefined,
           helpfulText: field.tipI18nKey ? t(field.tipI18nKey) : undefined,
           key,
           label: t(field.labelI18nKey),

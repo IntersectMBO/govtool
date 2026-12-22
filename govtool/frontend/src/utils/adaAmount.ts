@@ -7,12 +7,13 @@ const ADA_AMOUNT = /^(\d+)(?:\.(\d{1,6}))?$/;
 const MAX_SUPPLY_LOVELACE = BigInt("45000000000000000");
 
 /**
- * The lovelace string of an amount typed in ada, worked out on the digits so
- * no float rounding reaches the ledger. Throws on anything else, a comma
- * included: "1,000" could mean one thousand or one.
+ * The lovelace string of an amount in ada, typed or as the forum stores it (a
+ * number), worked out on the digits so no float rounding reaches the ledger.
+ * Throws on anything else, a comma included: "1,000" could mean one thousand
+ * or one.
  */
-export const adaToLovelace = (ada: string): string => {
-  const match = ADA_AMOUNT.exec(ada.trim());
+export const adaToLovelace = (ada: string | number): string => {
+  const match = ADA_AMOUNT.exec(String(ada).trim());
   if (!match) throw new Error(`Invalid ada amount: ${ada}`);
   const lovelace = `${match[1]}${(match[2] ?? "").padEnd(6, "0")}`;
   return lovelace.replace(/^0+(?=\d)/, "");

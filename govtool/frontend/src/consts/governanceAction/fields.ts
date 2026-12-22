@@ -201,6 +201,8 @@ export const GOVERNANCE_ACTION_FIELDS: GovernanceActionFields = {
       placeholderI18nKey:
         "createGovernanceAction.fields.declarations.amount.placeholder",
       tipI18nKey: "createGovernanceAction.fields.declarations.amount.tip",
+      // The label's "(ada)" would make it amount-(ada)-input.
+      testId: "amount",
       rules: {
         required: {
           value: true,

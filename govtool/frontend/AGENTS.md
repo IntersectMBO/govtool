@@ -409,8 +409,14 @@ pendingTransaction.delegate and reads the delegation query entry keyed by that
 transaction to tell confirmed from not confirmed. The Abstain and No Confidence
 options still call delegate directly.
 
-wallet.test.tsx covers vote and certificate submission, but not the guardrail
-script path nor any governance action builder. Check those on tests/devnet.
+The guardrail script, its redeemers and collateral are per transaction: the
+treasury and parameter change builders clear them first, and the next
+buildSignSubmitConwayCertTx call takes and clears them whatever its outcome,
+so submit a treasury proposal before any other transaction.
+
+wallet.test.tsx covers vote and certificate submission and the treasury
+builder's guardrail script, but no other governance action builder. Check
+those on tests/devnet, whose constitution names no guardrail script.
 
 ## pdf-ui
 

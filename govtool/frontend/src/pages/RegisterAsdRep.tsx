@@ -95,14 +95,14 @@ export const RegisterAsdRep = () => {
 
   if (!voter)
     return (
-      <CenteredBoxPageWrapper pageTitle={pageTitle} hideBox>
+      <CenteredBoxPageWrapper onClickBackToDashboard={leave} pageTitle={pageTitle} hideBox>
         <CircularProgress />
       </CenteredBoxPageWrapper>
     );
 
   if (voter.isRegisteredAsDRep && !isConfirming)
     return (
-      <CenteredBoxPageWrapper pageTitle={pageTitle}>
+      <CenteredBoxPageWrapper onClickBackToDashboard={leave} pageTitle={pageTitle}>
         <WrongRouteInfo
           title={t(`registration.alreadyRegistered.title`)}
           description={t(`registration.alreadyRegistered.description`)}

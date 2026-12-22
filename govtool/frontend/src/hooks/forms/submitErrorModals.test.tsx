@@ -12,6 +12,7 @@ import { useEditDRepInfoForm } from "./useEditDRepInfoForm";
 import { useRegisterAsdRepForm } from "./useRegisterAsdRepForm";
 
 const mocks = vi.hoisted(() => ({
+  epochParams: { epoch_no: 600, gov_action_lifetime: 6 } as Record<string, number> | undefined,
   apiGet: vi.fn(),
   buildInfo: vi.fn(),
   closeModal: vi.fn(),
@@ -28,7 +29,7 @@ vi.mock("react-router", async (importOriginal) => ({
 vi.mock("@context", () => ({
   useAppContext: () => ({
     cExplorerBaseUrl: "https://cexplorer.io",
-    epochParams: { epoch_no: 600, gov_action_lifetime: 6 },
+    epochParams: mocks.epochParams,
   }),
   useCardano: () => ({
     buildDRepRegCert: vi.fn(async () => "cert"),
@@ -76,7 +77,10 @@ const lastStatusModal = (): ModalState => {
 };
 
 beforeEach(() => {
-  Object.values(mocks).forEach((mock) => mock.mockReset());
+  mocks.epochParams = { epoch_no: 600, gov_action_lifetime: 6 };
+  Object.values(mocks).forEach((mock) => {
+    if (typeof mock === "function") mock.mockReset();
+  });
   mocks.validate.mockResolvedValue({});
   mocks.buildInfo.mockResolvedValue({ proposal: true });
 });
@@ -153,26 +157,42 @@ describe("Creating a governance action", () => {
     expect(mocks.submit).not.toHaveBeenCalled();
   });
 
-  it("offers Edit when the action's fields do not build", async () => {
-    await renderCreate({ governance_action_type: GovernanceActionType.NewConstitution });
+  it.each([
+    ["the action's fields do not build", () => {}, GovernanceActionType.NewConstitution],
+    ["the wallet is locked", () => mocks.buildInfo.mockRejectedValue(new Error("Can not get reward address")), GovernanceActionType.InfoAction],
+  ])("offers Try again and Back to edit when %s, since either can be the cause", async (_, arrange, type) => {
+    arrange();
+    const { setStep } = await renderCreate({ governance_action_type: type });
 
-    expect(lastStatusModal().buttonText).toBe("Back to edit");
+    const modal = lastStatusModal();
+    expect(modal.buttonText).toBe("Try again");
+    expect(modal.cancelText).toBe("Back to edit");
+    expect(modal.message).not.toMatch(/fail the same way/);
+    modal.onCancel?.();
+    expect(setStep).toHaveBeenCalledWith(3);
     expect(mocks.submit).not.toHaveBeenCalled();
   });
 
-  it("never asks the wallet to sign when the builder returns nothing", async () => {
-    mocks.buildInfo.mockResolvedValue(undefined);
-    await renderCreate({});
-
-    expect(mocks.submit).not.toHaveBeenCalled();
-    expect(lastStatusModal().buttonText).toBe("Back to edit");
-  });
-
-  it("still offers Try again when the survey cannot be reached", async () => {
-    mocks.apiGet.mockRejectedValue(new AxiosError("Network Error", "ERR_NETWORK"));
+  it.each([
+    ["cannot be reached", () => mocks.apiGet.mockRejectedValue(new AxiosError("Network Error", "ERR_NETWORK"))],
+    ["answers 429", () => mocks.apiGet.mockRejectedValue(new AxiosError("Too many", "ERR_BAD_REQUEST", undefined, undefined, { status: 429 } as never))],
+    ["answers 408", () => mocks.apiGet.mockRejectedValue(new AxiosError("Timeout", "ERR_BAD_REQUEST", undefined, undefined, { status: 408 } as never))],
+    ["is asked before the epoch parameters load", () => { mocks.epochParams = undefined; }],
+  ])("still offers Try again when the survey %s", async (_, arrange) => {
+    arrange();
     await renderCreate({ surveyTxId: "ab".repeat(32) }, { withHash: false });
 
     expect(lastStatusModal().buttonText).toBe("Try again");
+  });
+
+  it.each([
+    ["does not exist", () => mocks.apiGet.mockRejectedValue(new AxiosError("Not found", "ERR_BAD_REQUEST", undefined, undefined, { status: 404 } as never))],
+    ["is not a survey GovTool can show", () => mocks.apiGet.mockResolvedValue({ data: { txId: "cd".repeat(32), surveyIndex: 0, metadataLabel: 17, payloadCborHex: "" } })],
+  ])("offers Edit when the linked survey %s", async (_, arrange) => {
+    arrange();
+    await renderCreate({ surveyTxId: "ab".repeat(32) }, { withHash: false });
+
+    expect(lastStatusModal().buttonText).toBe("Back to edit");
   });
 
   it("still offers Try again when the wallet declines", async () => {

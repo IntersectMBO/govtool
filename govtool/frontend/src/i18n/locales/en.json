@@ -2375,6 +2375,8 @@
       "failedTitle": "Submission failed",
       "failedBody": "Your Governance Action could not be submitted. Your details are still on this page, so you can try again.",
       "reason": "Details: {{reason}}",
+      "buildFailedTitle": "Your Governance Action could not be prepared",
+      "buildFailedBody": "GovTool could not build the transaction. A locked wallet or a network problem can cause this, and so can a detail of your Governance Action. Your details are still on this page, so you can try again or go back to edit them.",
       "invalidTitle": "Check your Governance Action",
       "invalidBody": "Something in your Governance Action's details stops it from being submitted, so trying again would fail the same way. Edit the details, then submit again.",
       "edit": "Back to edit",

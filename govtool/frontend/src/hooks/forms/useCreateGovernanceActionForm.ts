@@ -43,6 +43,21 @@ import {
 
 import { useValidateMutation } from "../mutations";
 
+// A survey link the user has to change: every try fails the same way.
+class SurveyLinkProblem extends Error {}
+
+// A 4xx the backend would answer again: not a timeout or a rate limit.
+const isLastingClientError = (error: unknown) => {
+  const status = isAxiosError(error) ? error.response?.status : undefined;
+  return (
+    status !== undefined &&
+    status >= 400 &&
+    status < 500 &&
+    status !== 408 &&
+    status !== 429
+  );
+};
+
 export type CreateGovernanceActionValues = {
   references?: { uri: string }[];
   storeData?: boolean;
@@ -124,7 +139,7 @@ export const useCreateGovernanceActionForm = (
       const normalized = surveyTxId?.trim().toLowerCase();
       if (!normalized) return;
       if (!/^[0-9a-f]{64}$/.test(normalized)) {
-        throw new Error(
+        throw new SurveyLinkProblem(
           "Survey transaction hash must be 64 hexadecimal characters",
         );
       }
@@ -141,13 +156,17 @@ export const useCreateGovernanceActionForm = (
       );
       const actionExpiration =
         epochParams.epoch_no + epochParams.gov_action_lifetime + 1;
-      const definition = decodeDefinition(
-        data,
-        { txId: normalized, index: 0 },
-        actionExpiration,
-      );
-      const renderabilityProblem = getRenderabilityProblem(definition);
-      if (renderabilityProblem) throw new Error(renderabilityProblem);
+      let renderabilityProblem: string | null;
+      try {
+        renderabilityProblem = getRenderabilityProblem(
+          decodeDefinition(data, { txId: normalized, index: 0 }, actionExpiration),
+        );
+      } catch (error) {
+        throw new SurveyLinkProblem(
+          error instanceof Error ? error.message : String(error),
+        );
+      }
+      if (renderabilityProblem) throw new SurveyLinkProblem(renderabilityProblem);
     },
     [epochParams?.epoch_no, epochParams?.gov_action_lifetime],
   );
@@ -361,8 +380,7 @@ export const useCreateGovernanceActionForm = (
   const onSubmit = useCallback(
     async (data: CreateGovernanceActionValues) => {
       let validation: ValidateMetadataResult<unknown> | undefined;
-      // Set while checking what the form holds (the survey link, the action's
-      // fields): a failure there repeats on every retry, so it offers Edit.
+      // Which check failed decides what the error modal offers.
       let stage: "survey" | "metadata" | "build" | "wallet" = "survey";
 
       try {
@@ -383,11 +401,6 @@ export const useCreateGovernanceActionForm = (
 
         stage = "build";
         const govActionBuilder = await buildTransaction(data);
-        // The wallet's builders return nothing when they fail. Without a
-        // proposal the wallet would sign a transaction that only pays a fee.
-        if (!govActionBuilder) {
-          throw new Error(t("errors.appCannotCreateTransaction"));
-        }
         stage = "wallet";
         const result = await buildSignSubmitConwayCertTx({
           govActionBuilder,
@@ -397,13 +410,12 @@ export const useCreateGovernanceActionForm = (
         if (result) showSuccessModal(result);
       } catch (error: unknown) {
         const failure = readSubmissionError(error);
-        // The survey read failing on the network or the server is worth
-        // another try; any other survey or builder failure is the form's.
-        const isUnreachable =
-          isAxiosError(error) &&
-          (!error.response || error.response.status >= 500);
-        const isFormProblem =
-          stage === "build" || (stage === "survey" && !isUnreachable);
+        // Only a survey link that fails the same way on every try asks for an
+        // edit alone. Epoch parameters still loading, the network, a timeout
+        // or a rate limit are worth another try.
+        const isSurveyLinkProblem =
+          stage === "survey" &&
+          (error instanceof SurveyLinkProblem || isLastingClientError(error));
 
         if (failure.kind === "metadata") {
           openModal({
@@ -418,7 +430,7 @@ export const useCreateGovernanceActionForm = (
               onCancel: backToDashboard,
             },
           });
-        } else if (isFormProblem) {
+        } else if (isSurveyLinkProblem) {
           const body = t("createGA.modals.invalidBody");
           openModal({
             type: "statusModal",
@@ -444,6 +456,28 @@ export const useCreateGovernanceActionForm = (
             }),
             title: t("errors.insufficientBalanceTitle"),
             dataTestId: "create-governance-action-error-modal",
+          });
+        } else if (stage === "build") {
+          // A builder fails on a locked wallet or the network as well as on
+          // the action's fields, so this offers both ways out.
+          const body = t("createGA.modals.buildFailedBody");
+          openModal({
+            type: "statusModal",
+            state: {
+              status: "warning",
+              title: t("createGA.modals.buildFailedTitle"),
+              message: failure.text
+                ? `${body}\n\n${t("createGA.modals.reason", { reason: failure.text })}`
+                : body,
+              buttonText: t("createGA.modals.tryAgain"),
+              cancelText: t("createGA.modals.edit"),
+              dataTestId: "create-governance-action-error-modal",
+              onSubmit: () => {
+                closeModal();
+                retry.current?.(data);
+              },
+              onCancel: backToForm,
+            },
           });
         } else {
           const isCancelled = failure.kind === "cancelled";

@@ -24,6 +24,10 @@ describe("dRepSearchPhraseProcessor", () => {
     await expect(dRepSearchPhraseProcessor(cip105)).resolves.toBe(KEY_HASH);
     await expect(dRepSearchPhraseProcessor(cip105Script)).resolves.toBe(KEY_HASH);
     await expect(dRepSearchPhraseProcessor(cip129)).resolves.toBe(KEY_HASH);
+    // A DRep's public key: 32 bytes, so neither length of id.
+    const publicKey = "cd".repeat(32);
+    const drepVk = encodeCIP129Identifier({ txID: publicKey, bech32Prefix: "drep_vk" });
+    await expect(dRepSearchPhraseProcessor(drepVk)).resolves.toBe(publicKey);
     expect(getAdaHandleCIP105DRepId).not.toHaveBeenCalled();
   });
 

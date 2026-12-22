@@ -79,10 +79,16 @@ const fontWeightFor = (tag) => fontWeights[tag] ?? 400;
 // Raw HTML is parsed so the tags added by preprocessContent (mark, ins, sup,
 // sub, del) render. Sanitizing right after keeps it to GitHub's allowlist,
 // so iframes, scripts, styles and event handlers are dropped. KaTeX runs
-// after the sanitizer, so its own markup is kept.
+// after the sanitizer, so its own markup is kept. A <source> would swap the
+// image the reader pressed for one from another host, so only <img> stays.
 const sanitizeSchema = {
     ...defaultSchema,
-    tagNames: [...defaultSchema.tagNames, 'mark'],
+    tagNames: [
+        ...defaultSchema.tagNames.filter(
+            (tag) => tag !== 'picture' && tag !== 'source'
+        ),
+        'mark',
+    ],
 };
 
 const symbolReplacements = (text) =>

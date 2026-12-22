@@ -58,7 +58,7 @@ describe("GovernanceActionCardElement", () => {
     const { container } = render(
       <GovernanceActionCardElement
         label="Abstract"
-        text="See ![chart](https://img.example/chart.png)"
+        text="See ![chart](https://img.example/plain.png)"
         isMarkdown
       />,
     );
@@ -67,7 +67,51 @@ describe("GovernanceActionCardElement", () => {
     fireEvent.click(screen.getByTestId("markdown-image-button"));
     expect(container.querySelector("img")).toHaveAttribute(
       "src",
-      "https://img.example/chart.png",
+      "https://img.example/plain.png",
     );
+  });
+
+  it("keeps an image loaded when the page renders again", () => {
+    const element = (
+      <GovernanceActionCardElement
+        label="Abstract"
+        text="See ![chart](https://img.example/kept.png)"
+        isMarkdown
+      />
+    );
+    const { container, rerender } = render(element);
+    fireEvent.click(screen.getByTestId("markdown-image-button"));
+    rerender(<div>{element}</div>);
+    rerender(element);
+    expect(container.querySelector("img")).toHaveAttribute("src", "https://img.example/kept.png");
+  });
+
+  it("keeps the link of an image it cannot load", () => {
+    const { container } = render(
+      <GovernanceActionCardElement
+        label="Abstract"
+        text={[
+          "[![Read the report](ipfs://bafyreport)](https://site.example/report)",
+          "[![](ipfs://bafyunnamed)](https://site.example/unnamed)",
+        ].join("\n\n")}
+        isMarkdown
+      />,
+    );
+    const [named, unnamed] = container.querySelectorAll("a");
+    expect(named).toHaveTextContent("Read the report");
+    expect(named).toHaveAttribute("href", "https://site.example/report");
+    expect(unnamed).toHaveTextContent("https://site.example/unnamed");
+  });
+
+  it("keeps an image's link that is not a web address", () => {
+    const { container } = render(
+      <GovernanceActionCardElement
+        label="Abstract"
+        text="[![Write to us](https://img.example/mail.png)](mailto:team@site.example)"
+        isMarkdown
+      />,
+    );
+    fireEvent.click(screen.getByTestId("markdown-image-button"));
+    expect(container.querySelector("img")?.closest("a")).toHaveAttribute("href", "mailto:team@site.example");
   });
 });

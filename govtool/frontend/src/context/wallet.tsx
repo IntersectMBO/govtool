@@ -117,6 +117,14 @@ interface Props {
   children: React.ReactNode;
 }
 
+type DisconnectOptions = {
+  /**
+   * Leaves what the browser keeps about the wallet (utils/walletStorage.ts)
+   * in place, for a disconnect the user did not ask for.
+   */
+  keepStorage?: boolean;
+};
+
 interface EnableResponse {
   status: string;
   stakeKey?: boolean;
@@ -223,7 +231,7 @@ type BuildSignSubmitConwayCertTxArgs = {
 
 interface CardanoContextType {
   address?: string;
-  disconnectWallet: () => Promise<void>;
+  disconnectWallet: (options?: DisconnectOptions) => Promise<void>;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   getChangeAddress: (enabledApi: CardanoApiWallet) => Promise<any>;
   enable: (walletName: string) => Promise<EnableResponse>;
@@ -634,12 +642,10 @@ const CardanoProvider = (props: Props) => {
     [getChangeAddress, isEnabled, t],
   );
 
-  const disconnectWallet = useCallback(async () => {
+  const disconnectWallet = useCallback(async ({ keepStorage = false }: DisconnectOptions = {}) => {
     removeItemFromLocalStorage(`${WALLET_LS_KEY}_name`);
     removeItemFromLocalStorage(`${WALLET_LS_KEY}_stake_key`);
-    // Every disconnect, whatever starts it, forgets what the browser kept
-    // about the wallet (utils/walletStorage.ts).
-    clearWalletStorage();
+    if (!keepStorage) clearWalletStorage();
     setWalletApi(undefined);
     setAddress(undefined);
     setStakeKey(undefined);
@@ -1788,7 +1794,9 @@ function useCardano() {
             e.cause instanceof Error ? e.cause : new Error(e.error),
           );
         }
-        await context.disconnectWallet();
+        // Nobody disconnected: a refused prompt or a failed request must not
+        // cost the user their notification settings.
+        await context.disconnectWallet({ keepStorage: true });
         navigate(PATHS.home);
         openModal({
           type: "statusModal",
@@ -1851,8 +1859,8 @@ function useCardano() {
     [context, closeModal, addSuccessAlert, t, openModal, networkName, navigate],
   );
 
-  const disconnectWallet = useCallback(async () => {
-    await context.disconnectWallet();
+  const disconnectWallet = useCallback(async (options?: DisconnectOptions) => {
+    await context.disconnectWallet(options);
   }, [context]);
 
   return { ...context, enable, disconnectWallet };

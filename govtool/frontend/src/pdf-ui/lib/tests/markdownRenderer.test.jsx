@@ -86,6 +86,36 @@ describe('MarkdownTypography', () => {
         );
     });
 
+    it('keeps an image loaded when the page renders again', () => {
+        const element = (
+            <MarkdownTypography
+                content='![kept](https://img.example/kept.png)'
+                testId='markdown'
+            />
+        );
+        const { container, rerender } = render(element);
+        fireEvent.click(screen.getByTestId('markdown-image-button'));
+        rerender(
+            <MarkdownTypography
+                content='![kept](https://img.example/kept.png)'
+                testId='markdown'
+            />
+        );
+        expect(container.querySelector('img')).not.toBeNull();
+    });
+
+    it('loads a pressed image only from the host its button named', () => {
+        const container = renderMarkdown(
+            '<picture><source srcset="https://tracker.example/p.png"><img src="https://img.example/picture.png" alt="chart"></picture>'
+        );
+        fireEvent.click(screen.getByTestId('markdown-image-button'));
+        expect(container.querySelector('img')).toHaveAttribute(
+            'src',
+            'https://img.example/picture.png'
+        );
+        expect(container.querySelector('source')).toBeNull();
+    });
+
     it('leaves single dollar signs as text', () => {
         const container = renderMarkdown(
             'Budget of $500,000 now and $250,000 later'

@@ -1,4 +1,4 @@
-import { MouseEvent, useState } from "react";
+import { MouseEvent, useReducer } from "react";
 import { useTranslation } from "react-i18next";
 import { Box, ButtonBase } from "@mui/material";
 import { Image as ImageIcon } from "lucide-react";
@@ -14,6 +14,11 @@ type Props = {
   onLinkClick?: (href: string, event: MouseEvent<HTMLAnchorElement>) => void;
 };
 
+// The addresses the user pressed, until the page reloads. They outlive the
+// component: a markdown renderer can mount it anew on every render, or reuse
+// its place for another author's image.
+const pressedUrls = new Set<string>();
+
 /**
  * An image in an action's markdown, which its author can host anywhere. It
  * loads only when the user asks, so opening the page sends nothing to the
@@ -21,13 +26,12 @@ type Props = {
  */
 export const MarkdownImage = ({ src, alt, href, onLinkClick }: Props) => {
   const { t } = useTranslation();
-  const [isShown, setIsShown] = useState(false);
+  const [, rerender] = useReducer((count: number) => count + 1, 0);
   const imageUrl = safeUrl(src);
-  const host = imageUrl ? new URL(imageUrl).host : undefined;
   const link = safeUrl(href);
 
-  if (!host) return alt ? <span>{alt}</span> : null;
-  if (isShown) {
+  if (!imageUrl) return alt ? <span>{alt}</span> : null;
+  if (pressedUrls.has(imageUrl)) {
     const image = (
       <Box
         alt={alt ?? ""}
@@ -42,10 +46,16 @@ export const MarkdownImage = ({ src, alt, href, onLinkClick }: Props) => {
       </a>
     ) : image;
   }
+  const { host } = new URL(imageUrl);
   return (
     <ButtonBase
       data-testid="markdown-image-button"
-      onClick={() => setIsShown(true)}
+      onClick={(event) => {
+        // Inside a link that also holds text, the press must not follow it.
+        event.preventDefault();
+        pressedUrls.add(imageUrl);
+        rerender();
+      }}
       sx={{
         alignItems: "center",
         border: `1px dashed ${ds.gray["300"]}`,

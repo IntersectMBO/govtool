@@ -298,6 +298,34 @@ describe('SingleGovernanceAction', () => {
         expect(screen.queryByTestId('amount-0-content')).toBeNull();
     });
 
+    it("shows a constitution's fields as typed, loading no image in them", async () => {
+        const url = 'https://x.example/![a](https://tracker.example/p.png)';
+        await renderPage(
+            treasury({
+                gov_action_type_id: 3,
+                proposal_withdrawals: [],
+                proposal_constitution_content: {
+                    data: {
+                        attributes: {
+                            prop_constitution_url: url,
+                            prop_have_guardrails_script: true,
+                            prop_guardrails_script_url: url,
+                            prop_guardrails_script_hash: '![a](https://tracker.example/p.png)',
+                        },
+                    },
+                },
+            })
+        );
+        [
+            ['new-constitution-url-content', url],
+            ['guardrails-script-url-content', url],
+            ['guardrails-script-hash-content', '![a](https://tracker.example/p.png)'],
+        ].forEach(([testId, text]) => {
+            expect(screen.getByTestId(testId)).toHaveTextContent(text);
+            expect(screen.getByTestId(testId).querySelector('img')).toBeNull();
+        });
+    });
+
     it("shows a hard fork's versions and previous action", async () => {
         await renderPage(
             treasury({

@@ -84,7 +84,7 @@ Like most websites, GovTool's servers automatically log requests. Logs include y
 * GovTool loads its font from **Google Fonts**, so your browser connects to Google's servers, which receive your IP address.
 * GovTool loads files stored on IPFS (for example a vote rationale or a survey) through an **IPFS gateway**, which receives your IP address.
 * DRep images hosted elsewhere load from the address the DRep chose when a page shows them (for example the DRep Directory), so that host receives your IP address.
-* Images in a Governance Action's text, and in proposals, budget proposals and comments in Proposals and Budget Proposals, load from the host their author chose only when you press to load them.
+* Images in a Governance Action's text, and in proposals, budget proposals and comments in Proposals and Budget Proposals, load from the host their author chose only when you press to load them. An image you have loaded then stays loaded, wherever it appears, until you reload GovTool.
 * The home page lists the latest posts of the GovTool newsletter, read from **newsletter.gov.tools** on each visit, which receives your IP address. If you sign up, the email address you enter goes to that site, which emails you a link to confirm.
 * GovTool looks up ADA handles at **Handle.me** (api.handle.me): a search that starts with `$`, a name or handle typed in the DRep Directory search, and a payment or receiving address typed in a form, to check whether it is a handle. Handle.me receives that text and your IP address.
 * Some documentation pages embed videos or files from **Loom** and **Google Drive**. When you view those pages, those services receive your IP address and may set their own cookies.
@@ -108,7 +108,7 @@ GovTool itself does not use cookies to track you across other websites. The foll
 | Scroll position and DRep Directory sort seed (session storage) | GovTool | Navigation in the current session |
 | Theme preference (local storage) | This documentation site | Remembering light/dark mode |
 
-Local and session storage stay in your browser and are not sent to us automatically. GovTool deletes the notification, DRep welcome and recent search entries when you disconnect your wallet or switch wallets. You can clear cookies and browser storage at any time in your browser settings. You can disconnect your wallet in GovTool, and you can block analytics with your browser's privacy settings or a content blocker. GovTool will keep working.
+Local and session storage stay in your browser and are not sent to us automatically. GovTool deletes the notification, DRep welcome and recent search entries when you disconnect your wallet or switch wallets, but not when a connection to your wallet fails. You can clear cookies and browser storage at any time in your browser settings. You can disconnect your wallet in GovTool, and you can block analytics with your browser's privacy settings or a content blocker. GovTool will keep working.
 
 ## Why we process data (legal bases)
 

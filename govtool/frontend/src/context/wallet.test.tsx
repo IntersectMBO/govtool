@@ -559,6 +559,25 @@ describe("wallet disconnect", () => {
     localStorage.clear();
   });
 
+  it("keeps it when a connection fails", async () => {
+    localStorage.setItem("govtool_notification_prefs_e1ab", "{}");
+    vi.stubGlobal("cardano", {
+      fixture: {
+        supportedExtensions: [{ cip: 95 }],
+        enable: async () => {
+          throw Object.assign(new Error("refused"), { info: "User declined" });
+        },
+      },
+    });
+    const { result } = renderHook(() => useCardano(), { wrapper: CardanoProvider });
+    await act(async () => {
+      await expect(result.current.enable("fixture")).rejects.toMatchObject({ status: "ERROR" });
+    });
+    expect(result.current.isEnabled).toBe(false);
+    expect(localStorage.getItem("govtool_notification_prefs_e1ab")).toBe("{}");
+    localStorage.clear();
+  });
+
   it("clears the DRep identity so the next wallet cannot inherit it", async () => {
     const wallet = await connect();
     expect(wallet.hook.result.current.dRepID).toBe(

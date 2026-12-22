@@ -19,8 +19,16 @@ export const useDelegateTodRep = () => {
 
   const [isDelegating, setIsDelegating] = useState<string | null>(null);
 
+  /**
+   * dRepId is a DRep's hash (or an automated option's id), which also keys
+   * the pending transaction; isScriptBased says which kind of DRep the hash
+   * names, so pass the DRep row's.
+   */
   const delegate = useCallback(
-    async (dRepId: string | undefined) => {
+    async (
+      dRepId: string | undefined,
+      options?: { isScriptBased?: boolean },
+    ) => {
       if (!dRepId) return;
       setIsDelegating(dRepId);
       try {
@@ -44,7 +52,7 @@ export const useDelegateTodRep = () => {
           certBuilder.add(stakeKeyRegCert);
         }
 
-        const voteDelegationCert = await buildVoteDelegationCert(dRepId);
+        const voteDelegationCert = await buildVoteDelegationCert(dRepId, options);
         certBuilder.add(voteDelegationCert);
 
         await buildSignSubmitConwayCertTx({

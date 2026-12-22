@@ -407,7 +407,10 @@ Delegating to a DRep goes through organisms/DelegationReviewDialog: it calls
 useDelegateTodRep's delegate on "Continue to wallet", then follows
 pendingTransaction.delegate and reads the delegation query entry keyed by that
 transaction to tell confirmed from not confirmed. The Abstain and No Confidence
-options still call delegate directly.
+options still call delegate directly. delegate takes the DRep's hash (drepId,
+which also keys the pending transaction) and the row's isScriptBased: a key DRep
+and a script DRep can share a hash, and without the flag the certificate names
+the key DRep.
 
 The guardrail script, its redeemers and collateral are per transaction: the
 treasury and parameter change builders clear them first, and the next

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { useTranslation } from "react-i18next";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,6 +12,7 @@ import { DRepStatus, type DRepData } from "@/models";
 import { DRepDetailsCard } from "./DRepDetailsCard";
 
 const mocks = vi.hoisted(() => ({
+  delegate: vi.fn(),
   votingPower: undefined as number | undefined,
   isVotingPowerUnavailable: false,
   validationStatus: undefined as string | undefined,
@@ -19,7 +20,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@hooks", () => ({
   useTranslation,
-  useDelegateTodRep: () => ({ delegate: vi.fn(), isDelegating: false }),
+  useDelegateTodRep: () => ({ delegate: mocks.delegate, isDelegating: false }),
   useGetAdaHolderVotingPowerQuery: () => ({
     votingPower: mocks.votingPower,
     isVotingPowerUnavailable: mocks.isVotingPowerUnavailable,
@@ -44,10 +45,22 @@ vi.mock("@/hooks/mutations", () => ({
 }));
 
 // The votes table, the delegation review and the share dialog read through
-// React Query or the wallet; they have their own tests.
+// React Query or the wallet; they have their own tests. The review keeps
+// only its confirm button, to check what the card delegates to.
 vi.mock("./DRepActivityTable", () => ({ DRepActivityTable: () => null }));
 vi.mock("./DelegationReviewDialog", () => ({
-  DelegationReviewDialog: () => null,
+  DelegationReviewDialog: ({
+    dRep: reviewed,
+    onConfirm,
+  }: {
+    dRep?: unknown;
+    onConfirm: () => void;
+  }) =>
+    (reviewed ? (
+      <button data-testid="review-confirm" onClick={onConfirm} type="button">
+        confirm
+      </button>
+    ) : null),
 }));
 vi.mock("./DRepDashboard/ShareDRepDialog", () => ({
   ShareDRepDialog: () => null,
@@ -64,12 +77,31 @@ const dRep = {
   image: null,
 } as unknown as DRepData;
 
-const renderCard = (props: { isMe?: boolean; isMyDrep?: boolean }) =>
+const renderCard = (
+  props: { isMe?: boolean; isMyDrep?: boolean },
+  dRepData: DRepData = dRep,
+) =>
   render(
     <MemoryRouter>
-      <DRepDetailsCard dRepData={dRep} isConnected {...props} />
+      <DRepDetailsCard dRepData={dRepData} isConnected {...props} />
     </MemoryRouter>,
   );
+
+describe("DRepDetailsCard delegation", () => {
+  beforeEach(() => {
+    mocks.delegate.mockClear();
+  });
+
+  it.each([false, true])(
+    "delegates by hash and says whether the DRep is a script (isScriptBased %s)",
+    async (isScriptBased) => {
+      renderCard({}, { ...dRep, isScriptBased });
+      fireEvent.click(await screen.findByTestId("delegate-button"));
+      fireEvent.click(screen.getByTestId("review-confirm"));
+      expect(mocks.delegate).toHaveBeenCalledWith(dRep.drepId, { isScriptBased });
+    },
+  );
+});
 
 describe("DRepDetailsCard document check", () => {
   it("takes no initials from a document that failed its check", async () => {

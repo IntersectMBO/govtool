@@ -246,7 +246,14 @@ interface CardanoContextType {
   }: BuildSignSubmitConwayCertTxArgs) => Promise<string>;
   buildStakeKeyRegCert: () => Promise<Certificate>;
   buildDRepRegCert: (url?: string, hash?: string) => Promise<Certificate>;
-  buildVoteDelegationCert: (vote: string) => Promise<Certificate>;
+  /**
+   * A bare 28-byte hash is a key-hash DRep unless isScriptBased says it is a
+   * script's: the two kinds can share a hash and are different DReps.
+   */
+  buildVoteDelegationCert: (
+    target: string,
+    options?: { isScriptBased?: boolean },
+  ) => Promise<Certificate>;
   buildDRepUpdateCert: (url?: string, hash?: string) => Promise<Certificate>;
   buildDRepRetirementCert: (voterDeposit: string) => Promise<Certificate>;
   buildVote: (
@@ -956,7 +963,10 @@ const CardanoProvider = (props: Props) => {
   }, [requireEpochParams, stakeKey, t]);
 
   const buildVoteDelegationCert = useCallback(
-    async (target: string): Promise<Certificate> => {
+    async (
+      target: string,
+      options?: { isScriptBased?: boolean },
+    ): Promise<Certificate> => {
       try {
         // Build Vote Delegation Certificate
         if (!stakeKey) {
@@ -975,6 +985,8 @@ const CardanoProvider = (props: Props) => {
           targetDRep = DRep.new_always_no_confidence();
         } else if (target.startsWith("drep")) {
           targetDRep = DRep.from_bech32(target);
+        } else if (options?.isScriptBased) {
+          targetDRep = DRep.new_script_hash(ScriptHash.from_hex(target));
         } else {
           targetDRep = DRep.new_key_hash(Ed25519KeyHash.from_hex(target));
         }

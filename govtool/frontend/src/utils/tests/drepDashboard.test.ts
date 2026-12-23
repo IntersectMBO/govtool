@@ -244,10 +244,58 @@ describe("epochActivity", () => {
 
   it("lists each epoch since registration, newest first", () => {
     const rows = epochActivity([vote("a", 9), vote("b", 9), vote("c", 10)], actions, 10, 9, 8);
+    // Epoch 10: a (voted in 9) and c (voted in 10) are open, both voted on.
     expect(rows).toEqual([
-      { epoch: 10, available: 2, votes: 1, participation: 50, isCurrent: true },
+      { epoch: 10, available: 2, votes: 1, participation: 100, isCurrent: true },
       { epoch: 9, available: 2, votes: 2, participation: 100, isCurrent: false },
     ]);
+  });
+
+  it("counts an action open in an epoch as voted once the DRep voted on it by that epoch's end", () => {
+    // Five actions open across 672-674, each voted on once (issue 4354: a
+    // DRep that voted on all of them read 20%, 0%, 0%).
+    const open = ["p", "q", "r", "s", "t"].map((id) => action(id, 670));
+    const votes = [vote("p", 672), vote("q", 672), vote("r", 673), vote("s", 674), vote("t", 674)];
+    const rows = epochActivity(votes, open, 674, 670, 3);
+    expect(rows.map(({ epoch, participation: rate }) => [epoch, rate])).toEqual([
+      [674, 100],
+      [673, 60],
+      [672, 40],
+    ]);
+    expect(rows.map((row) => row.votes)).toEqual([2, 1, 2]);
+  });
+
+  it("reads 100% in every epoch for a DRep that voted on each action when it opened", () => {
+    const open = [action("p", 672), action("q", 673)];
+    const rows = epochActivity([vote("p", 672), vote("q", 673)], open, 674, 672, 3);
+    expect(rows.map((row) => row.participation)).toEqual([100, 100, 100]);
+  });
+
+  it("leaves out votes with no epoch, which some providers send as 0", () => {
+    const open = [action("p", 670), action("q", 670)];
+    const rates = (from?: number) =>
+      epochActivity([vote("p", 0), vote("q", 673)], open, 674, from, 3)
+        .map((row) => row.participation);
+    expect(rates(670)).toEqual([50, 50, 0]);
+    // The registration can be unknown, or in a devnet's epoch 0.
+    expect(rates(undefined)).toEqual([50, 50, 0]);
+    expect(rates(0)).toEqual([50, 50, 0]);
+  });
+
+  it("leaves out votes from before the current registration, which retiring cancelled", () => {
+    // Voted on p in 650, retired, registered again in 654, then voted on q.
+    const open = [action("p", 650), action("q", 654)];
+    const rows = epochActivity([vote("p", 650), vote("q", 655)], open, 656, 654, 8);
+    expect(rows.map((row) => [row.epoch, row.participation])).toEqual([
+      [656, 50],
+      [655, 50],
+      [654, 0],
+    ]);
+  });
+
+  it("counts a vote cast in the epoch of the registration", () => {
+    const rows = epochActivity([vote("p", 654)], [action("p", 650)], 655, 654, 8);
+    expect(rows.map((row) => row.participation)).toEqual([100, 100]);
   });
 
   it("stops at the row limit", () => {

@@ -233,7 +233,13 @@ export const votingStreak = (votes: DashboardVote[], currentEpoch: number) => {
   return streak;
 };
 
-/** One row per epoch since registration, newest first, at most `limit`. */
+/**
+ * One row per epoch since registration, newest first, at most `limit`. An
+ * epoch's participation is the share of the actions open in it that the DRep
+ * had voted on by its end: an action stays open for several epochs but takes
+ * one vote, so counting only that epoch's votes would read 0% in the others.
+ * `votes` is the number of votes cast in the epoch.
+ */
 export const epochActivity = (
   votes: DashboardVote[],
   actions: DashboardAction[],
@@ -242,22 +248,36 @@ export const epochActivity = (
   limit: number,
 ) => {
   const last = Math.max(fromEpoch ?? -Infinity, currentEpoch - limit + 1);
-  const windows = actions.map((record) => votingWindow(record, currentEpoch));
+  const windows = actions.map((record) => ({
+    key: recordKey(record),
+    ...votingWindow(record, currentEpoch),
+  }));
+  // The epoch of the DRep's vote on each action. /drep/getVotes keeps only
+  // the latest vote per action, so a changed vote counts from the epoch of
+  // the change, and the epochs before it read that action as not voted.
+  // Left out: a vote from before the registration, which retiring cancelled
+  // (D160), and one with no epoch, which some providers send as 0.
+  const firstCounted = Math.max(1, fromEpoch ?? 1);
+  const votedIn = new Map<string, number>();
+  votes.forEach((row) => {
+    if (row.vote && row.vote.epochNo >= firstCounted) {
+      votedIn.set(voteKey(row), row.vote.epochNo);
+    }
+  });
   return Array.from(
     { length: Math.max(0, currentEpoch - last + 1) },
     (_, offset) => {
       const epoch = currentEpoch - offset;
-      const available = windows.filter(({ from, to }) => from <= epoch && epoch <= to).length;
+      const open = windows.filter(({ from, to }) => from <= epoch && epoch <= to);
+      const voted = open.filter(({ key }) => (votedIn.get(key) ?? Infinity) <= epoch).length;
       const cast = new Set(
         votes.filter((row) => row.vote?.epochNo === epoch).map(voteKey),
       ).size;
       return {
         epoch,
-        available,
+        available: open.length,
         votes: cast,
-        participation: available
-          ? Math.min(100, Math.floor((cast / available) * 100))
-          : null,
+        participation: open.length ? Math.floor((voted / open.length) * 100) : null,
         isCurrent: epoch === currentEpoch,
       };
     },

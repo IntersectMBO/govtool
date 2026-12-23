@@ -169,6 +169,16 @@ neither, the dashboard shows the rate as unknown rather than counting every
 action since epoch 0, and the Activity tab says the registration date is
 unknown.
 
+The Activity tab's epoch table rates each epoch by the actions open in it that
+the DRep had voted on by the end of that epoch (`epochActivity`); its Votes
+Cast column counts the votes cast in the epoch. A vote is placed in the epoch
+`/drep/getVotes` gives it, and that route serves only the DRep's latest vote on
+each action, so a changed vote counts from the epoch of the change and the
+epochs before it read that action as not voted. A vote from before the DRep's
+current registration does not count, since retiring cancelled it (D160), and
+neither does one with no epoch (`epochNo` 0, from a provider that does not date
+votes): with only those, the table shows its empty state.
+
 ## Read today, without a backend change
 
 - Votes: `GET /drep/getVotes/{drepId}`, every vote with its action.

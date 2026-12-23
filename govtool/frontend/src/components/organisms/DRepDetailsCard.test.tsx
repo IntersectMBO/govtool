@@ -185,4 +185,10 @@ describe("DRepDetailsCard delegation banner", () => {
     );
     expect(screen.queryByTestId("my-delegation-amount")).toBeNull();
   });
+
+  it("labels the vote count as covering every registration, beside the latest one's date", () => {
+    renderCard({});
+
+    expect(screen.getByTestId("drep-votes-cast")).toHaveTextContent("Lifetime votes cast");
+  });
 });

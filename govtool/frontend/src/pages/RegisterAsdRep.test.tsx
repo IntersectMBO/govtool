@@ -29,11 +29,14 @@ vi.mock("@molecules", () => ({
   CenteredBoxPageWrapper: ({
     children,
     stepper,
+    onClickBackToDashboard,
   }: {
     children: React.ReactNode;
     stepper?: { steps: string[]; current: number };
+    onClickBackToDashboard?: (to?: string) => void;
   }) => (
     <div>
+      {onClickBackToDashboard && <p data-testid="nav-guarded" />}
       <p data-testid="stepper">
         {stepper ? `${stepper.current} of ${stepper.steps.length}` : "none"}
       </p>
@@ -119,6 +122,19 @@ describe("RegisterAsdRep", () => {
     state.voter = { isRegisteredAsSoleVoter: true, wasRegisteredAsDRep: true, url: null };
     render(<MemoryRouter><RegisterAsdRep /></MemoryRouter>);
     expect(screen.queryByTestId("re-register-intro")).toBeNull();
+  });
+
+  it.each([
+    ["while the voter loads", undefined],
+    ["on the already registered screen", { isRegisteredAsDRep: true, wasRegisteredAsDRep: true }],
+  ])("guards the top nav like every wallet flow %s", (_, voter) => {
+    state.voter = voter as Record<string, unknown>;
+    render(
+      <MemoryRouter>
+        <RegisterAsdRep />
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId("nav-guarded")).toBeInTheDocument();
   });
 
   it("still turns a DRep away who opens the page", () => {

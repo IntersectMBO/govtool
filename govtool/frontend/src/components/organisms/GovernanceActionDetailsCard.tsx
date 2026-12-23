@@ -105,7 +105,9 @@ export const GovernanceActionDetailsCard = ({
     phase === "live" &&
     !isRecordLoading &&
     areDRepVoteTotalsDisplayed(proposal.type, isSecurityGroup());
-  const left = timeLeft(proposal.expiryDate);
+  // A decided or closed action takes no more votes, so nothing counts down.
+  const isVotingOpen = phase === "live";
+  const left = isVotingOpen ? timeLeft(proposal.expiryDate) : undefined;
 
   let statusPill = <StatusPill label={t("govActions.details.votingOpen")} tone="success" />;
   if (isInProgress) {
@@ -127,6 +129,7 @@ export const GovernanceActionDetailsCard = ({
     isDataMissing,
     isDocumentLoading,
     isValidating,
+    isVotingOpen,
     metadataIssues,
     onMetadataRecovered,
     proposal,
@@ -175,13 +178,13 @@ export const GovernanceActionDetailsCard = ({
         <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xxs: "1fr 1fr", lg: "1fr" } }}>
           <StatCard
             caption={
-              proposal.expiryEpochNo !== undefined
+              isVotingOpen && proposal.expiryEpochNo !== undefined
                 ? t("govActions.details.closesAtEpoch", { epoch: proposal.expiryEpochNo })
                 : undefined
             }
             dataTestId="time-remaining-stat"
             label={t("govActions.details.timeRemaining")}
-            value={left ?? "—"}
+            value={left ?? (isVotingOpen ? "—" : t("govActions.card.closed"))}
             valueColor={left ? ds.error["600"] : ds.gray["900"]}
           />
           {typeof epochParams?.epoch_no === "number" && (

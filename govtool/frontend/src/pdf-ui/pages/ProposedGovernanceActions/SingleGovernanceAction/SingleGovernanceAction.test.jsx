@@ -6,6 +6,7 @@ import '@/i18n';
 
 const ctx = vi.hoisted(() => ({ user: null, walletAPI: null }));
 const record = vi.hoisted(() => ({ governanceAction: undefined }));
+const alerts = vi.hoisted(() => ({ addErrorAlert: vi.fn() }));
 
 vi.mock('../../../context/context', () => ({
     useAppContext: () => ({
@@ -53,7 +54,10 @@ vi.mock('@/hooks/queries/useGetGovernanceActionRecordQuery', () => ({
 }));
 
 vi.mock('@/context/snackbar', () => ({
-    useSnackbar: () => ({ addSuccessAlert: () => {} }),
+    useSnackbar: () => ({
+        addErrorAlert: alerts.addErrorAlert,
+        addSuccessAlert: () => {},
+    }),
 }));
 
 import {
@@ -210,7 +214,8 @@ describe('SingleGovernanceAction', () => {
         );
     });
 
-    it('confirms nothing when the browser refuses the copy', async () => {
+    it('confirms nothing and says so when the browser refuses the copy', async () => {
+        alerts.addErrorAlert.mockClear();
         const writeText = vi.fn().mockRejectedValue(new Error('denied'));
         Object.assign(navigator, { clipboard: { writeText } });
         await renderPage(treasury());
@@ -221,6 +226,9 @@ describe('SingleGovernanceAction', () => {
         expect(writeText).toHaveBeenCalled();
         expect(screen.queryByTestId('copy-link-text')).toBeNull();
         expect(screen.queryByText(/copied/i)).toBeNull();
+        expect(alerts.addErrorAlert).toHaveBeenCalledWith(
+            'Could not copy. Your browser blocked the clipboard.'
+        );
     });
 
     it('links a submitted proposal to its vote', async () => {

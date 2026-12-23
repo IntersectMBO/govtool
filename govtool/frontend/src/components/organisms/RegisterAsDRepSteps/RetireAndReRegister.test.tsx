@@ -64,4 +64,10 @@ describe("ReRegisterIntro", () => {
     fireEvent.click(screen.getByTestId("cancel-register-again-button"));
     expect(onCancel).toHaveBeenCalled();
   });
+
+  it("does not offer the previous metadata file, which fails the check unless byte-identical", () => {
+    render(<ReRegisterIntro onCancel={vi.fn()} onContinue={vi.fn()} />);
+    expect(screen.getByText(/Your DRep ID stays the same/)).toBeInTheDocument();
+    expect(screen.queryByText(/previous metadata file/)).toBeNull();
+  });
 });

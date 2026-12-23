@@ -90,7 +90,8 @@ export const StorageInformation = ({ setStep }: StorageInformationProps) => {
   const isActionButtonDisabled = !watch("storingURL") || !!errors.storingURL;
 
   useEffect(() => {
-    generateMetadata();
+    // Download and submit make the file again and say what went wrong.
+    generateMetadata().catch(() => {});
   }, []);
 
   const detailRow = (label: string, value: string, testId: string) => (

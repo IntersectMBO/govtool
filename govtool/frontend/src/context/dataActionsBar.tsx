@@ -26,6 +26,13 @@ interface DataActionsBarContextType {
   filtersOpen: boolean;
   searchText: string;
   lastPath: string;
+  /**
+   * The DRep directory's sort, filters and search in memory are the ones the
+   * user left it with: the directory was on screen, and only DRep pages were
+   * opened since. A DRep page opened directly (a shared link, a bookmark, a
+   * reload) never held them, so the directory then starts from what it remembers.
+   */
+  isDRepDirectoryViewKept: boolean;
   setChosenFilters: Dispatch<SetStateAction<string[]>>;
   setChosenSorting: Dispatch<SetStateAction<string>>;
   setFiltersOpen: Dispatch<SetStateAction<boolean>>;
@@ -94,6 +101,7 @@ const DataActionsBarProvider: FC<ProviderProps> = ({ children }) => {
   const [sortOpen, setSortOpen] = useState<boolean>(false);
   const [chosenSorting, setChosenSorting] = useState<string>("");
   const [lastPath, setLastPath] = useState<string>("");
+  const [isDRepDirectoryViewKept, setIsDRepDirectoryViewKept] = useState(false);
 
   // One type's list (/actions?type=…) counts as a page of its own.
   const { pathname: locationPathname, search } = useLocation();
@@ -137,8 +145,13 @@ const DataActionsBarProvider: FC<ProviderProps> = ({ children }) => {
     chosenSorting !== "" ||
     chosenFilters.length > 0;
 
+  const isDRepDirectoryList = pathname === PATHS.dRepDirectory;
+  const isInDRepDirectory =
+    isDRepDirectoryList || pathname.startsWith(`${PATHS.dRepDirectory}/`);
+
   useEffect(() => {
     isAdjusting.current = true;
+    if (!isInDRepDirectory) setIsDRepDirectoryViewKept(false);
     if (userOpenedGADetails) {
       return;
     }
@@ -148,13 +161,16 @@ const DataActionsBarProvider: FC<ProviderProps> = ({ children }) => {
       return;
     }
 
-    if (pathname.includes("/dreps")) {
-      // The directory sets its own defaults on entry (child effects run
-      // first); a remembered choice replaces them.
-      const saved = !lastPath.includes("/dreps") && readListView(pathname);
-      if (saved) {
-        setChosenFilters(saved.filters);
-        setChosenSorting(saved.sort);
+    if (isInDRepDirectory) {
+      if (isDRepDirectoryList) {
+        // The directory sets its own defaults on entry (child effects run
+        // first); a remembered choice replaces them.
+        const saved = !isDRepDirectoryViewKept && readListView(pathname);
+        if (saved) {
+          setChosenFilters(saved.filters);
+          setChosenSorting(saved.sort);
+        }
+        setIsDRepDirectoryViewKept(true);
       }
       return;
     }
@@ -201,6 +217,7 @@ const DataActionsBarProvider: FC<ProviderProps> = ({ children }) => {
       filtersOpen,
       searchText,
       lastPath,
+      isDRepDirectoryViewKept,
       setChosenFilters,
       setChosenSorting,
       setFiltersOpen,
@@ -217,6 +234,7 @@ const DataActionsBarProvider: FC<ProviderProps> = ({ children }) => {
       sortOpen,
       closeFilters,
       closeSorts,
+      isDRepDirectoryViewKept,
       pathname,
     ],
   );

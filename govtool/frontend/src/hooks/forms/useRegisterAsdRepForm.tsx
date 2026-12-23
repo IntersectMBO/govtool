@@ -235,7 +235,8 @@ export const useRegisterAsdRepForm = (
           });
         } else {
           // The wallet did not sign or submit: say so, keep its reason, and
-          // let the user try again from where they were.
+          // let the user try again from where they were. The other button
+          // says that it leaves, since leaving drops what the form holds.
           const reason = walletErrorReason(error);
           openModal({
             type: "statusModal",
@@ -248,7 +249,7 @@ export const useRegisterAsdRepForm = (
               ].filter(Boolean).join(" "),
               buttonText: t("drepDashboard.registrationError.retry"),
               onSubmit: closeModal,
-              cancelText: t("drepDashboard.registrationError.close"),
+              cancelText: t("drepDashboard.registrationError.backToDashboard"),
               onCancel: backToDashboard,
               dataTestId: "registration-transaction-error-modal",
             },

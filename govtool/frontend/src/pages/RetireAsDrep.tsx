@@ -30,7 +30,12 @@ export const RetireAsDrep = () => {
     }
   }, []);
 
-  const onClickBackToDashboard = () => navigate(PATHS.dashboard);
+  // To the top nav link the user chose, or the dashboard. Passing it to the
+  // page frame also gives this flow the same nav as the others (no search,
+  // bell or profile menu). Nothing is lost by leaving: the two
+  // acknowledgements are quick to tick again.
+  const leave = (to?: string) => navigate(to ?? PATHS.dashboard);
+  const onClickBackToDashboard = () => leave();
 
   // The progress lives here, not in the form: the pending hash is part of the
   // voter query's key, so the voter reloads (and the form unmounts) as soon
@@ -50,7 +55,11 @@ export const RetireAsDrep = () => {
 
   if (txHash) {
     return (
-      <CenteredBoxPageWrapper pageTitle={pageTitle} hideBox={!voter?.isRegisteredAsDRep}>
+      <CenteredBoxPageWrapper
+        hideBox={!voter?.isRegisteredAsDRep}
+        onClickBackToDashboard={leave}
+        pageTitle={pageTitle}
+      >
         {voter?.isRegisteredAsDRep && (
           <WhatRetirementMeans onClickCancel={onClickBackToDashboard} onSubmitted={setSubmission} />
         )}
@@ -66,13 +75,13 @@ export const RetireAsDrep = () => {
 
   if (!voter)
     return (
-      <CenteredBoxPageWrapper pageTitle={pageTitle} hideBox>
+      <CenteredBoxPageWrapper onClickBackToDashboard={leave} pageTitle={pageTitle} hideBox>
         <CircularProgress />
       </CenteredBoxPageWrapper>
     );
 
   return (
-    <CenteredBoxPageWrapper pageTitle={pageTitle}>
+    <CenteredBoxPageWrapper onClickBackToDashboard={leave} pageTitle={pageTitle}>
       {!voter.isRegisteredAsDRep ? (
         <WrongRouteInfo
           title={t("retirement.notADRep.title")}

@@ -103,3 +103,27 @@ describe("GovernanceActionDetailsCardData hard fork", () => {
     expect(screen.getByText(`${previous}#0`)).toBeInTheDocument();
   });
 });
+
+describe("GovernanceActionDetailsCardData countdown", () => {
+  const inTenDays = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString();
+  const header = (isVotingOpen: boolean) => {
+    render(
+      <MemoryRouter>
+        <GovernanceActionDetailsCardData
+          isVotingOpen={isVotingOpen}
+          proposal={{ ...proposal, expiryDate: inTenDays }}
+          section="header"
+        />
+      </MemoryRouter>,
+    );
+    return screen.getByTestId("governance-action-details-header");
+  };
+
+  it("counts down to the end of voting while it is open", () => {
+    expect(header(true)).toHaveTextContent(/votingEndsIn|Voting ends in/i);
+  });
+
+  it("counts nothing down on a decided or closed action", () => {
+    expect(header(false)).not.toHaveTextContent(/votingEndsIn|Voting ends in/i);
+  });
+});

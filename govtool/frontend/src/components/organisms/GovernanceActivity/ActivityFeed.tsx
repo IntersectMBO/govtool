@@ -85,6 +85,18 @@ const EventRow = ({
   const typeLabel = getProposalTypeLabel(event.type);
   const title =
     trustedDocumentText(metadata, event.title, metadata?.data?.title) ?? typeLabel;
+  // A voting opening names the roles that vote on its type.
+  const roleNames = (event.roles?.length ? event.roles : ["drep"]).map((role) =>
+    t(`activity.feed.roles.${role}`));
+  const roles = roleNames.length > 1
+    ? t("activity.feed.roles.list", {
+      first: roleNames.slice(0, -1).join(", "),
+      last: roleNames[roleNames.length - 1],
+    })
+    : roleNames[0];
+  const details = event.kind === "votingOpened"
+    ? t("activity.feed.details.votingOpened", { roles })
+    : t(`activity.feed.details.${event.kind}`);
 
   return (
     <Box
@@ -134,7 +146,7 @@ const EventRow = ({
           {title}
         </Box>
         <Box component="p" sx={{ color: ds.gray["500"], fontSize: 14, letterSpacing: "-0.09px", lineHeight: "20px", m: 0 }}>
-          {t(`activity.feed.details.${event.kind}`)}
+          {details}
         </Box>
         <TextLink label={`${t("activity.feed.viewAction")}: ${title}`} to={event.path}>
           {t("activity.feed.viewAction")}

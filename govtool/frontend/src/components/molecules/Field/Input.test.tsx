@@ -24,6 +24,18 @@ describe("Field.Input", () => {
     );
   });
 
+  it("takes its test id from the label when dataTestId is undefined", () => {
+    render(
+      <Input
+        value=""
+        onChange={() => {}}
+        dataTestId={undefined}
+        label="Receiving address"
+      />,
+    );
+    expect(screen.getByTestId("receiving-address-input").tagName).toBe("INPUT");
+  });
+
   it("forwards onBlur to the input", () => {
     const onBlur = vi.fn();
     render(

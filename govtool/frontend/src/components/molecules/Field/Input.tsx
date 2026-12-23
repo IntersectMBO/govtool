@@ -14,6 +14,7 @@ import { InputFieldProps } from "./types";
 export const Input = forwardRef<HTMLInputElement, InputFieldProps>(
   (
     {
+      dataTestId,
       errorDataTestId,
       errorMessage,
       errorStyles,
@@ -71,7 +72,7 @@ export const Input = forwardRef<HTMLInputElement, InputFieldProps>(
         )}
         <InputBase
           dataTestId={
-            rest.dataTestId ?? `${label && `${testIdFromLabel(label)}-`}input`
+            dataTestId ?? `${label && `${testIdFromLabel(label)}-`}input`
           }
           errorMessage={errorMessage}
           onBlur={onBlur}

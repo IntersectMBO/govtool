@@ -419,14 +419,21 @@ which also keys the pending transaction) and the row's isScriptBased: a key DRep
 and a script DRep can share a hash, and without the flag the certificate names
 the key DRep.
 
-The guardrail script, its redeemers and collateral are per transaction: the
-treasury and parameter change builders clear them first, and the next
-buildSignSubmitConwayCertTx call takes and clears them whatever its outcome,
-so submit a treasury proposal before any other transaction.
+The guardrail script, its redeemers and collateral are per transaction, but held
+in refs that outlive a builder call: the treasury and parameter change builders
+clear them first, and the next buildSignSubmitConwayCertTx call takes and clears
+them whatever its outcome, so submit either proposal before any other
+transaction. A builder whose action carries the script's policy hash does the
+same, and sets isGuardrailScriptUsed just before addVotingProposalToBuilder,
+which otherwise adds the proposal without the script, and CSL throws.
+The script's execution budget depends on the action, so each builder passes its
+own from src/consts/guardrailScript.ts; one that is too small builds and signs,
+and only the ledger rejects it.
 
-wallet.test.tsx covers vote and certificate submission and the treasury
-builder's guardrail script, but no other governance action builder. Check
-those on tests/devnet, whose constitution names no guardrail script.
+wallet.test.tsx covers vote and certificate submission and the guardrail script
+of the treasury and parameter change builders, but no other governance action
+builder. Check those on tests/devnet, whose constitution names no guardrail
+script.
 
 ## pdf-ui
 

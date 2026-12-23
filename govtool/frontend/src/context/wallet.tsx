@@ -79,7 +79,11 @@ import { Link } from "@mui/material";
 import * as Sentry from "@sentry/react";
 import { Trans } from "react-i18next";
 
-import { PATHS, COMPILED_GUARDRAIL_SCRIPT } from "@consts";
+import {
+  PATHS,
+  COMPILED_GUARDRAIL_SCRIPT,
+  GUARDRAIL_SCRIPT_BUDGET,
+} from "@consts";
 import { CardanoApiWallet, EpochParams, VoterInfo } from "@models";
 import type { StatusModalState } from "@organisms";
 import {
@@ -1184,15 +1188,16 @@ const CardanoProvider = (props: Props) => {
     (
       govActionBuilder: VotingProposalBuilder,
       votingProposal: VotingProposal,
-      plutusScript?: PlutusScript,
+      plutusScript: PlutusScript | undefined,
+      budget: { mem: string; steps: string },
     ) => {
       let redeemer: Redeemer;
       if (isGuardrailScriptUsed.current && plutusScript) {
         const redeemerTag = RedeemerTag.new_voting_proposal();
         const plutusData = PlutusData.new_map(PlutusMap.new());
         const exUnits = ExUnits.new(
-          BigNum.from_str("402468"),
-          BigNum.from_str("89488792"),
+          BigNum.from_str(budget.mem),
+          BigNum.from_str(budget.steps),
         );
         redeemer = Redeemer.new(
           redeemerTag,
@@ -1512,6 +1517,7 @@ const CardanoProvider = (props: Props) => {
           govActionBuilder,
           votingProposal,
           guardrailPlutusScript,
+          GUARDRAIL_SCRIPT_BUDGET.treasuryWithdrawal,
         );
 
         return govActionBuilder;
@@ -1595,10 +1601,14 @@ const CardanoProvider = (props: Props) => {
             String((await requireEpochParams()).gov_action_deposit),
           ),
         );
+        // The policy hash needs the script as a witness, with a redeemer and
+        // collateral, as for a treasury proposal.
+        isGuardrailScriptUsed.current = !!guardrailPlutusScript;
         addVotingProposalToBuilder(
           govActionBuilder,
           votingProposal,
           guardrailPlutusScript,
+          GUARDRAIL_SCRIPT_BUDGET.parameterChange,
         );
 
         return govActionBuilder;

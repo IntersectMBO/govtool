@@ -53,10 +53,11 @@ export const useOpenChooserAfterSwitch = () => {
 };
 
 /**
- * Disconnecting, as the wallet menu has always done it: confirm, disconnect,
- * leave a wallet-only page, reload. `switchWallet` does the same without
- * asking and reopens the wallet chooser after the reload: several queries are
- * keyed without the stake key, so only a reload drops the old wallet's data.
+ * Disconnecting, as the wallet menu has always done it: confirm, disconnect
+ * (which clears what the browser kept about the wallet), leave a wallet-only
+ * page, reload. `switchWallet` does the same without asking and reopens the wallet
+ * chooser after the reload: several queries are keyed without the stake key,
+ * so only a reload drops the old wallet's data.
  */
 export const useDisconnectWallet = () => {
   const { disconnectWallet } = useCardano();

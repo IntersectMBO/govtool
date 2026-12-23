@@ -1,7 +1,6 @@
 import { ICONS } from '@/consts/icons';
 import { Box, Button as MuiButton } from '@mui/material';
 import { Button, Typography } from '@atoms';
-import ReactMarkdown from 'react-markdown';
 import { openInNewTab } from '../../lib/utils';
 import MarkdownTypography from '../../lib/markdownRenderer';
 import { StepBox, StepButtons, StepHeading, stepButtonSx } from './StepLayout';

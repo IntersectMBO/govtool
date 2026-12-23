@@ -546,6 +546,39 @@ describe("a transaction with nothing to submit", () => {
 });
 
 describe("wallet disconnect", () => {
+  it("clears what the browser kept about the wallet, whatever starts the disconnect", async () => {
+    const wallet = await connect();
+    localStorage.setItem("govtool_notifications_e1ab", "{}");
+    localStorage.setItem("govtool_recent_searches", "[]");
+    localStorage.setItem("list_view:/dreps", "{}");
+    await act(async () => {
+      await wallet.hook.result.current.disconnectWallet();
+    });
+    expect(localStorage.getItem("govtool_notifications_e1ab")).toBeNull();
+    expect(localStorage.getItem("govtool_recent_searches")).toBeNull();
+    expect(localStorage.getItem("list_view:/dreps")).toBe("{}");
+    localStorage.clear();
+  });
+
+  it("keeps it when a connection fails", async () => {
+    localStorage.setItem("govtool_notification_prefs_e1ab", "{}");
+    vi.stubGlobal("cardano", {
+      fixture: {
+        supportedExtensions: [{ cip: 95 }],
+        enable: async () => {
+          throw Object.assign(new Error("refused"), { info: "User declined" });
+        },
+      },
+    });
+    const { result } = renderHook(() => useCardano(), { wrapper: CardanoProvider });
+    await act(async () => {
+      await expect(result.current.enable("fixture")).rejects.toMatchObject({ status: "ERROR" });
+    });
+    expect(result.current.isEnabled).toBe(false);
+    expect(localStorage.getItem("govtool_notification_prefs_e1ab")).toBe("{}");
+    localStorage.clear();
+  });
+
   it("clears the DRep identity so the next wallet cannot inherit it", async () => {
     const wallet = await connect();
     expect(wallet.hook.result.current.dRepID).toBe(

@@ -198,6 +198,8 @@ and one per delegation transaction when the backend names it),
 `actionActivity` (actions voted on, decided in the past 30 days; those decided
 before the browser's first visit arrive read), `relevantAction` (for DReps and
 direct voters, unvoted actions closing within 7 days) and a weekly `digest` of
-new actions. It keeps read state and
-preferences in `localStorage` per stake address, and offers in-app only. See
+new actions. It keeps read state, first-seen times, the last delegation and
+up to 20 delegation changes (with DRep ids, names and voting power) and
+preferences in `localStorage` per stake address, deleted when the user
+disconnects or switches wallets, and offers in-app only. See
 `govtool/frontend/src/utils/notifications.ts`.

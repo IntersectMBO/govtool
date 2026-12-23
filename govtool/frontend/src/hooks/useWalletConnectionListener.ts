@@ -8,7 +8,9 @@ export const useWalletConnectionListener = () => {
   useEffect(() => {
     const handleStorageChange = (event: StorageEvent) => {
       if (event.key === `${WALLET_LS_KEY}_name` && event.newValue === null) {
-        disconnectWallet();
+        // The other tab cleared the stored data if the user disconnected
+        // there. If its connection only failed, the data stays.
+        disconnectWallet({ keepStorage: true });
       }
     };
 

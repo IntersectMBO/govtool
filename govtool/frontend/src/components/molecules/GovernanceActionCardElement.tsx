@@ -9,6 +9,8 @@ import "katex/dist/katex.min.css";
 import "./tableMarkdown.css";
 
 import { Typography, Tooltip, CopyButton, TooltipProps } from "@atoms";
+import { MarkdownImage } from "@/components/atoms/MarkdownImage";
+import { rehypeLinkedImages } from "@/utils/markdownLinkedImages";
 import { removeMarkdown } from "@/utils";
 import { markdownLineBreaks } from "@/utils/markdownLineBreaks";
 import { ICONS } from "@/consts";
@@ -135,21 +137,14 @@ export const GovernanceActionCardElement = ({
     p: ({ children: markdownChildren }: PropsWithChildren) =>
       renderMarkdownText({ children: markdownChildren }),
     br: () => <br />,
+    // The author's image loads only when the user asks.
     img: ({
       src,
       alt,
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      node, // node is passed by react-markdown but we should not use it
-      ...rest
-    }: React.ImgHTMLAttributes<HTMLImageElement> & { node?: unknown }) => (
-      <img
-        {...rest}
-        src={src ?? ""}
-        alt={alt ?? ""}
-        style={{ maxWidth: "100%", height: "auto", display: "block" }}
-        loading="lazy"
-      />
-      ),
+      "data-link-href": href,
+    }: React.ImgHTMLAttributes<HTMLImageElement> & { "data-link-href"?: string }) => (
+      <MarkdownImage alt={alt} href={href} src={src} />
+    ),
   };
 
   const renderMarkdown = (markdownText: string | number) => {
@@ -163,7 +158,7 @@ export const GovernanceActionCardElement = ({
           [remarkMath, { singleDollarTextMath: false }],
           remarkGfm,
         ]}
-        rehypePlugins={[rehypeKatex]}
+        rehypePlugins={[rehypeKatex, rehypeLinkedImages]}
       >
         {formattedText}
       </Markdown>

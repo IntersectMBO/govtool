@@ -1,4 +1,4 @@
-import { ReactNode, useMemo, useState } from "react";
+import { ImgHTMLAttributes, ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Box, ButtonBase } from "@mui/material";
 import { ExternalLink } from "lucide-react";
@@ -8,6 +8,8 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import "katex/dist/katex.min.css";
 
+import { MarkdownImage } from "@/components/atoms/MarkdownImage";
+import { rehypeLinkedImages } from "@/utils/markdownLinkedImages";
 import { GovernanceActionDetailsDiffView } from "@/components/molecules/GovernanceActionDetailsDiffView";
 import { GovernanceActionHardForkDetails } from "@/components/molecules/GovernanceActionHardForkDetails";
 import { GovernanceActionNewCommitteeDetails } from "@/components/molecules/GovernanceActionNewCommitteeDetails";
@@ -27,6 +29,16 @@ import { Card, CardTitle } from "./parts";
 
 const IGNORED_KEYS = ["id", "registered_tx_id", "key"];
 
+const MARKDOWN_COMPONENTS = {
+  img: ({
+    src,
+    alt,
+    "data-link-href": href,
+  }: ImgHTMLAttributes<HTMLImageElement> & { "data-link-href"?: string }) => (
+    <MarkdownImage alt={alt} href={href} src={src} />
+  ),
+};
+
 export type Reference = { "@type"?: string; label?: string; uri: string };
 
 const Section = ({ title, text, testId }: { title: string; text?: string; testId: string }) =>
@@ -42,13 +54,14 @@ const Section = ({ title, text, testId }: { title: string; text?: string; testId
           overflowWrap: "anywhere",
           "& p": { m: 0, mb: 1 },
           "& a": { color: ds.primary["600"] },
-          "& img": { maxWidth: "100%" },
         }}
       >
         {/* Markdown without raw HTML: react-markdown escapes it. Line breaks and
-            maths as the rest of GovTool renders them. */}
+            maths as the rest of GovTool renders them; the author's images load
+            only when the user asks. */}
         <Markdown
-          rehypePlugins={[rehypeKatex]}
+          components={MARKDOWN_COMPONENTS}
+          rehypePlugins={[rehypeKatex, rehypeLinkedImages]}
           // A single $ is an amount, not maths; maths sits between $$.
           remarkPlugins={[[remarkMath, { singleDollarTextMath: false }], remarkGfm]}
         >

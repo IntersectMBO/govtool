@@ -23,7 +23,7 @@ import { ICONS } from '@/consts/icons';
 import { formatIsoDate, formatIsoTime, openInNewTab } from '../../lib/utils';
 import { useEffect, useState } from 'react';
 import { getProposals } from '../../lib/api';
-import ReactMarkdown from 'react-markdown';
+import MarkdownTypography from '../../lib/markdownRenderer';
 import { primaryBlue } from '@/consts/colors';
 
 // Layout tokens copied from GovTool's governance action details
@@ -42,18 +42,6 @@ const detailsLabelSx = {
     fontWeight: 600,
     lineHeight: '20px',
     mb: '4px',
-};
-// GovTool renders markdown paragraphs as 16/400 with a 24px line height.
-const markdownComponents = {
-    p: ({ children }) => (
-        <Typography
-            variant='body1'
-            fontWeight={400}
-            style={{ wordWrap: 'break-word' }}
-        >
-            {children}
-        </Typography>
-    ),
 };
 const backArrow = (
     <img
@@ -447,16 +435,13 @@ const ReviewVersions = ({ open, onClose, id }) => {
                                                         >
                                                             Abstract
                                                         </Typography>
-                                                        <ReactMarkdown
-                                                            components={markdownComponents}
-                                                        >
-                                                            {selectedVersion
-                                                                ?.attributes
-                                                                ?.content
-                                                                ?.attributes
-                                                                ?.prop_abstract ||
-                                                                ''}
-                                                        </ReactMarkdown>
+                                                        <MarkdownTypography
+                                                            content={
+                                                                selectedVersion?.attributes
+                                                                    ?.content?.attributes
+                                                                    ?.prop_abstract || ''
+                                                            }
+                                                        />
                                                     </Box>
                                                     <Box>
                                                         <Typography
@@ -468,16 +453,13 @@ const ReviewVersions = ({ open, onClose, id }) => {
                                                         >
                                                             Motivation
                                                         </Typography>
-                                                        <ReactMarkdown
-                                                            components={markdownComponents}
-                                                        >
-                                                            {selectedVersion
-                                                                ?.attributes
-                                                                ?.content
-                                                                ?.attributes
-                                                                ?.prop_motivation ||
-                                                                ''}
-                                                        </ReactMarkdown>
+                                                        <MarkdownTypography
+                                                            content={
+                                                                selectedVersion?.attributes
+                                                                    ?.content?.attributes
+                                                                    ?.prop_motivation || ''
+                                                            }
+                                                        />
                                                     </Box>
                                                     <Box>
                                                         <Typography
@@ -490,16 +472,13 @@ const ReviewVersions = ({ open, onClose, id }) => {
                                                             Rationale
                                                         </Typography>
 
-                                                        <ReactMarkdown
-                                                            components={markdownComponents}
-                                                        >
-                                                            {selectedVersion
-                                                                ?.attributes
-                                                                ?.content
-                                                                ?.attributes
-                                                                ?.prop_rationale ||
-                                                                ''}
-                                                        </ReactMarkdown>
+                                                        <MarkdownTypography
+                                                            content={
+                                                                selectedVersion?.attributes
+                                                                    ?.content?.attributes
+                                                                    ?.prop_rationale || ''
+                                                            }
+                                                        />
                                                     </Box>
 
                                                     {selectedVersion?.attributes

@@ -13,6 +13,7 @@ import {
 import { AutomatedVotingOptionCurrentDelegation } from "@/types/automatedVotingOptions";
 
 import { decidedStatus } from "./governanceActionFormat";
+import { WALLET_STORAGE_PREFIXES } from "./walletStorage";
 
 // Notifications worked out in the browser ("local mode", see
 // docs/api/notifications.md) from routes GovTool already reads, plus a small
@@ -106,8 +107,10 @@ export const emptyStore = (since: string): NotificationStore => ({
   history: [],
 });
 
-const storeKey = (stakeKey: string) => `govtool_notifications_${stakeKey}`;
-const preferencesKey = (stakeKey: string) => `govtool_notification_prefs_${stakeKey}`;
+// Cleared on disconnect (utils/walletStorage.ts).
+const storeKey = (stakeKey: string) => `${WALLET_STORAGE_PREFIXES.notifications}${stakeKey}`;
+const preferencesKey = (stakeKey: string) =>
+  `${WALLET_STORAGE_PREFIXES.notificationPreferences}${stakeKey}`;
 
 const read = <T>(key: string): T | undefined => {
   try {

@@ -43,11 +43,10 @@ describe("stakeAddressOf", () => {
 });
 
 describe("classifyQuery", () => {
-  it("treats words as a keyword and offers the one-word query as a handle", () => {
+  it("treats words as a keyword, with no handle to look up", () => {
     expect(classifyQuery("  Treasury ")).toEqual({
       text: "Treasury",
       kind: "keyword",
-      handle: "treasury",
     });
     expect(classifyQuery("treasury committee")).toEqual({
       text: "treasury committee",
@@ -77,7 +76,7 @@ describe("classifyQuery", () => {
 
   it("does not offer ids or long words as handles", () => {
     expect(classifyQuery("gov_action1abc").handle).toBeUndefined();
-    expect(classifyQuery("abcdefghijklmnop").handle).toBeUndefined();
+    expect(classifyQuery("$abcdefghijklmnop").handle).toBeUndefined();
   });
 });
 

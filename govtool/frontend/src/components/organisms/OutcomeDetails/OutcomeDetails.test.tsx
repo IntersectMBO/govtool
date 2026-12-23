@@ -181,6 +181,24 @@ describe("OutcomeDetails", () => {
     expect(abstract).toHaveTextContent("costing $500 to $250");
   });
 
+  it("loads an image in the abstract only when asked", () => {
+    render(
+      <MemoryRouter initialEntries={["/actions/history/x"]}>
+        <OutcomeDetails
+          abstract="See ![chart](https://img.example/chart.png)"
+          action={action}
+          isMetadataLoading={false}
+          isProposalLoading={false}
+          references={[]}
+        />
+      </MemoryRouter>,
+    );
+    const abstract = screen.getByTestId("governance-action-abstract");
+    expect(abstract.querySelector("img")).toBeNull();
+    fireEvent.click(within(abstract).getByTestId("markdown-image-button"));
+    expect(abstract.querySelector("img")).toHaveAttribute("src", "https://img.example/chart.png");
+  });
+
   it("dates the header by the status its pill shows", () => {
     render(
       <MemoryRouter initialEntries={["/actions/history/x"]}>

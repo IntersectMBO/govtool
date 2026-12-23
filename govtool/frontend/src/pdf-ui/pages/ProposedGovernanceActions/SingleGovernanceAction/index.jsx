@@ -60,7 +60,6 @@ import {
     openInNewTab,
 } from '../../../lib/utils';
 import ProposalOwnModal from '../../../components/ProposalOwnModal';
-import ReactMarkdown from 'react-markdown';
 import {
     checkIfDrepIsSignedIn,
     checkShowValidation,
@@ -173,13 +172,6 @@ const monoValueSx = {
     fontFamily: FONT_FAMILY.mono,
     fontSize: 13,
     wordBreak: 'break-all',
-};
-
-// The constitution and guardrails values keep their markdown rendering.
-const markdownValueSx = {
-    ...monoValueSx,
-    '& p': { m: 0 },
-    '& a': { color: ds.primary['600'] },
 };
 
 // The vendored comment and poll cards keep their own shells elsewhere; on
@@ -1304,13 +1296,10 @@ const SingleGovernanceAction = ({ id }) => {
                                         <>
                                             <Field label='New constitution URL'>
                                                 <Box
-                                                    sx={markdownValueSx}
+                                                    sx={monoValueSx}
                                                     data-testid='new-constitution-url-content'
                                                 >
-                                                    <ReactMarkdown>
-                                                        {constitution?.prop_constitution_url ||
-                                                            ''}
-                                                    </ReactMarkdown>
+                                                    {constitution?.prop_constitution_url || ''}
                                                 </Box>
                                             </Field>
                                             {constitution?.prop_have_guardrails_script ===
@@ -1318,24 +1307,18 @@ const SingleGovernanceAction = ({ id }) => {
                                                 <>
                                                     <Field label='Guardrails script URL'>
                                                         <Box
-                                                            sx={markdownValueSx}
+                                                            sx={monoValueSx}
                                                             data-testid='guardrails-script-url-content'
                                                         >
-                                                            <ReactMarkdown>
-                                                                {constitution?.prop_guardrails_script_url ||
-                                                                    ''}
-                                                            </ReactMarkdown>
+                                                            {constitution?.prop_guardrails_script_url || ''}
                                                         </Box>
                                                     </Field>
                                                     <Field label='Guardrails script hash'>
                                                         <Box
-                                                            sx={markdownValueSx}
+                                                            sx={monoValueSx}
                                                             data-testid='guardrails-script-hash-content'
                                                         >
-                                                            <ReactMarkdown>
-                                                                {constitution?.prop_guardrails_script_hash ||
-                                                                    ''}
-                                                            </ReactMarkdown>
+                                                            {constitution?.prop_guardrails_script_hash || ''}
                                                         </Box>
                                                     </Field>
                                                 </>

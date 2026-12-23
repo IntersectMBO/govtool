@@ -46,6 +46,7 @@ beforeEach(() => {
   reload.mockReset();
   vi.stubGlobal("location", { ...window.location, pathname: "/dashboard", reload });
   sessionStorage.clear();
+  localStorage.clear();
 });
 
 afterEach(() => {
@@ -64,6 +65,21 @@ describe("useWalletBalance", () => {
     vi.spyOn(Date, "now").mockReturnValue(later);
     renderHook(() => useWalletBalance(), { wrapper: wrap(queryClient) });
     await waitFor(() => expect(mocks.getBalance).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe("disconnecting", () => {
+  it("disconnects and reloads once the user confirms", async () => {
+    const { result } = renderHook(() => useDisconnectWallet(), { wrapper: wrap(client()) });
+    result.current.confirmDisconnect();
+    expect(mocks.disconnectWallet).not.toHaveBeenCalled();
+
+    const { onConfirm } = mocks.openModal.mock.calls[0][0].state;
+    await act(async () => {
+      await onConfirm();
+    });
+    expect(mocks.disconnectWallet).toHaveBeenCalled();
+    expect(reload).toHaveBeenCalled();
   });
 });
 

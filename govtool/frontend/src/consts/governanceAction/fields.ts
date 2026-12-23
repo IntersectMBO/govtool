@@ -1,4 +1,4 @@
-import { isRewardAddress, numberValidation } from "@utils";
+import { adaAmountValidation, isRewardAddress, numberValidation } from "@utils";
 import I18n from "@/i18n";
 import {
   GovernanceActionType,
@@ -200,12 +200,15 @@ export const GOVERNANCE_ACTION_FIELDS: GovernanceActionFields = {
       labelI18nKey: "createGovernanceAction.fields.declarations.amount.label",
       placeholderI18nKey:
         "createGovernanceAction.fields.declarations.amount.placeholder",
+      tipI18nKey: "createGovernanceAction.fields.declarations.amount.tip",
+      // The label's "(ada)" would make it amount-(ada)-input.
+      testId: "amount",
       rules: {
         required: {
           value: true,
           message: I18n.t("createGovernanceAction.fields.validations.required"),
         },
-        validate: numberValidation,
+        validate: adaAmountValidation,
       },
     },
   },

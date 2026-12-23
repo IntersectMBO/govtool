@@ -20,7 +20,6 @@ import {
 } from '../../../components/SubmissionGovernanceAction';
 import { getViaProxy, updateProposalContent } from '../../../lib/api';
 import {
-    adaToLovelace,
     getHardForkContent,
     isBlankValue,
     isValidURLFormat,
@@ -28,6 +27,8 @@ import {
     openInNewTab,
 } from '../../../lib/utils';
 import { ICONS } from '@/consts/icons';
+// The create form's conversion, so both refuse the same amounts.
+import { adaToLovelace } from '@/utils/adaAmount';
 import { PDF_PATHS } from '@consts';
 import {
     StepBox,

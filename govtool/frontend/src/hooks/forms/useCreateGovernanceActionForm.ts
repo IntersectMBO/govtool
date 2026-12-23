@@ -21,6 +21,7 @@ import {
 import { useCardano, useModal, useAppContext, QuorumThreshold } from "@context";
 import {
   adaOrUnknown,
+  adaToLovelace,
   correctVoteAdaFormat,
   downloadJson,
   generateJsonld,
@@ -272,7 +273,8 @@ export const useCreateGovernanceActionForm = (
             ...commonGovActionDetails,
             withdrawals: [
               {
-                amount: data.amount,
+                // The form takes ada; the ledger counts lovelace.
+                amount: adaToLovelace(data.amount),
                 receivingAddress: data.receivingAddress,
               },
             ],

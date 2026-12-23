@@ -21,6 +21,8 @@ export type FieldSchema = {
   labelI18nKey: NestedKeys<typeof en>;
   placeholderI18nKey: NestedKeys<typeof en>;
   tipI18nKey?: NestedKeys<typeof en>;
+  /** The input's test id stem, where the label would make an awkward one. */
+  testId?: string;
   rules?: Omit<RegisterOptions, "valueAsNumber" | "valueAsDate" | "setValueAs">;
   maxLength?: number;
 };

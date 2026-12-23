@@ -240,7 +240,7 @@ let govActionBuilder = await buildNewInfoGovernanceAction({ hash, url });
 
 govActionBuilder = await buildNoConfidenceGovernanceAction({ hash, url });
 
-// hash of the generated Governance Action metadata, url of the metadata, amount of the transaction, receiving address is the stake key address
+// hash of the generated Governance Action metadata, url of the metadata, amount in lovelace (a whole-number string; GovTool's form takes ada and converts it), receiving address is the stake key address
 govActionBuilder = await buildTreasuryGovernanceAction({
   hash,
   url,

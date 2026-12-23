@@ -271,6 +271,33 @@ describe("epochActivity", () => {
     expect(rows.map((row) => row.participation)).toEqual([100, 100, 100]);
   });
 
+  it("leaves out votes with no epoch, which some providers send as 0", () => {
+    const open = [action("p", 670), action("q", 670)];
+    const rates = (from?: number) =>
+      epochActivity([vote("p", 0), vote("q", 673)], open, 674, from, 3)
+        .map((row) => row.participation);
+    expect(rates(670)).toEqual([50, 50, 0]);
+    // The registration can be unknown, or in a devnet's epoch 0.
+    expect(rates(undefined)).toEqual([50, 50, 0]);
+    expect(rates(0)).toEqual([50, 50, 0]);
+  });
+
+  it("leaves out votes from before the current registration, which retiring cancelled", () => {
+    // Voted on p in 650, retired, registered again in 654, then voted on q.
+    const open = [action("p", 650), action("q", 654)];
+    const rows = epochActivity([vote("p", 650), vote("q", 655)], open, 656, 654, 8);
+    expect(rows.map((row) => [row.epoch, row.participation])).toEqual([
+      [656, 50],
+      [655, 50],
+      [654, 0],
+    ]);
+  });
+
+  it("counts a vote cast in the epoch of the registration", () => {
+    const rows = epochActivity([vote("p", 654)], [action("p", 650)], 655, 654, 8);
+    expect(rows.map((row) => row.participation)).toEqual([100, 100]);
+  });
+
   it("stops at the row limit", () => {
     expect(epochActivity([], actions, 10, undefined, 2).map((row) => row.epoch)).toEqual([10, 9]);
   });

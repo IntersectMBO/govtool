@@ -238,6 +238,14 @@ describe("DRepDashboard", () => {
     expect(within(table).getAllByText("100%")).toHaveLength(8);
   });
 
+  it("keeps the epoch table empty when the votes carry no epoch", () => {
+    mocks.votes = [voted("c", "yes", 0)];
+    mocks.actions = [record("c")];
+    renderAt("/dashboard?tab=activity");
+    const table = screen.getByTestId("drep-activity-epochs");
+    expect(within(table).getByText("No activity data yet")).toBeInTheDocument();
+  });
+
   it("holds the activity figures until the DRep record has loaded", () => {
     mocks.dRep = undefined;
     renderAt("/dashboard?tab=activity");

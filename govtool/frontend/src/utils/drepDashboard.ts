@@ -255,9 +255,14 @@ export const epochActivity = (
   // The epoch of the DRep's vote on each action. /drep/getVotes keeps only
   // the latest vote per action, so a changed vote counts from the epoch of
   // the change, and the epochs before it read that action as not voted.
+  // Left out: a vote from before the registration, which retiring cancelled
+  // (D160), and one with no epoch, which some providers send as 0.
+  const firstCounted = Math.max(1, fromEpoch ?? 1);
   const votedIn = new Map<string, number>();
   votes.forEach((row) => {
-    if (row.vote) votedIn.set(voteKey(row), row.vote.epochNo);
+    if (row.vote && row.vote.epochNo >= firstCounted) {
+      votedIn.set(voteKey(row), row.vote.epochNo);
+    }
   });
   return Array.from(
     { length: Math.max(0, currentEpoch - last + 1) },

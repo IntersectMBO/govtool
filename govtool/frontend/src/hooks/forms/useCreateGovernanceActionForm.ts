@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { useNavigate } from "react-router";
+import { matchPath, useNavigate } from "react-router";
 import { useFormContext } from "react-hook-form";
 import { blake2bHex } from "blakejs";
 import { useTranslation } from "react-i18next";
@@ -49,6 +49,9 @@ import {
 } from "@/types/governanceAction";
 
 import { useValidateMutation } from "../mutations";
+
+// Read when asked: the user can move on while the wallet waits.
+const isAt = (path: string) => !!matchPath(path, window.location.pathname);
 
 // A survey link the user has to change: every try fails the same way.
 class SurveyLinkProblem extends Error {}
@@ -137,7 +140,7 @@ export const useCreateGovernanceActionForm = (
   }, [setStep]);
 
   const backToDashboard = useCallback(() => {
-    navigate(PATHS.dashboard);
+    if (!isAt(PATHS.dashboard)) navigate(PATHS.dashboard);
     closeModal();
   }, []);
 
@@ -381,7 +384,11 @@ export const useCreateGovernanceActionForm = (
     ],
   );
 
-  const showSuccessModal = useCallback((link: string) => {
+  // The form is done, so it goes before the dialog opens: closing the dialog
+  // any other way than by its button would leave the form ready to submit the
+  // same action, and pay its deposit, again.
+  const finish = useCallback((link: string) => {
+    if (isAt(PATHS.createGovernanceAction)) navigate(PATHS.dashboard);
     openModal({
       type: "statusModal",
       state: {
@@ -440,7 +447,7 @@ export const useCreateGovernanceActionForm = (
           type: "createGovAction",
         });
 
-        if (result) showSuccessModal(result);
+        if (result) finish(result);
       } catch (error: unknown) {
         const failure = readSubmissionError(error);
         // Only a survey link that fails the same way on every try asks for an

@@ -8,6 +8,7 @@ export * from "./canonizeJSON";
 export * from "./checkIsMaintenanceOn";
 export * from "./checkIsWalletConnected";
 export * from "./cip129identifier";
+export * from "./coldCredential";
 export * from "./dRep";
 export * from "./drepSearchPhraseProcessor";
 export * from "./ellipsizeText";

@@ -105,6 +105,7 @@ import { buildAuxiliaryData } from "@/cip179/csl";
 import { AutomatedVotingOptionDelegationId } from "@/types/automatedVotingOptions";
 import { GovernanceActionType } from "@/types/governanceAction";
 import { env } from "@/config/env";
+import { decodeColdCredential } from "@/utils/coldCredential";
 import { isExpectedWalletError } from "@/utils/walletConnect";
 import { walletErrorReason } from "@/utils/walletErrorReason";
 import { clearWalletStorage } from "@/utils/walletStorage";
@@ -177,11 +178,13 @@ type UpdateCommitteeProps = {
   prevGovernanceActionIndex?: string;
   quorumThreshold: QuorumThreshold;
   newCommittee?: CommitteeToAdd[];
+  /** Cold credential IDs, `cc_cold1…`. */
   removeCommittee?: string[];
 } & VotingAnchor;
 
 export type CommitteeToAdd = {
   expiryEpoch: string;
+  /** The member's cold credential ID, `cc_cold1…`. */
   committee: string;
 };
 
@@ -966,6 +969,22 @@ const CardanoProvider = (props: Props) => {
     }
   }, []);
 
+  /** From a committee member's cold credential ID (`cc_cold1…`). */
+  const buildColdCredential = useCallback(
+    (id: string) => {
+      const member = decodeColdCredential(id);
+      if (!member) {
+        throw new Error(
+          t("createGovernanceAction.fields.validations.coldCredential"),
+        );
+      }
+      return member.isScript
+        ? Credential.from_scripthash(ScriptHash.from_hex(member.hash))
+        : Credential.from_keyhash(Ed25519KeyHash.from_hex(member.hash));
+    },
+    [t],
+  );
+
   const buildStakeKeyRegCert = useCallback(async (): Promise<Certificate> => {
     try {
       if (!stakeKey) {
@@ -1322,22 +1341,18 @@ const CardanoProvider = (props: Props) => {
           BigNum.from_str(quorumThreshold.numerator.toString()),
           BigNum.from_str(quorumThreshold.denominator.toString()),
         );
+        // CSL copies both lists into the action, so they are filled first.
         const committeeToAdd = Committee.new(threshold);
-        if (newCommittee) {
-          newCommittee.forEach(async (member) => {
-            const credential = await buildCredentialFromBech32Key(
-              member.committee,
-            );
-            committeeToAdd.add_member(credential, Number(member.expiryEpoch));
-          });
-        }
+        newCommittee?.forEach(({ committee, expiryEpoch }) => {
+          committeeToAdd.add_member(
+            buildColdCredential(committee),
+            Number(expiryEpoch),
+          );
+        });
         const committeeToRemoveCredentials = Credentials.new();
-        if (removeCommittee) {
-          removeCommittee.forEach(async (member) => {
-            const credential = await buildCredentialFromBech32Key(member);
-            committeeToRemoveCredentials.add(credential);
-          });
-        }
+        removeCommittee?.forEach((member) => {
+          committeeToRemoveCredentials.add(buildColdCredential(member));
+        });
 
         let updateCommitteeAction;
         if (hasPrevGovernanceAction(prevGovernanceActionHash, prevGovernanceActionIndex)) {
@@ -1377,7 +1392,7 @@ const CardanoProvider = (props: Props) => {
         throw e;
       }
     },
-    [buildCredentialFromBech32Key, requireEpochParams, getRewardAddress],
+    [buildColdCredential, requireEpochParams, getRewardAddress],
   );
 
   // info action

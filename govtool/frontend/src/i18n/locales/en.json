@@ -359,6 +359,7 @@
       "validations": {
         "adaAmount": "Enter an amount in ada above 0 and up to 45,000,000,000, with a dot for decimals and at most 6 of them",
         "bech32": "Invalid bech32 address",
+        "coldCredential": "Enter a committee member's cold credential ID, which starts with cc_cold1",
         "maxLength": "Max {{maxLength}} characters",
         "number": "Only number is allowed",
         "required": "This field is required",

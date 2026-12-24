@@ -82,8 +82,8 @@ export function ensureInvalidMetadataFixtures(): Promise<void> {
 }
 
 /**
- * The constitution document the 7H submission tests anchor to. pdf-ui fetches
- * it through the pdf backend's proxy and hashes it, so any stable content
+ * The constitution document the 7H submission tests anchor to. The pdf
+ * backend's proxy fetches and hashes it for pdf-ui, so any stable content
  * works; it used to be data.jsonId pre-deployed on the public bucket.
  */
 export const constitutionFixture = loadFixture("constitution.jsonld");

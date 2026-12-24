@@ -267,7 +267,10 @@ export function loadConfig(env: Env = process.env): AppConfig {
     govtoolProxyAllowedPaths,
     proxyTimeoutMs: positiveInt(env, 'PROXY_TIMEOUT_MS', 10000),
     proxyMaxBytes: positiveInt(env, 'PROXY_MAX_BYTES', 5242880),
-    ipfsGatewayUrl: httpUrl('IPFS_GATEWAY_URL', read(env, 'IPFS_GATEWAY_URL') ?? 'https://ipfs.io/ipfs'),
+    ipfsGatewayUrl: httpUrl(
+      'IPFS_GATEWAY_URL',
+      read(env, 'IPFS_GATEWAY_URL') ?? 'https://ipfs.blockfrost.dev/ipfs',
+    ),
     allowPrivateUrls,
     proxyHostRewrites: hostRewrites(env, allowPrivateUrls),
     bodyLimitBytes,

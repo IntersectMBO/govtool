@@ -238,7 +238,13 @@ let govActionBuilder = await buildNewInfoGovernanceAction({ hash, url });
 
 // And for the other type of governance actions:
 
-govActionBuilder = await buildNoConfidenceGovernanceAction({ hash, url });
+// Every type but info and treasury has to name the last enacted action of its kind (or one still open), or the ledger refuses it; leave both out when there is none. Read it from the backend's GET /proposal/enacted-details?type=...; a motion of no confidence and a committee change share the same one.
+govActionBuilder = await buildNoConfidenceGovernanceAction({
+  prevGovernanceActionHash,
+  prevGovernanceActionIndex,
+  url,
+  hash,
+});
 
 // hash of the generated Governance Action metadata, url of the metadata, amount in lovelace (a whole-number string; GovTool's form takes ada and converts it), receiving address is the stake key address
 govActionBuilder = await buildTreasuryGovernanceAction({
@@ -277,7 +283,7 @@ govActionBuilder = await buildNewConstitutionGovernanceAction({
   scriptHash,
 });
 
-// hash of the previous Governance Action, index of the previous Governance Action, url of the metadata, hash of the metadata, and the quorum threshold and the new committee members
+// hash of the previous Governance Action, index of the previous Governance Action, url of the metadata, hash of the metadata, the quorum threshold ({ numerator, denominator }), and optionally the members to add ([{ committee, expiryEpoch }]) and to remove. Members are cold credential IDs (cc_cold1...); anything else throws.
 govActionBuilder = await buildUpdateCommitteeGovernanceAction({
   prevGovernanceActionHash,
   prevGovernanceActionIndex,

@@ -17,9 +17,12 @@ const mocks = vi.hoisted(() => ({
   epochParams: { epoch_no: 600, gov_action_lifetime: 6 } as Record<string, number> | undefined,
   addErrorAlert: vi.fn(),
   apiGet: vi.fn(),
+  buildCommittee: vi.fn(),
   buildInfo: vi.fn(),
+  buildNoConfidence: vi.fn(),
   closeModal: vi.fn(),
   ensureEpochParams: vi.fn(),
+  enacted: vi.fn(),
   navigate: vi.fn(),
   openModal: vi.fn(),
   submit: vi.fn(),
@@ -42,8 +45,10 @@ vi.mock("@context", () => ({
     buildDRepRegCert: vi.fn(async () => "cert"),
     buildDRepUpdateCert: vi.fn(async () => "cert"),
     buildNewInfoGovernanceAction: mocks.wallet.buildInfo,
+    buildNoConfidenceGovernanceAction: mocks.buildNoConfidence,
     buildSignSubmitConwayCertTx: mocks.submit,
     buildStakeKeyRegCert: vi.fn(async () => "cert"),
+    buildUpdateCommitteeGovernanceAction: mocks.buildCommittee,
     buildVoteDelegationCert: vi.fn(async () => "cert"),
     dRepID: "drep",
     isStakeKeyRegistered: () => true,
@@ -61,6 +66,7 @@ vi.mock("@/hooks/mutations", () => ({
 vi.mock("@services", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@services")>()),
   API: { get: mocks.apiGet },
+  getEnactedProposalDetails: mocks.enacted,
 }));
 vi.mock("@utils", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@utils")>()),
@@ -94,6 +100,9 @@ beforeEach(() => {
   mocks.ensureEpochParams.mockResolvedValue(undefined);
   mocks.validate.mockResolvedValue({});
   mocks.buildInfo.mockResolvedValue({ proposal: true });
+  mocks.buildCommittee.mockResolvedValue({ proposal: true });
+  mocks.buildNoConfidence.mockResolvedValue({ proposal: true });
+  mocks.enacted.mockResolvedValue(null);
   mocks.wallet.buildInfo = mocks.buildInfo;
 });
 
@@ -220,6 +229,112 @@ describe("Creating a governance action", () => {
     await renderCreate({});
 
     expect(lastStatusModal().cancelText).toBe("Go to Dashboard");
+  });
+
+  it("gives the form the app's epoch parameters, which limit a member's term", () => {
+    const { result } = renderHook(() => useCreateGovernanceActionForm(), {
+      wrapper: withForm({}),
+    });
+    expect(result.current.epochParams).toBe(mocks.epochParams);
+  });
+
+  describe("that follows the last enacted committee action", () => {
+    const enacted = { hash: "ab".repeat(32), index: 0, id: null, txId: null, description: null };
+    const committeeChange = {
+      governance_action_type: GovernanceActionType.NewCommittee,
+      numerator: "2",
+      denominator: " 3 ",
+    };
+    const quorumThreshold = { numerator: "2", denominator: "3" };
+
+    it.each([
+      [GovernanceActionType.NewCommittee, mocks.buildCommittee],
+      [GovernanceActionType.NoConfidence, mocks.buildNoConfidence],
+    ])("names it in a %s action", async (type, build) => {
+      mocks.enacted.mockResolvedValue(enacted);
+      mocks.submit.mockResolvedValue("tx");
+      await renderCreate({ ...committeeChange, governance_action_type: type });
+
+      expect(mocks.enacted).toHaveBeenCalledWith(type);
+      expect(build).toHaveBeenCalledWith(
+        expect.objectContaining({
+          prevGovernanceActionHash: enacted.hash,
+          prevGovernanceActionIndex: "0",
+        }),
+      );
+      expect(lastStatusModal().status).toBe("success");
+    });
+
+    it("names none when no committee action was ever enacted", async () => {
+      mocks.submit.mockResolvedValue("tx");
+      await renderCreate(committeeChange);
+
+      expect(mocks.buildCommittee.mock.lastCall![0].prevGovernanceActionHash).toBeUndefined();
+      expect(lastStatusModal().status).toBe("success");
+    });
+
+    it("stops, and offers Try again, when that action could not be read", async () => {
+      mocks.enacted.mockRejectedValue(new AxiosError("Request failed with status code 503"));
+      await renderCreate(committeeChange);
+
+      const modal = lastStatusModal();
+      expect(modal.buttonText).toBe("Try again");
+      expect(modal.message).toMatch(/could not read the last enacted action/);
+      expect(modal.message).not.toMatch(/503/);
+      expect(mocks.submit).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["only the quorum", {}, { newCommittee: [], removeCommittee: [] }],
+      [
+        "only a member to add",
+        { newCommitteeHash: " cc_cold1new ", newCommitteeExpiryEpoch: " 700 " },
+        { newCommittee: [{ committee: "cc_cold1new", expiryEpoch: "700" }], removeCommittee: [] },
+      ],
+      [
+        "only a member to remove",
+        { newCommitteeHash: "", newCommitteeExpiryEpoch: "", removeCommitteeHash: "cc_cold1old" },
+        { newCommittee: [], removeCommittee: ["cc_cold1old"] },
+      ],
+    ])("can change %s", async (_, values, expected) => {
+      mocks.submit.mockResolvedValue("tx");
+      await renderCreate({ ...committeeChange, ...values });
+
+      expect(mocks.buildCommittee).toHaveBeenCalledWith(
+        expect.objectContaining({ quorumThreshold, ...expected }),
+      );
+    });
+
+    it.each([
+      ["a quorum", { numerator: "" }],
+      ["the epoch a new member's term ends", { newCommitteeHash: "cc_cold1new" }],
+    ])("builds nothing without %s", async (_, values) => {
+      await renderCreate({ ...committeeChange, ...values });
+
+      expect(mocks.buildCommittee).not.toHaveBeenCalled();
+      expect(lastStatusModal().message).toMatch(/needs a quorum/);
+    });
+  });
+
+  it.each([
+    [
+      "ConwayGovFailure (InvalidPrevGovActionId (ProposalProcedure {pProcDeposit = Coin 100000000000}))",
+      "Try again",
+      /not the last one enacted/,
+    ],
+    [
+      "ConwayGovFailure (ExpirationEpochTooSmall (fromList [(KeyHashObj (KeyHash \"a1\"),EpochNo 600)]))",
+      "Back to edit",
+      /expiry epoch has already started/,
+    ],
+  ])("explains in plain words that the ledger refused it: %s", async (raw, button, reason) => {
+    mocks.submit.mockRejectedValue(raw);
+    await renderCreate({});
+
+    const modal = lastStatusModal();
+    expect(modal.buttonText).toBe(button);
+    expect(modal.message).toMatch(reason);
+    expect(modal.message).not.toMatch(/ConwayGovFailure/);
   });
 
   describe("after a failure", () => {

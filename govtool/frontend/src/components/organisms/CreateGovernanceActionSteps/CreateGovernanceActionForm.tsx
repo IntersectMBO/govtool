@@ -13,7 +13,7 @@ import {
 import { useFeatureFlag } from "@context";
 import { CenteredBoxBottomButtons, Field } from "@molecules";
 import { ds, RADIUS } from "@/consts/designTokens";
-import { URL_REGEX, testIdFromLabel } from "@/utils";
+import { URL_REGEX, expiryEpochRange, testIdFromLabel } from "@/utils";
 import {
   GovernanceActionField,
   GovernanceActionType,
@@ -49,7 +49,7 @@ export const CreateGovernanceActionForm = ({
 }: CreateGovernanceActionFormProps) => {
   const { t } = useTranslation();
   const { isCip179Enabled } = useFeatureFlag();
-  const { control, errors, getValues, register, reset, watch } =
+  const { control, epochParams, errors, getValues, register, reset, watch } =
     useCreateGovernanceActionForm();
 
   const isError = Object.keys(errors).length > 0;
@@ -70,9 +70,28 @@ export const CreateGovernanceActionForm = ({
   });
 
   const isContinueButtonDisabled =
-    Object.keys(fields).some(
-      (field) => !watch(field as unknown as Parameters<typeof watch>[0]),
+    Object.entries(fields).some(
+      ([name, { optional }]) =>
+        !watch(name as unknown as Parameters<typeof watch>[0]) && !optional,
     ) || isError;
+
+  // The fields' own rules are constants, so the ones that depend on the
+  // current epoch join them here.
+  const rulesOf = (key: string, rules?: object) => {
+    const { first, last } = expiryEpochRange(epochParams);
+    if (key !== "newCommitteeExpiryEpoch" || first === undefined) return rules;
+    const limit = (value: number, name: string, epoch: number) => ({
+      value,
+      message: t(`createGovernanceAction.fields.validations.${name}`, { epoch }),
+    });
+    return {
+      ...rules,
+      min: limit(first, "expiryEpochStarted", first - 1),
+      ...(last !== undefined && {
+        max: limit(last, "expiryEpochTooLate", last),
+      }),
+    };
+  };
 
   const onClickContinue = () => {
     setStep(4);
@@ -97,7 +116,7 @@ export const CreateGovernanceActionForm = ({
           placeholder: field.placeholderI18nKey
             ? t(field.placeholderI18nKey)
             : undefined,
-          rules: field.rules as unknown as Omit<
+          rules: rulesOf(key, field.rules) as unknown as Omit<
             RegisterOptions<
               CreateGovernanceActionValues,
               Path<CreateGovernanceActionValues>

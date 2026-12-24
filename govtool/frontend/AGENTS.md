@@ -406,10 +406,18 @@ buildSignSubmitConwayCertTx returns undefined, with no error, while another
 transaction is pending, though its type says Promise<string>. Check for
 undefined. It throws when given no certificate, vote or proposal builder, and
 the governance action builders throw when they cannot make the proposal, so a
-failed builder never reaches the wallet. Update Committee is the exception
-until issue 4373: it adds and removes members in unawaited callbacks, so its
-proposal carries none of them, valid keys included, and a bad key does not
-throw.
+failed builder never reaches the wallet. CSL copies what a builder hands it, so
+resolve everything asynchronous before building: an unawaited callback fills an
+object the proposal no longer uses.
+A parameter change, hard fork, constitution, committee change or no confidence
+has to name the last enacted action of its lineage (or one still open), or the
+ledger refuses it; committee changes and no confidence share a lineage. The
+create form reads the last enacted one from /proposal/enacted-details for those
+two (useCreateGovernanceActionForm.ts readPrevGovernanceAction) and asks the
+user for the rest; the forum reads it for every type.
+Committee members are named by their cold credential ID (cc_cold1…,
+utils/coldCredential.ts), never a bare hash, which does not say whether it is a
+key's or a script's; the mainnet committee has both.
 The context default is {}, so a component outside CardanoProvider fails with "x
 is not a function" rather than a provider error. Consume it through useCardano.
 pdf-ui calls builders by name through its walletAPI prop, and nothing
@@ -452,10 +460,10 @@ The script's execution budget depends on the action, so each builder passes its
 own from src/consts/guardrailScript.ts; one that is too small builds and signs,
 and only the ledger rejects it.
 
-wallet.test.tsx covers vote and certificate submission and the guardrail script
-of the treasury and parameter change builders, but no other governance action
-builder. Check those on tests/devnet, whose constitution names no guardrail
-script.
+wallet.test.tsx covers vote and certificate submission, the guardrail script of
+the treasury and parameter change builders, and the committee change builder, but
+no other governance action builder. Check those on tests/devnet, whose
+constitution names no guardrail script.
 
 ## pdf-ui
 

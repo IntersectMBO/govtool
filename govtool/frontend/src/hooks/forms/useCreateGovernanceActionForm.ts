@@ -24,7 +24,6 @@ import {
   useModal,
   useAppContext,
   useSnackbar,
-  QuorumThreshold,
 } from "@context";
 import {
   adaOrUnknown,
@@ -36,13 +35,16 @@ import {
 } from "@utils";
 import { useWalletErrorModal } from "@hooks";
 import { ValidateMetadataResult } from "@models";
-import { API } from "@services";
+import { API, getEnactedProposalDetails } from "@services";
 import {
   decodeDefinition,
   getRenderabilityProblem,
   type SurveyDefinitionEnvelope,
 } from "@/cip179/core";
-import { readSubmissionError } from "@/utils/submissionError";
+import {
+  ledgerRejectionOf,
+  readSubmissionError,
+} from "@/utils/submissionError";
 import {
   GovernanceActionFieldSchemas,
   GovernanceActionType,
@@ -232,6 +234,23 @@ export const useCreateGovernanceActionForm = (
     }
   }, [addErrorAlert, generateMetadata, govActionType, json, t]);
 
+  // The last enacted action of the type's lineage, which the ledger requires a
+  // new one to name. None enacted is an answer; a failed read is not.
+  const readPrevGovernanceAction = useCallback(
+    async (type: GovernanceActionType) => {
+      const enacted = await getEnactedProposalDetails(type).catch(() => {
+        throw new Error(t("errors.prevGovernanceActionUnavailable"));
+      });
+      return enacted
+        ? {
+            prevGovernanceActionHash: enacted.hash,
+            prevGovernanceActionIndex: String(enacted.index),
+          }
+        : {};
+    },
+    [t],
+  );
+
   const buildTransaction = useCallback(
     async (data: CreateGovernanceActionValues, metadataHash: string) => {
       const commonGovActionDetails = {
@@ -242,7 +261,10 @@ export const useCreateGovernanceActionForm = (
         case GovernanceActionType.InfoAction:
           return buildNewInfoGovernanceAction(commonGovActionDetails);
         case GovernanceActionType.NoConfidence:
-          return buildNoConfidenceGovernanceAction(commonGovActionDetails);
+          return buildNoConfidenceGovernanceAction({
+            ...commonGovActionDetails,
+            ...(await readPrevGovernanceAction(govActionType)),
+          });
         case GovernanceActionType.NewConstitution: {
           if (
             data.constitutionUrl === undefined ||
@@ -263,40 +285,24 @@ export const useCreateGovernanceActionForm = (
           });
         }
         case GovernanceActionType.NewCommittee: {
-          if (
-            data.newCommitteeHash === undefined ||
-            data.newCommitteeExpiryEpoch === undefined
-          ) {
+          const numerator = data.numerator?.trim();
+          const denominator = data.denominator?.trim();
+          const committee = data.newCommitteeHash?.trim();
+          const expiryEpoch = data.newCommitteeExpiryEpoch?.trim();
+          const removed = data.removeCommitteeHash?.trim();
+          if (!numerator || !denominator || !committee !== !expiryEpoch) {
             throw new Error(
               t("errors.invalidUpdateCommitteeGovernanceActionType"),
             );
           }
 
-          let quorumThreshold: QuorumThreshold = {
-            numerator: "1",
-            denominator: "2",
-          };
-          if (data.numerator !== undefined && data.denominator !== undefined) {
-            quorumThreshold = {
-              numerator: data.numerator,
-              denominator: data.denominator,
-            };
-          }
-
           return buildUpdateCommitteeGovernanceAction({
             ...commonGovActionDetails,
-            newCommittee: [
-              {
-                committee: data.newCommitteeHash,
-                expiryEpoch: data.newCommitteeExpiryEpoch,
-              },
-            ],
-            removeCommittee: data.removeCommitteeHash
-              ? [data.removeCommitteeHash]
-              : [],
-            quorumThreshold,
-            prevGovernanceActionHash: data.prevGovernanceActionHash,
-            prevGovernanceActionIndex: data.prevGovernanceActionIndex,
+            newCommittee:
+              committee && expiryEpoch ? [{ committee, expiryEpoch }] : [],
+            removeCommittee: removed ? [removed] : [],
+            quorumThreshold: { numerator, denominator },
+            ...(await readPrevGovernanceAction(govActionType)),
           });
         }
         case GovernanceActionType.TreasuryWithdrawals: {
@@ -377,6 +383,7 @@ export const useCreateGovernanceActionForm = (
       buildUpdateCommitteeGovernanceAction,
       buildHardForkGovernanceAction,
       buildProtocolParameterChangeGovernanceAction,
+      readPrevGovernanceAction,
       t,
     ],
   );
@@ -449,6 +456,10 @@ export const useCreateGovernanceActionForm = (
         const isSurveyLinkProblem =
           stage === "survey" &&
           (error instanceof SurveyLinkProblem || isLastingClientError(error));
+        const rejection = ledgerRejectionOf(failure.text);
+        const reason = rejection
+          ? t(`createGA.modals.rejections.${rejection}`)
+          : failure.text;
 
         if (failure.kind === "metadata") {
           openModal({
@@ -463,15 +474,15 @@ export const useCreateGovernanceActionForm = (
               onCancel: backToDashboard,
             },
           });
-        } else if (isSurveyLinkProblem) {
+        } else if (isSurveyLinkProblem || rejection === "expiryEpoch") {
           const body = t("createGA.modals.invalidBody");
           openModal({
             type: "statusModal",
             state: {
               status: "warning",
               title: t("createGA.modals.invalidTitle"),
-              message: failure.text
-                ? `${body}\n\n${t("createGA.modals.reason", { reason: failure.text })}`
+              message: reason
+                ? `${body}\n\n${t("createGA.modals.reason", { reason })}`
                 : body,
               buttonText: t("createGA.modals.edit"),
               cancelText: t("createGA.modals.close"),
@@ -524,8 +535,8 @@ export const useCreateGovernanceActionForm = (
               title: isCancelled
                 ? t("createGA.modals.cancelledTitle")
                 : t("createGA.modals.failedTitle"),
-              message: failure.text
-                ? `${body}\n\n${t("createGA.modals.reason", { reason: failure.text })}`
+              message: reason
+                ? `${body}\n\n${t("createGA.modals.reason", { reason })}`
                 : body,
               buttonText: t("createGA.modals.tryAgain"),
               cancelText: t("createGA.modals.close"),
@@ -558,6 +569,7 @@ export const useCreateGovernanceActionForm = (
   return {
     control,
     createGovernanceAction: handleSubmit(onSubmit),
+    epochParams,
     errors,
     generateMetadata,
     getValues,

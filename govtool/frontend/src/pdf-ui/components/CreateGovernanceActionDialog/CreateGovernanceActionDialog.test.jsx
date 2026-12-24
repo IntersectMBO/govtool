@@ -1,7 +1,7 @@
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import '@/i18n';
 
@@ -65,8 +65,25 @@ vi.mock('../CreationGoveranceAction', async () => {
     const quiet = (promise) => promise?.catch?.(() => {});
     return {
         Step1,
-        Step2: ({ handleSaveDraft, setStep }) => (
+        Step2: ({
+            handleSaveDraft,
+            setStep,
+            isContinueDisabled,
+            setWithdrawalsErrors,
+        }) => (
             <>
+                <button
+                    data-testid='stub-invalid-address'
+                    onClick={() =>
+                        setWithdrawalsErrors({
+                            1: { prop_receiving_address: 'Invalid' },
+                        })
+                    }
+                />
+                <button data-testid='stub-back' onClick={() => setStep(1)} />
+                <div data-testid='stub-continue-disabled'>
+                    {String(isContinueDisabled)}
+                </div>
                 <button
                     data-testid='stub-save-draft'
                     onClick={() => quiet(handleSaveDraft(true))}
@@ -257,6 +274,54 @@ describe('CreateGovernanceActionDialog with a draft from the list', () => {
         expect(deleteProposal).not.toHaveBeenCalled();
         expect(screen.getByTestId('location')).toHaveTextContent(
             '/proposals/13'
+        );
+    });
+});
+
+describe('CreateGovernanceActionDialog with a treasury draft', () => {
+    const A = 'stake1uyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zygppv7wd';
+    const B = 'stake1uy3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zygsflrjnr';
+    const infoContent = fixtures.draftRow.attributes.content.attributes;
+
+    const openTreasuryDraft = async (...addresses) => {
+        fixtures.draftRow.attributes.content.attributes = {
+            ...infoContent,
+            gov_action_type_id: '2',
+            proposal_withdrawals: addresses.map((prop_receiving_address) => ({
+                prop_receiving_address,
+                prop_amount: 7,
+            })),
+        };
+        renderDialog();
+        await openDraft();
+        return screen.getByTestId('stub-continue-disabled');
+    };
+
+    beforeEach(() => {
+        getProposals.mockResolvedValue({ proposals: [], total: 0 });
+    });
+    afterEach(() => {
+        fixtures.draftRow.attributes.content.attributes = infoContent;
+    });
+
+    it('does not continue while two withdrawals share an address', async () => {
+        expect(await openTreasuryDraft(A, B, A)).toHaveTextContent('true');
+    });
+
+    it('continues when every withdrawal has its own address', async () => {
+        expect(await openTreasuryDraft(A, B)).toHaveTextContent('false');
+    });
+
+    it("does not hold one draft's address errors against the next", async () => {
+        const continueDisabled = await openTreasuryDraft(A, B);
+        fireEvent.click(screen.getByTestId('stub-invalid-address'));
+        expect(continueDisabled).toHaveTextContent('true');
+
+        fireEvent.click(screen.getByTestId('stub-back'));
+        await openDraft();
+
+        expect(screen.getByTestId('stub-continue-disabled')).toHaveTextContent(
+            'false'
         );
     });
 });

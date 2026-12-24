@@ -826,6 +826,46 @@ describe("guardrail script state", () => {
     ]);
   });
 
+  it("adds up a treasury proposal's amounts for a repeated address", async () => {
+    const wallet = await connect();
+    const repeatedAddress = rewardAddress.to_bech32();
+    const otherAddress = CSL.RewardAddress.new(
+      0,
+      CSL.Credential.from_keyhash(CSL.Ed25519KeyHash.from_hex("77".repeat(28))),
+    ).to_address();
+    const govActionBuilder =
+      await wallet.hook.result.current.buildTreasuryGovernanceAction({
+        hash: "66".repeat(32),
+        url: "https://example.com/treasury.jsonld",
+        withdrawals: [
+          { receivingAddress: repeatedAddress, amount: "2500500000" },
+          { receivingAddress: otherAddress.to_bech32(), amount: "3000000" },
+          { receivingAddress: repeatedAddress, amount: "7000000" },
+          // The same address: bech32 may be written in upper case.
+          { receivingAddress: repeatedAddress.toUpperCase(), amount: "1" },
+        ],
+      });
+    await act(async () => {
+      await wallet.hook.result.current.buildSignSubmitConwayCertTx({
+        govActionBuilder,
+        type: "createGovAction",
+      });
+    });
+
+    const withdrawals = CSL.Transaction.from_hex(lastSubmitted(wallet))
+      .body()
+      .voting_proposals()!
+      .get(0)
+      .governance_action()
+      .as_treasury_withdrawals_action()!
+      .withdrawals();
+    const amountOf = (target: CSL.Address) =>
+      withdrawals.get(CSL.RewardAddress.from_address(target)!)?.to_str();
+    expect(withdrawals.len()).toBe(2);
+    expect(amountOf(rewardAddress)).toBe("2507500001");
+    expect(amountOf(otherAddress)).toBe("3000000");
+  });
+
   it("attaches the guardrail script its policy hash names to a parameter change proposal", async () => {
     const wallet = await connect();
     await act(async () => {

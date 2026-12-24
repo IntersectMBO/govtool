@@ -1488,11 +1488,14 @@ const CardanoProvider = (props: Props) => {
           mappedWithdrawals.push({ treasuryTarget, amount });
         });
 
+        // One amount per reward account, as on chain: insert replaces it, so
+        // the amounts of a repeated address are added up.
         const treasuryWithdrawals = TreasuryWithdrawals.new();
-        mappedWithdrawals.forEach((withdrawal) => {
+        mappedWithdrawals.forEach(({ treasuryTarget, amount }) => {
+          const total = treasuryWithdrawals.get(treasuryTarget);
           treasuryWithdrawals.insert(
-            withdrawal.treasuryTarget,
-            withdrawal.amount,
+            treasuryTarget,
+            total ? total.checked_add(amount) : amount,
           );
         });
         const guardrailPlutusScript = await getGuardrailScript();

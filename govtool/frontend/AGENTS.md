@@ -452,10 +452,15 @@ The script's execution budget depends on the action, so each builder passes its
 own from src/consts/guardrailScript.ts; one that is too small builds and signs,
 and only the ledger rejects it.
 
-wallet.test.tsx covers vote and certificate submission and the guardrail script
-of the treasury and parameter change builders, but no other governance action
-builder. Check those on tests/devnet, whose constitution names no guardrail
-script.
+On chain a treasury action holds one amount per reward account, and CSL's
+TreasuryWithdrawals.insert replaces it, so the treasury builder adds up a
+repeated address. The forum's forms refuse one (pdf-ui lib/utils.js
+getRepeatedWithdrawals), but proposals saved before that check can hold it.
+
+wallet.test.tsx covers vote and certificate submission, the guardrail script of
+the treasury and parameter change builders and the treasury builder's amounts,
+but no other governance action builder. Check those on tests/devnet, whose
+constitution names no guardrail script.
 
 ## pdf-ui
 

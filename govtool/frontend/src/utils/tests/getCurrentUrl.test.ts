@@ -85,6 +85,29 @@ describe("getCurrentUrl", () => {
     );
   });
 
+  it("names an action given as CIP-129 hex by its bech32 id", () => {
+    const id = getGovActionCIP129Id(TX, 10);
+    expect(getCurrentUrl(url(`/actions/${TX}0a`))).toEqual(
+      url(`/actions/${id}`),
+    );
+    expect(
+      getCurrentUrl(url(`/actions/${TX.toUpperCase()}0A`, "?a=b")),
+    ).toEqual(url(`/actions/${id}`, "?a=b"));
+    expect(getCurrentUrl(url(`/actions/history/${TX}0a`))).toEqual(
+      url(`/actions/history/${id}`),
+    );
+    // The id carries its own index, so one after # does not replace it.
+    expect(getCurrentUrl(url(`/actions/${TX}0a`, "", "#1"))).toEqual(
+      url(`/actions/${id}`),
+    );
+  });
+
+  it("leaves hex of any other length alone", () => {
+    expect(getCurrentUrl(url(`/actions/${TX}0`))).toBeNull();
+    expect(getCurrentUrl(url(`/actions/${TX}0a0b`))).toBeNull();
+    expect(getCurrentUrl(url(`/dreps/${TX}0a`))).toBeNull();
+  });
+
   it("renames only route names, not ids or slugs that match one", () => {
     expect(getCurrentUrl(url("/dreps/stake_keys"))).toBeNull();
     expect(getCurrentUrl(url("/proposals/12/edit_drep"))).toBeNull();

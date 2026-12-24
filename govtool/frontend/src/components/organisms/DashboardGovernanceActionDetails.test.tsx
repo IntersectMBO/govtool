@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { AxiosError, AxiosHeaders } from "axios";
 import { MemoryRouter, Route, Routes, useNavigate } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -162,6 +163,49 @@ describe("DashboardGovernanceActionDetails", () => {
 
     expect(screen.getByText("load failed")).toBeVisible();
     expect(screen.queryByText("govActions.withIdNotExist.partOne")).toBeNull();
+  });
+
+  it("opens an ended action's outcome in place of its page, so Back leaves it", () => {
+    useGetProposalQuery.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: new AxiosError("failed", "404", undefined, undefined, {
+        config: { headers: new AxiosHeaders() },
+        data: { message: `Proposal with id: ${TX}#0 not found` },
+        headers: {},
+        status: 404,
+        statusText: "",
+      }),
+    });
+    const Back = () => {
+      const navigate = useNavigate();
+      return (
+        <button type="button" onClick={() => navigate(-1)}>
+          browser back
+        </button>
+      );
+    };
+
+    render(
+      <MemoryRouter
+        initialEntries={["/from", `/ga/${getGovActionCIP129Id(TX, 0)}`]}
+        initialIndex={1}
+      >
+        <Back />
+        <Routes>
+          <Route path="/from" element={<p>came from here</p>} />
+          <Route path="/actions/history/:id" element={<p>outcome</p>} />
+          <Route
+            path="/ga/:proposalId"
+            element={<DashboardGovernanceActionDetails />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("outcome")).toBeVisible();
+
+    fireEvent.click(screen.getByText("browser back"));
+    expect(screen.getByText("came from here")).toBeVisible();
   });
 
   it("does not read again a row that carries its document", () => {

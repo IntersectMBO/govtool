@@ -507,6 +507,13 @@ import, so grep src/pdf-ui before renaming.
 components/ThemeProviderWrapper/theme.test.js fails when pdf-ui uses a palette
 path that src/theme.ts does not define.
 
+A constitution proposal takes the document's hash from the forum backend's POST
+/api/proxy (bodyHash), over the document's own bytes. Never hash the data it
+returns, and never use createHash for a document: it hashes a JSON-LD object.
+A constitution that names no guardrails script removes the one in force, so the
+step names the proposal's or else the enacted constitution's, read together with
+the previous action (lib/constitution.js has the checks its forms share).
+
 The forum backend pins the query strings the forum sends, in its SPEC.md
 appendix, its *.allowlists.ts files and test/helpers/pdf-ui-corpus.ts. They are
 built in lib/api.js, lib/proposalList.js (the proposals list: one request across

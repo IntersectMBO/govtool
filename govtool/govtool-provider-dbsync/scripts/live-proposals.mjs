@@ -121,7 +121,7 @@ for (const sort of sorts) {
 if (bySort.highestParticipation) {
   // Independent recomputation of the participation key for the whole set.
   const rows = await q(`
-    WITH cur AS (SELECT max(no) no FROM epoch),
+    WITH cur AS (SELECT max(epoch_no) no FROM block),
     f AS (SELECT g.id, COALESCE(g.ratified_epoch, g.expired_epoch, g.dropped_epoch, cur.no) e FROM gov_action_proposal g, cur),
     v AS (SELECT DISTINCT ON (gov_action_proposal_id, drep_voter) gov_action_proposal_id pid, drep_voter, tx_id FROM voting_procedure
            WHERE drep_voter IS NOT NULL AND invalid IS NULL ORDER BY gov_action_proposal_id, drep_voter, tx_id DESC, id DESC),

@@ -31,6 +31,11 @@ export interface ConstitutionRow {
   script_hash: string | null;
 }
 
+/**
+ * An epoch starts with its first block, which `epoch_param` names. db-sync does
+ * not enforce one `epoch_param` row per epoch, and a second one would return the
+ * constitution twice, so the earliest block counts.
+ */
 export const CONSTITUTION_SQL = `
   SELECT g.id::text AS id, g.prev_gov_action_proposal::text AS prev_id, encode(t.hash, 'hex') AS tx_hash,
          g.index::int AS index, g.enacted_epoch::int AS enacted_epoch, e.start_time AS epoch_start,
@@ -39,7 +44,10 @@ export const CONSTITUTION_SQL = `
     JOIN voting_anchor va ON va.id = c.voting_anchor_id
     LEFT JOIN gov_action_proposal g ON g.id = c.gov_action_proposal_id
     LEFT JOIN tx t ON t.id = g.tx_id
-    LEFT JOIN epoch e ON e.no = g.enacted_epoch
+    LEFT JOIN LATERAL (
+      SELECT min(b.time) AS start_time FROM epoch_param ep JOIN block b ON b.id = ep.block_id
+       WHERE ep.epoch_no = g.enacted_epoch
+    ) e ON TRUE
    WHERE c.gov_action_proposal_id IS NULL
       OR (g.type = 'NewConstitution' AND g.enacted_epoch IS NOT NULL)`;
 

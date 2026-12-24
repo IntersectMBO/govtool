@@ -679,6 +679,53 @@ describe("protocol parameters on a first visit", () => {
   });
 });
 
+describe("a new constitution", () => {
+  const constitutionUrl =
+    "ipfs://bafkreifnwj6zpu3ixa4siz2lndqybyc5wnnt3jkwyutci4e2tmbnj3xrdm";
+  const constitutionHash =
+    "ca41a91f399259bcefe57f9858e91f6d00e1a38d6d9c63d4052914ea7bd70cb2";
+
+  it.each([
+    ["the script it is given", "ef".repeat(28)],
+    ["no script when given none", undefined],
+  ])("carries its document's hash, its previous action and %s", async (_, scriptHash) => {
+    mocks.appContext.epochParams = { ...params, gov_action_deposit: 1000000000 };
+    const wallet = await connect();
+    const govActionBuilder =
+      await wallet.hook.result.current.buildNewConstitutionGovernanceAction({
+        hash: "66".repeat(32),
+        url: "https://example.com/constitution.jsonld",
+        constitutionUrl,
+        constitutionHash,
+        prevGovernanceActionHash: actionHash,
+        prevGovernanceActionIndex: "0",
+        scriptHash: scriptHash as string,
+      });
+    await act(async () => {
+      await wallet.hook.result.current.buildSignSubmitConwayCertTx({
+        govActionBuilder,
+        type: "createGovAction",
+      });
+    });
+
+    const { signed } = wallet.transactions();
+    const action = signed
+      .body()
+      .voting_proposals()
+      ?.get(0)
+      .governance_action()
+      .as_new_constitution_action();
+    const constitution = action?.constitution();
+    expect(constitution?.anchor().url().url()).toBe(constitutionUrl);
+    expect(constitution?.anchor().anchor_data_hash().to_hex()).toBe(
+      constitutionHash,
+    );
+    expect(constitution?.script_hash()?.to_hex()).toBe(scriptHash);
+    expect(action?.gov_action_id()?.transaction_id().to_hex()).toBe(actionHash);
+    expect(action?.gov_action_id()?.index()).toBe(0);
+  });
+});
+
 describe("guardrail script state", () => {
   type Wallet = Awaited<ReturnType<typeof connect>>;
   const guardrailScriptHash = CSL.PlutusScript.from_bytes_v3(

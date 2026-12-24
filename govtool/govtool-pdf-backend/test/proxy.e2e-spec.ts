@@ -2,6 +2,7 @@
 
 import * as http from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { blake } from 'libcardano';
 import { createTestApp, TestApp } from './helpers/app';
 import { loginStake, StakeSession } from './helpers/auth';
 import { expectForbidden, expectNotFound, expectUnauthorized } from './helpers/envelope';
@@ -10,6 +11,8 @@ interface Seen {
   url: string;
   headers: http.IncomingHttpHeaders;
 }
+
+const bodyHash = (body: string) => blake.hash32(Buffer.from(body)).toString('hex');
 
 /** A stub upstream: routes by path, records every request. */
 async function stub(): Promise<{ base: string; seen: Seen[]; close: () => Promise<void> }> {
@@ -225,24 +228,37 @@ describe('proxy (e2e)', () => {
           headers: { 'X-Leak': '1' },
           data: 'x',
         });
-        expect([json.status, json.body]).toEqual([200, { status: 200, data: { constitution: true } }]);
+        expect([json.status, json.body]).toEqual([
+          200,
+          { status: 200, data: { constitution: true }, bodyHash: bodyHash('{"constitution":true}') },
+        ]);
         expect(up.seen[0].headers['x-leak']).toBeUndefined();
         expect(up.seen[0].headers['user-agent']).toBe('govtool-pdf-proxy');
         expect(up.seen[0].headers.accept).toBe('*/*');
+        expect(up.seen[0].headers['accept-encoding']).toBe('identity');
         expect(up.seen[0].headers.authorization).toBeUndefined();
         const text = await fetch({ url: `${up.base}/text` });
-        expect(text.body).toEqual({ status: 200, data: 'plain constitution text' });
+        expect(text.body).toEqual({
+          status: 200,
+          data: 'plain constitution text',
+          bodyHash: bodyHash('plain constitution text'),
+        });
       });
 
       it('ipfs:// goes through IPFS_GATEWAY_URL', async () => {
         const res = await fetch({ url: 'ipfs://bafyCID/doc.json', method: 'GET' });
-        expect(res.body).toEqual({ status: 200, data: { ipfs: '/ipfs/bafyCID/doc.json' } });
+        expect(res.body).toEqual({
+          status: 200,
+          data: { ipfs: '/ipfs/bafyCID/doc.json' },
+          bodyHash: bodyHash('{"ipfs":"/ipfs/bafyCID/doc.json"}'),
+        });
       });
 
       it('follows up to 3 redirects; more is 502; a non-http target is refused', async () => {
         expect((await fetch({ url: `${up.base}/redirect/3` })).body).toEqual({
           status: 200,
           data: { constitution: true },
+          bodyHash: bodyHash('{"constitution":true}'),
         });
         const four = await fetch({ url: `${up.base}/redirect/4` });
         expect([four.status, four.body]).toEqual([502, { error: 'Upstream request failed', details: null }]);

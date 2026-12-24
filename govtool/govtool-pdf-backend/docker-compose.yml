@@ -57,7 +57,7 @@ services:
       GOVTOOL_PROXY_ALLOWED_PATHS: ${GOVTOOL_PROXY_ALLOWED_PATHS:-proposal/enacted-details}
       PROXY_TIMEOUT_MS: ${PROXY_TIMEOUT_MS:-10000}
       PROXY_MAX_BYTES: ${PROXY_MAX_BYTES:-5242880}
-      IPFS_GATEWAY_URL: ${IPFS_GATEWAY_URL:-https://ipfs.io/ipfs}
+      IPFS_GATEWAY_URL: ${IPFS_GATEWAY_URL:-https://ipfs.blockfrost.dev/ipfs}
       BODY_LIMIT: ${BODY_LIMIT:-1mb}
     extra_hosts:
       - "host.docker.internal:host-gateway"

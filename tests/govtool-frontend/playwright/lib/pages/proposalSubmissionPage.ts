@@ -558,7 +558,11 @@ export default class ProposalSubmissionPage {
           proposal.prop_guardrails_script_hash = guardrailsScriptHash;
         } else {
           proposal.prop_guardrails_script_url = valid.url();
-          proposal.prop_guardrails_script_hash = faker.string.alphanumeric(64);
+          proposal.prop_guardrails_script_hash = faker.string.hexadecimal({
+            length: 56,
+            casing: "lower",
+            prefix: "",
+          });
         }
       }
     }

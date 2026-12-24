@@ -6183,3 +6183,32 @@ the fixture capture's 30 registrations has one.
   A service that answers version 1 switches every user over with no frontend change.
 - Links from the service open only over http(s); the email setup page (`emailSetupUrl`) only over
   https, since it asks for an address.
+
+## D186 — The forum backend hashes a constitution document
+
+**Date:** 2026-12-24
+**Amends:** D138's `POST /api/proxy`.
+
+- `POST /api/proxy` also answers `bodyHash`: the blake2b-256 of the document's bytes as served. The
+  forum puts it on chain as the new constitution's hash. It hashed `data` before, which is decoded text
+  or parsed JSON, as a JSON string, so the hash on chain matched no document.
+- The bytes are hashed where they are read rather than sent on: the browser cannot read most documents
+  itself (CORS, `ipfs://`), and it would have only the backend's word for the bytes too.
+- The backend asks for the document unencoded and refuses an encoded one, whose bytes are not the
+  document's. An empty document has a null hash.
+- With no valid `bodyHash` (a forum backend from before this) the forum submits nothing. It has no way to
+  tell a right hash from a wrong one.
+- The forum refuses a web page as the constitution (`data` that starts as HTML): the bytes of a site's
+  view of a file, or of a gateway's list of an IPFS folder, are the page's and often differ between loads
+  or gateways. So a constitution written as HTML is refused too.
+- The forum passes the proposal's guardrails script hash to the builder. It did not, and a constitution
+  that names no script removes the one in force.
+- A proposal that names no new script keeps the enacted constitution's, since its form asks only whether
+  to provide a new one. The script and the previous action come from one read of `enacted-details`; when
+  it fails nothing is submitted. With no constitution enacted yet none is named: no route says what the
+  genesis constitution names. An explicit way to remove the script is still open.
+- The forum's forms take only 56 hexadecimal characters as a script hash.
+- `IPFS_GATEWAY_URL` defaults to `https://ipfs.blockfrost.dev/ipfs`, the first gateway of D129's list:
+  ipfs.io answers servers 429. The Swarm example's shared `IPFS_GATEWAY` also reaches browsers, and
+  Blockfrost's sends no CORS header, so it names `https://c-ipfs-gw.nmkr.io/ipfs`, the second. A
+  deployment that sets ipfs.io itself has to change it.

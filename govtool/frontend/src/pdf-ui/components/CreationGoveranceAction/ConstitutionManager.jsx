@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Box } from '@mui/material';
 import { PdfInput, PdfCheckbox } from '../PdfFields';
+import { isScriptHash } from '../../lib/constitution';
 import { isValidURLFormat, isValidURLLength } from '../../lib/utils';
 
 const ConstitutionManager = ({
@@ -12,14 +13,15 @@ const ConstitutionManager = ({
     console.log(proposalData);
 
     useEffect(() => {
-        if (proposalData?.proposal_constitution_content?.data?.attributes) {
+        // As the backend sends it: the fields under data, or data: null for a
+        // proposal saved without them. A copy, since the handlers below edit it
+        // and the page submits the proposal this came from.
+        const content = proposalData?.proposal_constitution_content;
+        if (content?.data !== undefined) {
             setProposalData({
                 ...proposalData,
-                proposal_constitution_content:
-                    proposalData.proposal_constitution_content.data.attributes,
+                proposal_constitution_content: { ...content.data?.attributes },
             });
-        } else {
-            return;
         }
     }, [proposalData]);
 
@@ -89,11 +91,11 @@ const ConstitutionManager = ({
         }
     };
     const constcheckHashValue = (prop_value, prop_name) => {
-        let isValid = false;
-        if (prop_value) isValid = prop_value?.length > 0 ? true : false;
         setConstitutionManagerErrors((prev) => ({
             ...prev,
-            [prop_name]: isValid ? null : 'Invalid HASH value',
+            [prop_name]: isScriptHash(prop_value)
+                ? null
+                : 'The hash has to be 56 hexadecimal characters',
         }));
     };
 

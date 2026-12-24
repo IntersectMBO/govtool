@@ -19,6 +19,7 @@ import {
     InsufficientBallanceModal,
 } from '../../../components/SubmissionGovernanceAction';
 import { getViaProxy, updateProposalContent } from '../../../lib/api';
+import { isScriptHash, isWebPage } from '../../../lib/constitution';
 import {
     getHardForkContent,
     isBlankValue,
@@ -37,14 +38,27 @@ import {
     stepButtonSx,
 } from '../../CreationGoveranceAction/StepLayout';
 
+// Long enough to read two sentences; an alert closes after 2 s by default.
+const ERROR_ALERT_MS = 10000;
+const DOCUMENT_UNREADABLE =
+    'GovTool could not read the new constitution. Check that its URL is public and opens the document itself, of up to 5 MB, then try again.';
+const DOCUMENT_UNCHECKED =
+    'GovTool could not check the new constitution just now. Try again in a moment, or reload the page if it keeps failing.';
+const ENACTED_UNREADABLE =
+    'GovTool could not read the constitution now in force, which the new one has to follow. Try again in a moment.';
+
 const InformationStorageStep = ({
     proposal,
     handleCloseSubmissionDialog,
     handleGoToDataEdit = handleCloseSubmissionDialog,
 }) => {
     const navigate = useNavigate();
-    const { walletAPI, validateMetadata, getEnactedProposalDetails } =
-        useAppContext();
+    const {
+        walletAPI,
+        validateMetadata,
+        getEnactedProposalDetails,
+        addErrorAlert,
+    } = useAppContext();
     const [jsonLdData, setJsonLdData] = useState({});
     const [hashData, setHashData] = useState('');
     const [fileURL, setFileURL] = useState('');
@@ -194,20 +208,11 @@ const InformationStorageStep = ({
                         govActionBuilder
                     );
                 } else if (parseInt(proposalGATypeId) === 3) {
-                    const constitUrl =
-                        proposal?.attributes?.content?.attributes
-                            .proposal_constitution_content.data.attributes
-                            .prop_constitution_url;
-                    const constiUrlHash = await getHashFromUrl(constitUrl);
                     govActionBuilder =
                         await walletAPI.buildNewConstitutionGovernanceAction({
                             hash: hashData,
                             url: fileURL,
-                            constitutionUrl: constitUrl,
-                            constitutionHash: constiUrlHash,
-                            ...(await getPrevGovernanceAction(
-                                'NewConstitution'
-                            )),
+                            ...(await getConstitution()),
                         });
                 } else if (parseInt(proposalGATypeId) === 4) {
                     ///Motion of No Confidence
@@ -311,28 +316,93 @@ const InformationStorageStep = ({
         URL.revokeObjectURL(url);
     };
 
-    async function getHashFromUrl(url) {
-        try {
-            if (!url) {
-                throw new Error('url is not defined or null');
+    const refuse = (message) => {
+        addErrorAlert(message, ERROR_ALERT_MS);
+        throw new Error(message);
+    };
+    // The hash of the document's own bytes. Only the backend sees them: `data`
+    // is decoded text or parsed JSON, and hashing that gives another hash.
+    const getHashFromUrl = async (url) => {
+        const response = await getViaProxy('', { url, method: 'GET' }).catch(
+            (error) => {
+                const { status, data } = error?.response ?? {};
+                // The proxy names in `error` what stopped it from reading the
+                // document. Anything else, or a host that is only busy or
+                // failing, is nothing the proposer can put right.
+                const isAboutTheDocument =
+                    typeof data?.error === 'string' &&
+                    status !== 429 &&
+                    (status < 500 || status === 502);
+                refuse(
+                    isAboutTheDocument ? DOCUMENT_UNREADABLE : DOCUMENT_UNCHECKED
+                );
             }
-            const response = await getViaProxy('', { url: url, method: 'GET' });
-            if (response.status !== 200) {
-                throw new Error(`HTTP error! Status: ${response.status}`);
-            }
-            const content =
-                typeof response.data === 'string'
-                    ? response.data
-                    : JSON.stringify(response.data);
-            const urlHash = await walletAPI.createHash(content);
-            return urlHash;
-        } catch (error) {
-            alert(
-                `Error fetching data from URL: Please verify that the URL is publicly accessible and try again.`
-            );
-            throw error;
+        );
+        if (response.status !== 200 || response.data === null) {
+            refuse(DOCUMENT_UNREADABLE);
         }
-    }
+        if (isWebPage(response.data)) {
+            refuse(
+                "The new constitution's URL opens a web page, not the document itself. Put the document's direct (raw) URL in the proposal, then try again."
+            );
+        }
+        if (!/^[0-9a-f]{64}$/.test(response.bodyHash)) {
+            refuse(DOCUMENT_UNCHECKED);
+        }
+        return response.bodyHash;
+    };
+    // What a proposal that follows the enacted constitution takes from it: the
+    // previous action, and the script to keep. From one read, so that an
+    // enactment in between can not pair one's action with the other's script.
+    const getEnactedConstitution = async () => {
+        let enacted;
+        try {
+            enacted = await getEnactedProposalDetails('NewConstitution');
+        } catch (error) {
+            console.error(error);
+            refuse(ENACTED_UNREADABLE);
+        }
+        // With none enacted, no route says what the genesis constitution names.
+        if (!enacted) return {};
+        const scriptHash = enacted.description?.guardrailsScriptHash;
+        if (scriptHash === undefined) refuse(ENACTED_UNREADABLE);
+        return {
+            prevGovernanceActionHash: enacted.hash,
+            prevGovernanceActionIndex: String(enacted.index),
+            scriptHash: scriptHash ?? undefined,
+        };
+    };
+    const getConstitution = async () => {
+        const constitution =
+            proposal?.attributes?.content?.attributes
+                .proposal_constitution_content.data.attributes;
+        // The backend reads the URL without the spaces around it.
+        const constitutionUrl =
+            constitution.prop_constitution_url?.trim() ?? '';
+        if (
+            !isValidURLFormat(constitutionUrl) ||
+            isValidURLLength(constitutionUrl) !== true
+        ) {
+            refuse(
+                "The proposal's new constitution URL is not valid, or is longer than 128 bytes. Correct it in the proposal, then try again."
+            );
+        }
+        const hasNewScript = constitution.prop_have_guardrails_script;
+        const newScriptHash = constitution.prop_guardrails_script_hash;
+        if (hasNewScript && !isScriptHash(newScriptHash)) {
+            refuse(
+                "The proposal's guardrails script hash is not valid: it has to be 56 hexadecimal characters. Correct it in the proposal, then try again."
+            );
+        }
+        return {
+            constitutionUrl,
+            constitutionHash: await getHashFromUrl(constitutionUrl),
+            // A constitution that names no script removes the one in force, so
+            // it keeps that one unless the proposal names its own.
+            ...(await getEnactedConstitution()),
+            ...(hasNewScript && { scriptHash: newScriptHash.trim() }),
+        };
+    };
     useEffect(() => {
         if (proposal && walletAPI) {
             handleCreateGAJsonLD();

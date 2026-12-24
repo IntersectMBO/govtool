@@ -452,10 +452,10 @@ The script's execution budget depends on the action, so each builder passes its
 own from src/consts/guardrailScript.ts; one that is too small builds and signs,
 and only the ledger rejects it.
 
-wallet.test.tsx covers vote and certificate submission and the guardrail script
-of the treasury and parameter change builders, but no other governance action
-builder. Check those on tests/devnet, whose constitution names no guardrail
-script.
+wallet.test.tsx covers vote and certificate submission, the constitution builder
+and the guardrail script of the treasury and parameter change builders, but no
+other governance action builder. Check those on tests/devnet, whose constitution
+names no guardrail script.
 
 ## pdf-ui
 
@@ -475,6 +475,13 @@ and lint stay green, and vitest catches only the few paths pdf-ui's tests
 import, so grep src/pdf-ui before renaming.
 components/ThemeProviderWrapper/theme.test.js fails when pdf-ui uses a palette
 path that src/theme.ts does not define.
+
+A constitution proposal takes the document's hash from the forum backend's POST
+/api/proxy (bodyHash), over the document's own bytes. Never hash the data it
+returns, and never use createHash for a document: it hashes a JSON-LD object.
+A constitution that names no guardrails script removes the one in force, so the
+step names the proposal's or else the enacted constitution's, read together with
+the previous action (lib/constitution.js has the checks its forms share).
 
 The forum backend pins the query strings the forum sends, in its SPEC.md
 appendix, its *.allowlists.ts files and test/helpers/pdf-ui-corpus.ts. They are

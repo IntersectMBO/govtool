@@ -19,6 +19,7 @@ import {
     deleteProposal,
     getGovernanceActionTypes,
 } from '../../lib/api';
+import { isConstitutionIncomplete } from '../../lib/constitution';
 import {
     containsString,
     formatIsoDate,
@@ -134,10 +135,10 @@ const EditProposalDialog = ({
             }
             if (draft?.gov_action_type_id == 3) {
                 if (
-                    draft?.proposal_constitution_content
-                        ?.prop_constitution_url == '' ||
-                    constitutionErrors.prop_constitution_url ||
-                    constitutionErrors.prop_guardrails_script_url
+                    isConstitutionIncomplete(
+                        draft?.proposal_constitution_content,
+                        constitutionErrors
+                    )
                 ) {
                     return setIsSaveDisabled(true);
                 } else {
@@ -167,43 +168,7 @@ const EditProposalDialog = ({
             //     setDraftData(draft)
             // }
 
-            const selectedLabel = governanceActionTypes.find(
-                (option) => option?.value === draft?.gov_action_type_id
-            )?.label;
-            const selectedType = governanceActionTypes.find(
-                (option) => option?.value === draft?.gov_action_type_id
-            )?.value;
-
-            if (selectedType === 2) {
-                if (
-                    draft?.prop_receiving_address &&
-                    !errors?.address &&
-                    draft?.prop_amount &&
-                    !errors?.amount
-                ) {
-                    setIsSaveDisabled(false);
-                } else {
-                    setIsSaveDisabled(true);
-                }
-            } else {
-                setIsSaveDisabled(false);
-            }
-            if (selectedType === 3) {
-                if (
-                    draft?.proposal_constitution_content
-                        .prop_constitution_url &&
-                    !errors?.prop_constitution_url &&
-                    draft?.proposal_constitution_content
-                        .prop_guardrails_script_url &&
-                    !errors?.prop_guardrails_script_url
-                ) {
-                    setIsSaveDisabled(false);
-                } else {
-                    setIsSaveDisabled(true);
-                }
-            } else {
-                setIsSaveDisabled(false);
-            }
+            setIsSaveDisabled(false);
         } else {
             setIsSaveDisabled(true);
         }

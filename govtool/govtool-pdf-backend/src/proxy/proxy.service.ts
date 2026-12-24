@@ -2,6 +2,7 @@
 // failure is a RawHttpError except the §9.1 404, which is N.
 
 import { Inject, Injectable } from '@nestjs/common';
+import { blake } from 'libcardano';
 import { RawHttpError, notFound } from '../common/errors';
 import { APP_CONFIG } from '../config/config.module';
 import type { AppConfig } from '../config/config';
@@ -18,11 +19,19 @@ export interface ProxyResponse {
   data: unknown;
 }
 
+export interface FetchResponse extends ProxyResponse {
+  /**
+   * blake2b-256 of the document's bytes as served, in hex: what goes on chain
+   * for a document. `data` has lost those bytes. Null for an empty document.
+   */
+  bodyHash: string | null;
+}
+
 @Injectable()
 export class ProxyService {
   constructor(@Inject(APP_CONFIG) private readonly config: AppConfig) {}
 
-  private async run(url: string, opts: FetchOptions): Promise<ProxyResponse> {
+  private async run(url: string, opts: FetchOptions): Promise<{ response: ProxyResponse; body: Buffer }> {
     let r: FetchResult;
     try {
       r = await safeGet(url, opts);
@@ -35,14 +44,14 @@ export class ProxyService {
     if (r.status < 200 || r.status > 299) {
       throw raw(r.status, `Request failed with status code ${r.status}`, data);
     }
-    return { status: r.status, data };
+    return { response: { status: r.status, data }, body: r.body };
   }
 
   /**
    * §9.1: `rawPath` is the still-encoded path after `/api/proxy/govtool/`,
    * `rawQuery` the query string without `?`.
    */
-  govtool(rawPath: string, rawQuery: string): Promise<ProxyResponse> {
+  async govtool(rawPath: string, rawQuery: string): Promise<ProxyResponse> {
     const path = matchGovtoolPath(rawPath, this.config.govtoolProxyAllowedPaths);
     if (path === null) throw notFound();
     const base = this.config.govtoolApiBaseUrl;
@@ -50,7 +59,7 @@ export class ProxyService {
     // Re-serialized from the parsed pairs; nothing of the client's raw string survives.
     const query = new URLSearchParams(rawQuery).toString();
     const url = `${base}/${path}${query ? `?${query}` : ''}`;
-    return this.run(url, {
+    const { response } = await this.run(url, {
       timeoutMs: this.config.proxyTimeoutMs,
       maxBytes: this.config.proxyMaxBytes,
       maxRedirects: 0,
@@ -58,10 +67,11 @@ export class ProxyService {
       // The base URL is operator configuration, typically a private address.
       checkAddress: false,
     });
+    return response;
   }
 
   /** §9.2: the safe public-URL fetcher. */
-  fetch(body: Record<string, unknown>): Promise<ProxyResponse> {
+  async fetch(body: Record<string, unknown>): Promise<FetchResponse> {
     const method = body.method;
     if (
       method !== undefined &&
@@ -73,14 +83,18 @@ export class ProxyService {
     if (typeof body.url !== 'string' || body.url.trim() === '') throw raw(400, 'Invalid URL');
     const url = rewriteIpfs(body.url.trim(), this.config.ipfsGatewayUrl);
     if (url === null) throw raw(400, 'Invalid URL');
-    return this.run(url, {
+    const { response, body: bytes } = await this.run(url, {
       timeoutMs: this.config.proxyTimeoutMs,
       maxBytes: this.config.proxyMaxBytes,
       maxRedirects: 3,
-      headers: { Accept: '*/*', 'User-Agent': USER_AGENT },
+      headers: { Accept: '*/*', 'Accept-Encoding': 'identity', 'User-Agent': USER_AGENT },
       checkAddress: !this.config.allowPrivateUrls,
       // Empty unless PDF_ALLOW_PRIVATE_URLS=true (enforced by loadConfig).
       connectTo: this.config.proxyHostRewrites,
     });
+    return {
+      ...response,
+      bodyHash: bytes.length === 0 ? null : blake.hash32(bytes).toString('hex'),
+    };
   }
 }

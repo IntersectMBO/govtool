@@ -14,7 +14,7 @@ export type FetchFailure =
   | 'invalid-url'
   /** The destination resolves to an address the guard blocks. */
   | 'blocked'
-  /** Network error, timeout, oversize, too many redirects. */
+  /** Network error, timeout, oversize, an encoded body, too many redirects. */
   | 'upstream';
 
 export class FetchError extends Error {
@@ -155,6 +155,14 @@ function requestOnce(
         }
         const declared = Number(res.headers['content-length']);
         if (Number.isFinite(declared) && declared > opts.maxBytes) {
+          res.destroy();
+          reject(new FetchError('upstream'));
+          return;
+        }
+        // The body is handed on as its bytes, so an encoding nobody asked for
+        // would pass for the document itself. Node only undoes `chunked`.
+        const encodings = `${res.headers['content-encoding'] ?? ''},${res.headers['transfer-encoding'] ?? ''}`;
+        if (encodings.split(',').some((e) => !['', 'identity', 'chunked'].includes(e.trim().toLowerCase()))) {
           res.destroy();
           reject(new FetchError('upstream'));
           return;

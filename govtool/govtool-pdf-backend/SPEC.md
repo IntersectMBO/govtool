@@ -955,8 +955,8 @@ pdf-ui's id-less `GET`/`PUT /api/comments-reports/` get 404.
   Timeout `PROXY_TIMEOUT_MS`, size limit `PROXY_MAX_BYTES`, no redirects.
 - Response 200: `{"status": <upstream status>, "data": <upstream JSON>}`.
   Upstream non-2xx: that status, `{"error": "<Request failed with status
-  code N>", "details": <upstream body or null>}`. Network error, timeout or
-  oversize: 502 `{"error": "Upstream request failed", "details": null}`.
+  code N>", "details": <upstream body or null>}`. Network error, timeout,
+  oversize or an encoded body: 502 `{"error": "Upstream request failed", "details": null}`.
   `GOVTOOL_API_BASE_URL` unset: 503 `{"error": "GOVTOOL_API_BASE_URL is not
   configured", "details": null}`. (These bodies are Strapi's proxy shape, not
   the §3.6 envelope.)
@@ -972,7 +972,7 @@ body; auth:false).
   `method` other than absent/`GET`: 400 `{"error": "Only GET is supported",
   "details": null}`.
 - `ipfs://<cid>[/path]` is rewritten to `${IPFS_GATEWAY_URL}/<cid>[/path]`
-  (default `https://ipfs.io/ipfs`). Then the URL must parse, have scheme
+  (default `https://ipfs.blockfrost.dev/ipfs`). Then the URL must parse, have scheme
   `http:` or `https:`, and carry no userinfo: else 400 `{"error": "Invalid
   URL", "details": null}`.
 - Unless `PDF_ALLOW_PRIVATE_URLS=true` (tests only): resolve the host (all A
@@ -990,10 +990,15 @@ body; auth:false).
   again.
 - Up to 3 redirects, each re-validated as above. Timeout `PROXY_TIMEOUT_MS`
   (10000). Body limit `PROXY_MAX_BYTES` (5 MiB), enforced while streaming.
-  Request headers: `User-Agent: govtool-pdf-proxy`, `Accept: */*` only.
+  Request headers: `User-Agent: govtool-pdf-proxy`, `Accept: */*`,
+  `Accept-Encoding: identity` only; a body that comes encoded all the same is
+  a 502, since its bytes are not the document's.
 - Response 200: `{"status": <upstream status>, "data": <parsed JSON if the
-  content type is JSON, else the body as a UTF-8 string>}`. pdf-ui requires
-  `status === 200` and hashes a string as is or `JSON.stringify`s an object.
+  content type is JSON, else the body as a UTF-8 string>, "bodyHash":
+  <blake2b-256 of the body's bytes as received, 64 lowercase hex, or null for
+  an empty body>}` **Δ48**. pdf-ui requires `status === 200` and puts
+  `bodyHash` on chain as the constitution's hash; it cannot take it from
+  `data`, which has lost the document's bytes.
   Upstream non-2xx: that status with `{"error", "details"}` as in §9.1; network
   error, timeout, oversize: 502 as in §9.1.
 
@@ -1028,7 +1033,7 @@ missing or whitespace-only file counts as unset. The image's command,
 | `GOVTOOL_PROXY_ALLOWED_PATHS` | `proposal/enacted-details` | Comma list of forwardable paths. |
 | `PROXY_TIMEOUT_MS` | `10000` | Upstream timeout for both proxies. |
 | `PROXY_MAX_BYTES` | `5242880` | Upstream body limit for both proxies. |
-| `IPFS_GATEWAY_URL` | `https://ipfs.io/ipfs` | Gateway for `ipfs://` in §9.2. |
+| `IPFS_GATEWAY_URL` | `https://ipfs.blockfrost.dev/ipfs` | Gateway for `ipfs://` in §9.2. |
 | `PDF_ALLOW_PRIVATE_URLS` | `false` | Test switch: lets §9.2 reach private and loopback addresses. Never set in a deployment. |
 | `PDF_PROXY_HOST_REWRITES` | unset | Test switch: comma list of `host:port=host:port`, where §9.2 connects instead (URL and Host kept). Setting it without `PDF_ALLOW_PRIVATE_URLS=true` stops startup. |
 | `BODY_LIMIT` | `1mb` | JSON body limit. |
@@ -1270,6 +1275,7 @@ user-side assertion runs on a never-navigated page and 8P/8R do not await
 | 45 | §9.2 | Safe fetcher, authenticated | Open SSRF relay |
 | 46 | §8.8 | Removed with budget discussions (D168) | — |
 | 47 | §8.2, §8.3 | Proposal links http/https/ipfs only, blank ones dropped | `javascript:` links |
+| 48 | §9.2 | `bodyHash`, and the document asked for unencoded | The constitution's hash is over its own bytes |
 
 ---
 

@@ -8,7 +8,8 @@ import { getGovActionCIP129Id } from "./getGovActionId";
 
 type Url = { pathname: string; search: string; hash: string };
 
-const TX_HASH = /^[0-9a-fA-F]{64}$/;
+// A transaction hash, and the action's index when it is a CIP-129 id in hex.
+const ACTION_HEX_ID = /^([0-9a-f]{64})([0-9a-f]{2})?$/i;
 
 // The router matches paths in any case, so old links did too (/edit_dRep).
 const lookup = (names: Record<string, string>, segment = "") => {
@@ -32,8 +33,9 @@ const decode = (segment: string) => {
  * renames the old route names (/drep_directory → /dreps), turns
  * /actions/category/:type into /actions?type=:type, and names an action by
  * its CIP-129 id instead of a transaction hash with the index in the hash
- * (/actions/<txHash>#0 → /actions/gov_action1…). Only route names are
- * renamed, never an id or slug that happens to match one.
+ * (/actions/<txHash>#0 → /actions/gov_action1…) or that id in hex
+ * (/actions/<txHash>00). Only route names are renamed, never an id or slug
+ * that happens to match one.
  */
 export const getCurrentUrl = ({ pathname, search, hash }: Url): Url | null => {
   let [, ...segments] = pathname.split("/");
@@ -66,14 +68,17 @@ export const getCurrentUrl = ({ pathname, search, hash }: Url): Url | null => {
   }
 
   const idAt = segments[0] === "actions" && segments[1] === "history" ? 2 : 1;
-  if (
-    segments[0] === "actions" &&
-    segments.length === idAt + 1 &&
-    TX_HASH.test(segments[idAt])
-  ) {
-    const index = parseInt(hash.slice(1), 10);
+  const hexId =
+    segments[0] === "actions" && segments.length === idAt + 1
+      ? ACTION_HEX_ID.exec(segments[idAt])
+      : null;
+  if (hexId) {
+    const [, txHash, hexIndex] = hexId;
+    const index = hexIndex
+      ? parseInt(hexIndex, 16)
+      : parseInt(hash.slice(1), 10);
     segments[idAt] = getGovActionCIP129Id(
-      segments[idAt].toLowerCase(),
+      txHash.toLowerCase(),
       Number.isNaN(index) ? 0 : index,
     );
     nextHash = "";

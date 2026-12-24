@@ -144,11 +144,13 @@ const DashboardGovernanceActionDetailsPage = () => {
 
   useEffect(() => {
     if (isProposalNotFound(error) && fullProposalId) {
+      // In place of this page, which would send Back here forward again.
       navigate(
         GOV_ACTION_HISTORY_PATHS.governanceActionHistoryDetail.replace(
           ":id",
           proposalId,
         ),
+        { replace: true },
       );
     }
   }, [error]);

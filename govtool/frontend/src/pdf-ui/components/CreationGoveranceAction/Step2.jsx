@@ -61,6 +61,7 @@ const Step2 = ({
                 { prop_receiving_address: null, prop_amount: null },
             ],
         }));
+        setWithdrawalsErrors({});
         if (selectedValue != 3) {
             //cleanup fields co
             setProposalData((prev) => ({

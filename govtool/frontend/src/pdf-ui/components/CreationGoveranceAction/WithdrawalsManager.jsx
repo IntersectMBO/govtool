@@ -6,7 +6,11 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { Box, IconButton } from '@mui/material';
 import { Button } from '@atoms';
 import { PdfInput } from '../PdfFields';
-import { isRewardAddress, numberValidation } from '../../lib/utils';
+import {
+    getRepeatedWithdrawals,
+    isRewardAddress,
+    numberValidation,
+} from '../../lib/utils';
 
 const WithdrawalsManager = ({
     maxWithdrawals = 10,
@@ -16,6 +20,15 @@ const WithdrawalsManager = ({
     setWithdrawalsErrors,
 }) => {
     const theme = useTheme();
+    // Read from the rows, not on typing, so a loaded draft is checked too.
+    const repeatedWithdrawals = getRepeatedWithdrawals(
+        proposalData?.proposal_withdrawals
+    );
+    const repeatedAddressError = (index) => {
+        const first = repeatedWithdrawals.get(index);
+        if (first === undefined) return undefined;
+        return `This is the same address as #${first + 1}. Enter a different address, or add this amount to #${first + 1}.`;
+    };
 
     const handleWithdrawalChange = async (index, field, value) => {
         const newWithdrawal = proposalData?.proposal_withdrawals?.map(
@@ -86,11 +99,17 @@ const WithdrawalsManager = ({
             proposal_withdrawals: newWithdrawal,
         });
 
-        // Remove errors for removed link
-        setWithdrawalsErrors((prev) => {
-            const { [index]: removed, ...rest } = prev;
-            return rest;
-        });
+        // Remove the row's errors and move the later rows' up with them
+        setWithdrawalsErrors((prev) =>
+            Object.fromEntries(
+                Object.entries(prev)
+                    .filter(([key]) => Number(key) !== index)
+                    .map(([key, error]) => [
+                        Number(key) > index ? Number(key) - 1 : key,
+                        error,
+                    ])
+            )
+        );
     };
     // Laid out like GovTool's link fields: stacked inputs, the delete icon
     // inside the address field of every extra withdrawal, and a text add
@@ -121,7 +140,8 @@ const WithdrawalsManager = ({
                         required
                         dataTestId={`receiving-address-${index}-text-input`}
                         errorMessage={
-                            withdrawalsErrors[index]?.prop_receiving_address
+                            withdrawalsErrors[index]?.prop_receiving_address ||
+                            repeatedAddressError(index)
                         }
                         errorDataTestId={`receiving-address-${index}-text-error`}
                         endAdornment={

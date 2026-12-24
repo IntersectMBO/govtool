@@ -19,7 +19,7 @@ import {
     deleteProposal,
 } from '../../lib/api';
 import { getDraftKind } from '../../lib/draftKind';
-import { isBlankValue } from '../../lib/utils';
+import { getRepeatedWithdrawals, isBlankValue } from '../../lib/utils';
 import CreateGA2 from '../../assets/svg/CreateGA2.jsx';
 import { useLocation } from 'react-router';
 
@@ -113,6 +113,9 @@ const CreateGovernanceActionDialog = ({ open = false, onClose = false }) => {
                                 !proposal_withdrawal.prop_receiving_address ||
                                 !proposal_withdrawal.prop_amount
                         ) ||
+                        getRepeatedWithdrawals(
+                            proposalData?.proposal_withdrawals
+                        ).size > 0 ||
                         Object.values(withdrawalsErrors).some(
                             (errors) =>
                                 !errors.prop_amount == '' ||
@@ -274,7 +277,10 @@ const CreateGovernanceActionDialog = ({ open = false, onClose = false }) => {
                         {step === 1 && (
                             <Step1
                                 setStep={setStep}
-                                setProposalData={setProposalData}
+                                setProposalData={(draft) => {
+                                    setProposalData(draft);
+                                    setWithdrawalsErrors({});
+                                }}
                                 onClose={() => {
                                     onClose();
                                     if (location.pathname.includes('proposals/new')) {

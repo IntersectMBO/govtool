@@ -4,6 +4,7 @@ import {
     getGovActionDepositAda,
     getLovelaceFromCborBalance,
     getHardForkContent,
+    getRepeatedWithdrawals,
     isBlankValue,
     isValidURLFormat,
     setUrlPortsAllowed,
@@ -115,5 +116,35 @@ describe('getHardForkContent', () => {
     it('answers no fields for an empty relation or none', () => {
         expect(getHardForkContent({ data: null })).toEqual({});
         expect(getHardForkContent(undefined)).toEqual({});
+    });
+});
+
+describe('getRepeatedWithdrawals', () => {
+    const A = 'stake1uyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zygppv7wd';
+    // The same stake key on a testnet, which is another account.
+    const B = 'stake_test1uqg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zygxtxu2s';
+    const rows = (...addresses) =>
+        addresses.map((prop_receiving_address) => ({ prop_receiving_address }));
+
+    it('gives each repeat the index of the first withdrawal to its address', () => {
+        expect([...getRepeatedWithdrawals(rows(A, 'x', A, A))]).toEqual([
+            [2, 0],
+            [3, 0],
+        ]);
+    });
+
+    it('matches an address written in upper case', () => {
+        expect([
+            ...getRepeatedWithdrawals(rows(A, A.toUpperCase())),
+        ]).toEqual([[1, 0]]);
+    });
+
+    it('leaves out different, empty and invalid addresses', () => {
+        expect(
+            getRepeatedWithdrawals(rows(A, B, null, null, '', '', 'x', 'x')).size
+        ).toBe(0);
+        expect(getRepeatedWithdrawals([]).size).toBe(0);
+        expect(getRepeatedWithdrawals(undefined).size).toBe(0);
+        expect(getRepeatedWithdrawals(null).size).toBe(0);
     });
 });

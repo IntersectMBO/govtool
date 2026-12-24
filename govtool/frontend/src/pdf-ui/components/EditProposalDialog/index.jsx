@@ -22,6 +22,7 @@ import {
 import {
     containsString,
     formatIsoDate,
+    getRepeatedWithdrawals,
     isBlankValue,
     isRewardAddress,
     maxLengthCheck,
@@ -123,6 +124,8 @@ const EditProposalDialog = ({
                             !proposal_withdrawal ||
                             !proposal_withdrawal.prop_receiving_address
                     ) ||
+                    getRepeatedWithdrawals(draft?.proposal_withdrawals).size >
+                        0 ||
                     Object.values(withdrawalsErrors).some(
                         (error) => error.prop_receiving_address
                     )

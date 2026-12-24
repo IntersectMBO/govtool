@@ -303,6 +303,10 @@ link's path. Every flow passes it, even one with nothing to lose: without it
 TopNav shows search, the bell and the profile menu, which no flow shows. A
 metadata check's error modals (consts/externalDataModalConfig.ts) say "Cancel
 Registration", so a flow other than registration sets its own cancelText.
+Leave a flow's form once its transaction is submitted, not from the success
+dialog's button: the close button, Escape and a click outside close that dialog
+without telling the page, whose form could then submit again. Editing DRep info
+still leaves only from the button; a repeat there costs a fee, not a deposit.
 Editing DRep info (pages/EditDRepMetadata.tsx) hides the back
 link (hideBackLink). It asks before leaving only when the form is dirty; the
 form resets to the current profile when it loads, so unchanged means clean.

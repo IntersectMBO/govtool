@@ -467,7 +467,14 @@ const InformationStorageStep = ({
                             size='extraLarge'
                             sx={stepButtonSx}
                             onClick={handleGASubmission}
-                            disabled={!fileURL || urlError?.length > 0}
+                            // The checking dialog leaves it the focus, so
+                            // Enter would press it again.
+                            disabled={
+                                !fileURL ||
+                                urlError?.length > 0 ||
+                                showCheckingDataModal ||
+                                showGovernanceActionSubmittedModal
+                            }
                             data-testid='submit-button'
                         >
                             Submit
@@ -519,7 +526,6 @@ const InformationStorageStep = ({
 
             <GovernanceActionSubmittedModal
                 open={showGovernanceActionSubmittedModal}
-                onClose={() => setShowGovernanceActionSubmittedModal(false)}
             />
 
             <InsufficientBallanceModal

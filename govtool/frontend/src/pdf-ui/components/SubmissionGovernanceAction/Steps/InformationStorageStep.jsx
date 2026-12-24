@@ -43,8 +43,12 @@ const InformationStorageStep = ({
     handleGoToDataEdit = handleCloseSubmissionDialog,
 }) => {
     const navigate = useNavigate();
-    const { walletAPI, validateMetadata, getEnactedProposalDetails } =
-        useAppContext();
+    const {
+        walletAPI,
+        validateMetadata,
+        getEnactedProposalDetails,
+        addErrorAlert,
+    } = useAppContext();
     const [jsonLdData, setJsonLdData] = useState({});
     const [hashData, setHashData] = useState('');
     const [fileURL, setFileURL] = useState('');
@@ -139,7 +143,12 @@ const InformationStorageStep = ({
     // last enacted one, or none when nothing of the lineage was enacted.
     const getPrevGovernanceAction = async (type) => {
         const enacted = getEnactedProposalDetails
-            ? await getEnactedProposalDetails(type)
+            ? await getEnactedProposalDetails(type).catch((error) => {
+                  addErrorAlert(
+                      'GovTool could not read the last enacted action, which this one has to name. Try again in a moment.'
+                  );
+                  throw error;
+              })
             : null;
         return enacted
             ? {

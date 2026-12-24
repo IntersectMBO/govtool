@@ -293,27 +293,27 @@
         "denominator": {
           "label": "Denominator",
           "placeholder": "Denominator",
-          "tip": "Denominator of the threshold"
+          "tip": "For a quorum of two thirds, enter 2 as the numerator and 3 as the denominator."
         },
         "numerator": {
           "label": "Numerator",
           "placeholder": "Numerator",
-          "tip": "Numerator of the threshold"
+          "tip": "The quorum is the share of the committee that has to approve an action. Every committee change sets it, so enter today's quorum to keep it."
         },
         "members": {
           "label": "New committee member",
-          "placeholder": "Members to be added",
-          "tip": "Bech32 address of the new member"
+          "placeholder": "e.g. cc_cold1...",
+          "tip": "Optional. The cold credential ID of a member to add, or of a current member whose term should change."
         },
         "expiryEpoch": {
           "label": "Expiry Epoch",
           "placeholder": "Expiry Epoch of the new Committee member",
-          "tip": "Epoch when the new committee will expire"
+          "tip": "Optional. The epoch the member's term ends, needed only with a member above."
         },
         "remove": {
           "label": "Remove committee member",
-          "placeholder": "Members to be removed",
-          "tip": "Bech32 address of the member to be removed"
+          "placeholder": "e.g. cc_cold1...",
+          "tip": "Optional. The cold credential ID of a member to remove."
         },
         "prevGovernanceActionIndex": {
           "label": "Previous Governance Action ID",
@@ -359,11 +359,19 @@
       "validations": {
         "adaAmount": "Enter an amount in ada above 0 and up to 45,000,000,000, with a dot for decimals and at most 6 of them",
         "bech32": "Invalid bech32 address",
+        "coldCredential": "Enter a committee member's cold credential ID, which starts with cc_cold1",
+        "expiryEpochMissing": "Enter the epoch this member's term ends",
+        "expiryEpochStarted": "Enter an epoch after the current one, {{epoch}}",
+        "expiryEpochTooLate": "Enter epoch {{epoch}} or an earlier one. A later term is above the network's limit, so the action could never be approved.",
+        "memberAddedAndRemoved": "This member is also being added. To change a member's term, enter it only as the new member.",
+        "memberMissing": "Enter the member this expiry epoch is for, or clear the epoch",
         "maxLength": "Max {{maxLength}} characters",
         "number": "Only number is allowed",
         "required": "This field is required",
         "url": "Invalid URL",
-        "positive": "Only positive number is allowed"
+        "positive": "Only positive number is allowed",
+        "quorumAboveOne": "Enter a numerator no higher than the denominator, since a quorum can't be above the whole committee",
+        "wholeNumber": "Enter a whole number from 1 to 999,999,999"
       }
     },
     "formTitle": "Governance Action details",
@@ -582,8 +590,10 @@
     "insufficientBalanceTitle": "Insufficient Balance",
     "invalidGovernanceActionType": "Invalid Governance Action Type",
     "invalidTreasuryGovernanceActionType": "Invalid Treasury Governance Action",
+    "invalidUpdateCommitteeGovernanceActionType": "A Committee Change needs a quorum, and a new member needs the epoch their term ends",
     "noAddressesFound": "No addresses found",
     "noStakeKeySelected": "No stake key selected",
+    "prevGovernanceActionUnavailable": "GovTool could not read the last enacted action, which this one has to name. Try again in a moment.",
     "notUsingAnchor": "DRep Registration - not using anchor",
     "registeringStakeKey": "Registering stake key",
     "somethingWentWrong": "Something went wrong",
@@ -2382,6 +2392,10 @@
       "failedTitle": "Submission failed",
       "failedBody": "Your Governance Action could not be submitted. Your details are still on this page, so you can try again.",
       "reason": "Details: {{reason}}",
+      "rejections": {
+        "expiryEpoch": "The new member's expiry epoch has already started. Enter a later one.",
+        "prevGovernanceAction": "The previous governance action it names is not the last one enacted. If another action was enacted in the last few minutes, wait a little and try again. If you entered the previous action yourself, go back and correct it."
+      },
       "buildFailedTitle": "Your Governance Action could not be prepared",
       "buildFailedBody": "GovTool could not build the transaction. A locked wallet or a network problem can cause this, and so can a detail of your Governance Action. Your details are still on this page, so you can try again or go back to edit them.",
       "invalidTitle": "Check your Governance Action",

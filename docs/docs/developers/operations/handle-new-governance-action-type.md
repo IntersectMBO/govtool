@@ -47,6 +47,7 @@ If a field needs custom validation, add a validator function under `src/utils/` 
 - labelI18nKey - the i18n key for the field label.
 - placeholderI18nKey - the i18n key for the field placeholder.
 - tipI18nKey - the i18n key for the field tip.
+- optional - whether the field may stay empty; the form's Continue button waits for every field without it.
 - rules - the array of validation rules for the field [check rules property in react-hook-form](https://www.react-hook-form.com/api/usecontroller/controller/#:~:text=cleared%20value%20instead.-,rules,-Object).
 
 [SharedGovernanceActionFieldSchema](https://github.com/IntersectMBO/govtool/blob/6522bd43ee52c5de9fe5f9ab0fb14f56858ff0ef/govtool/frontend/src/types/governanceAction.ts#L31) - includes all the shared fields for the governance action - each field is of type [FieldSchema](https://github.com/IntersectMBO/govtool/blob/6522bd43ee52c5de9fe5f9ab0fb14f56858ff0ef/govtool/frontend/src/types/governanceAction.ts#L19) which corresponds to [CIP-108](https://github.com/cardano-foundation/CIPs/pull/632).

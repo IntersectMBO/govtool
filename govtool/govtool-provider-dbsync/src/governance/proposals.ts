@@ -215,7 +215,7 @@ export function createProposalsApi(ctx: Ctx): ProposalsApi {
     if (typeof id !== 'string') throw invalidInput('id must be a CIP-129 governance action id');
     const { txHash, index } = decodeGovActionId(id);
     const [row] = await db.query<ProposalRow>(
-      `WITH cur AS (SELECT max(no) AS no FROM epoch)
+      `WITH cur AS (SELECT max(epoch_no) AS no FROM block)
        SELECT ${PROPOSAL_COLUMNS}
          FROM tx t
          JOIN gov_action_proposal g ON g.tx_id = t.id
@@ -255,7 +255,7 @@ export function createProposalsApi(ctx: Ctx): ProposalsApi {
       }
       const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
       const filtered = `
-        WITH cur AS (SELECT max(no) AS no FROM epoch),
+        WITH cur AS (SELECT max(epoch_no) AS no FROM block),
         f AS (
           SELECT g.id, g.type::text AS db_type, ${TALLY_EPOCH_SQL} AS e, ${TALLY_LIVE_SQL} AS live
             FROM gov_action_proposal g

@@ -18,6 +18,7 @@ import {
     createProposalContent,
     deleteProposal,
 } from '../../lib/api';
+import { isConstitutionIncomplete } from '../../lib/constitution';
 import { getDraftKind } from '../../lib/draftKind';
 import { isBlankValue } from '../../lib/utils';
 import CreateGA2 from '../../assets/svg/CreateGA2.jsx';
@@ -127,24 +128,13 @@ const CreateGovernanceActionDialog = ({ open = false, onClose = false }) => {
             }
             if (proposalData?.gov_action_type_id == 3) {
                 if (
-                    !proposalData?.proposal_constitution_content
-                        ?.prop_constitution_url ||
-                    constitutionErrors?.prop_constitution_url
-                )
-                    return setIsContinueDisabled(true);
-                if (
-                    proposalData?.proposal_constitution_content
-                        ?.prop_have_guardrails_script
-                ) {
-                    if (
-                        !proposalData?.proposal_constitution_content
-                            .prop_guardrails_script_url ||
-                        !proposalData?.proposal_constitution_content
-                            .prop_guardrails_script_hash
+                    isConstitutionIncomplete(
+                        proposalData?.proposal_constitution_content,
+                        constitutionErrors
                     )
-                        return setIsContinueDisabled(true);
+                ) {
+                    return setIsContinueDisabled(true);
                 } else {
-
                     setIsContinueDisabled(false);
                 }
             }

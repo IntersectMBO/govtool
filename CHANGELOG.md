@@ -63,6 +63,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On the Outcomes page, "Oldest First" now lists actions submitted in the same epoch from earliest to latest [Issue 4391](https://github.com/IntersectMBO/govtool/issues/4391)
 - A governance action whose transaction could not be built is no longer sent to the wallet as a transaction with no proposal in it (paying only the fee, and a stake key deposit when the key was unregistered); the form shows the builder's error instead [Issue 4332](https://github.com/IntersectMBO/govtool/issues/4332)
 - A governance action reads as closed, with no vote button, from the start of its expiry epoch, when voting closes, and Home's "Ends this epoch" counts the actions whose voting closes at the end of the current epoch, with closed actions left out of its active count [Issue 4353](https://github.com/IntersectMBO/govtool/issues/4353)
 - A treasury proposal that failed, or whose signing was declined, no longer leaves the guardrail script, its redeemer and collateral on the wallet's next transaction, such as a vote or a delegation, which the ledger would reject; a second treasury proposal in the same session carries only its own redeemer

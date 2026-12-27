@@ -286,9 +286,9 @@ const submittedMs = (action: GovAction) => {
 };
 
 /**
- * Newest first by submission epoch (the default), oldest first, or by DRep
- * yes stake; ties broken by submission time, newest first, then by id so the
- * order is total and pages never overlap.
+ * Sort by submission epoch and time in the same direction (newest first by
+ * default). Break DRep yes stake ties by newest submission, then use the id
+ * as the final tie-breaker for all sorts so pages never overlap.
  */
 export function compareGovernanceActions(sort: GovernanceActionSort) {
   return (a: GovAction, b: GovAction): number => {
@@ -304,7 +304,7 @@ export function compareGovernanceActions(sort: GovernanceActionSort) {
       );
     if (primary !== 0) return primary;
     const byTime = submittedMs(b) - submittedMs(a);
-    if (byTime !== 0) return byTime;
+    if (byTime !== 0) return sort === 'oldestFirst' ? -byTime : byTime;
     return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
   };
 }

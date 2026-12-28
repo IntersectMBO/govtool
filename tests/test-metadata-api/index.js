@@ -140,7 +140,9 @@ app.get('/data/:filename', (req, res) => {
 
     fs.readFile(filePath, 'utf8', (err, data) => {
         if (err) {
-            console.error(err);
+            if (err.code !== 'ENOENT') {
+                console.error(err);
+            }
             return res.status(404).send({'message': 'File not found'});
         }
         res.status(200).send(data);
@@ -186,8 +188,12 @@ app.get('/', (req, res) => {
     res.redirect('/docs');
 });
 lock_api.setup(app)
-// Start the server
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-    console.log(`Server is running on port ${PORT}`);
-});
+
+if (require.main === module) {
+    const PORT = process.env.PORT || 3000;
+    app.listen(PORT, () => {
+        console.log(`Server is running on port ${PORT}`);
+    });
+}
+
+module.exports = app;

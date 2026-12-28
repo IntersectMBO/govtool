@@ -11,6 +11,10 @@
  *   - the two predefined targets, `drep_always_abstain` and
  *     `drep_always_no_confidence`, listed as if they were DReps. Their
  *     amounts are the predefined stake totals; they are never DReps here.
+ *     A target is listed only once something has delegated to it (the row
+ *     is db-sync's `drep_hash`, written on first use), so on a young chain
+ *     a missing row is a total of 0, not a short read (blockfrost-ryo 6.8.0,
+ *     adaup devnet).
  *   - credentials that never registered: delegated to (legal before protocol
  *     10) but with no registration certificate. They show `last_active_epoch:
  *     null` and an empty `/updates`; 25 of them on mainnet. A registration is
@@ -113,10 +117,7 @@ export function assembleDirectory(rows: readonly BfDRepRow[]): Directory {
     seen.add(drep.id);
     dreps.push(drep);
   }
-  if (alwaysAbstain === undefined || alwaysNoConfidence === undefined) {
-    throw internal('Blockfrost DRep directory lacks the predefined voting-option rows');
-  }
-  return { dreps, alwaysAbstain, alwaysNoConfidence, neverRegistered };
+  return { dreps, alwaysAbstain: alwaysAbstain ?? '0', alwaysNoConfidence: alwaysNoConfidence ?? '0', neverRegistered };
 }
 
 export const loadDirectory = (s: Session): Promise<Directory> =>

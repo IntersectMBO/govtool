@@ -109,6 +109,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Text fields keep a 16px font below the md breakpoint (768px), so iOS, including wallet in-app browsers, no longer zooms the page when a DRep form field, a search box or the global search is focused; from md up they keep their design size [Issue 1990](https://github.com/IntersectMBO/govtool/issues/1990)
 - Submitting a governance action shows how long it will be open for voting: the confirm step reads "Open for voting until: End of epoch N, at least D days" from the current epoch and `govActionLifetime`, and the intro no longer says voting starts in the epoch after submission [Issue 2018](https://github.com/IntersectMBO/govtool/issues/2018)
 - The governance action lists (Live Voting, each type's list and the dashboard's) and the DRep directory remember their sort and filters per list in the browser, so a reload or a later visit opens a list as the user left it instead of resetting it; search text is still cleared [Issue 2327](https://github.com/IntersectMBO/govtool/issues/2327)
+- Blockfrost DRep list, network metrics and total stake no longer fail on a chain where nobody has delegated to Always Abstain or Always No Confidence; the missing total is 0
 
 ## [v3.0.0](https://github.com/IntersectMBO/govtool/compare/v2.1.0-beta.1...v3.0.0) 2026-10-17
 

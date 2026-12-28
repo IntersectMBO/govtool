@@ -4,10 +4,9 @@
 the **hosted Blockfrost API**, verified against
 `https://cardano-mainnet.blockfrost.io/api/v0` **v6.8.0**, mainnet epoch 657,
 on 2026-09-24. Preprod and preview use their hosted hosts; a self-hosted
-blockfrost-ryo is reached with `baseUrl`, but the endpoints this relies on
-(`/governance/committee`, `/network`, `/txs/{hash}`, hydrated DRep rows,
-proposal ids on DRep votes) were missing there, so expect gaps. A capability
-claim is about a deployment (SPEC.md §11).
+blockfrost-ryo is reached with `baseUrl` (see [Self-hosted](#self-hosted-blockfrost-ryo):
+6.8.0 serves everything this relies on, 3.1.1 did not). A capability claim is
+about a deployment (SPEC.md §11).
 
 ```ts
 import { createBlockfrostProvider } from '@govtool/provider-blockfrost';
@@ -187,6 +186,33 @@ Fixture tests use an injected `fetch` answering invented Blockfrost-shaped
 JSON. They cannot catch a field the live API spells differently, so run the
 live script after touching a mapper: it asserts contract invariants on real
 data and prints the request count per method and per route.
+
+## Self-hosted blockfrost-ryo
+
+Measured on 2026-10-05 against blockfrost-ryo **6.8.0** on adaup's docker
+devnet (`cardano devnet up --docker --blockfrost`, adaup 0.5.0), with
+govtool-backend's db-sync provider on the same chain for comparison.
+
+- `baseUrl` is the server root (`http://blockfrost:3000`), with no `/api/v0`
+  prefix. No project id is needed, and no rate limit applies to a `baseUrl`.
+- Everything the 3.1.1 deployment lacked is served, in the hosted shapes:
+  `/governance/committee` (CIP-129 `cc_hot1…` voters), `/network`,
+  `/txs/{hash}` and `/txs/{hash}/cbor`, hydrated `/governance/dreps` rows, DRep
+  votes with their proposal id, and CIP-129 `drep_id` on `/accounts/{stake}`.
+  `/pools/{pool_id}` needs ryo's database to have pg_cardano and the
+  `safe_verify_cip88_pool_key_registration` wrapper from ryo's README.
+- ryo needs a db-sync with `tx_out.value: consumed`, `force_tx_in: true` and no
+  address table. That is not the shape Koios needs, so they cannot share one.
+- `/genesis` `slot_length` is an integer in Blockfrost's schema, and ryo
+  serialises through it: a 0.2 s slot reads as `0`, and `getGenesisParams` and
+  `getNetworkInfo` refuse it as INTERNAL. Run the chain with whole-second slots.
+- The predefined targets appear in `/governance/dreps` only once something has
+  delegated to them, so a young chain lists neither. A missing row is a total
+  of 0.
+- Against db-sync on the same chain, the differences are the ones documented
+  above: SPO tallies weighted by `active_stake`, no tallies on concluded
+  actions, no account voting power, undated DRep votes and delegations.
+  Timestamps carry no milliseconds.
 
 ## Found only against live data
 

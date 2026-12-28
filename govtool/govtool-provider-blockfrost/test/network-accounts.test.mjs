@@ -220,6 +220,27 @@ test('stake distribution: active and live, the DRep breakdown from the directory
   });
 });
 
+test('stake distribution: a predefined target nobody has delegated to is not listed, and totals 0', async () => {
+  const { chainData } = provider({
+    '/epochs/latest': EPOCH,
+    '/network': { supply: { treasury: '5', reserves: '6' }, stake: { live: '2', active: '3' } },
+    '/governance/dreps': paged([drepRow(1, { amount: '300' }), PREDEFINED[0]]),
+  });
+  const { data } = await chainData.network.getStakeDistribution();
+  assert.equal(data.alwaysAbstainVotingPower, '7000');
+  assert.equal(data.alwaysNoConfidenceVotingPower, '0');
+  const empty = provider({
+    '/epochs/latest': EPOCH,
+    '/network': { supply: { treasury: '5', reserves: '6' }, stake: { live: '2', active: '3' } },
+    '/governance/dreps': paged([]),
+  });
+  const fresh = (await empty.chainData.network.getStakeDistribution()).data;
+  assert.equal(fresh.totalStakeControlledByDReps, '0');
+  assert.equal(fresh.alwaysAbstainVotingPower, '0');
+  assert.equal(fresh.alwaysNoConfidenceVotingPower, '0');
+  assert.equal((await empty.chainData.governance.dreps.list({ page: 1, size: 10, sort: 'votingPower' })).data.total, 0);
+});
+
 test('treasury: the current pots; a past epoch is refused, not answered with today', async () => {
   const { chainData } = provider({ '/epochs/latest': EPOCH, '/network': { supply: { treasury: '5', reserves: '6' }, stake: { live: '1', active: '1' } } });
   assert.deepEqual((await chainData.network.getTreasury()).data, { epoch: 600, balance: '5', reserves: '6' });

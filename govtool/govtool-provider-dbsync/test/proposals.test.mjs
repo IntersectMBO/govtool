@@ -33,9 +33,10 @@ const TX = (n) => n.toString(16).padStart(2, '0').repeat(32);
 
 test('DRep tallies invalidate a vote on retirement after the vote but not after the tally cutoff', () => {
   assert.match(DREP_SQL, /vp\.vote::text AS vote, vp\.tx_id/);
-  assert.match(DREP_SQL, /AND NOT EXISTS\s*\(\s*SELECT 1 FROM drep_registration retired/);
-  assert.match(DREP_SQL, /retired\.drep_hash_id = v\.voter AND retired\.deposit < 0/);
-  assert.match(DREP_SQL, /retired\.tx_id > v\.tx_id AND retired\.tx_id <= bound\.max_tx/);
+  assert.match(DREP_SQL, /FROM counted\s+WHERE NOT EXISTS\s*\(\s*SELECT 1 FROM drep_registration retired\s+JOIN bound ON bound\.e = counted\.e AND bound\.live = counted\.live/);
+  assert.match(DREP_SQL, /counted AS MATERIALIZED \(\s+SELECT p\.id, p\.e, p\.live, v\.vote, v\.voter, v\.tx_id, stake\.amount\s/);
+  assert.match(DREP_SQL, /retired\.drep_hash_id = counted\.voter AND retired\.deposit < 0/);
+  assert.match(DREP_SQL, /retired\.tx_id > counted\.tx_id AND retired\.tx_id <= bound\.max_tx/);
   assert.match(DREP_SQL, /JOIN bound ON bound\.e = p\.e AND bound\.live = p\.live/);
 });
 
@@ -49,6 +50,40 @@ test('a concluded tally reads certificates up to the end of the epoch before its
   }
   assert.match(SPO_SQL, /JOIN rdv ON rdv\.addr_id = r\.reward_addr_id AND rdv\.tx_id <= bound\.max_tx/);
   assert.match(SPO_SQL, /LEFT JOIN deleg d ON d\.e = r\.e AND d\.live = p\.live/);
+});
+
+test('no DRep tally hashes the whole drep_distr table or asks for an index on it', () => {
+  assert.equal(DREP_SQL.match(/\bdrep_distr dd\b/g).length, 2);
+  assert.match(DREP_SQL, new RegExp([
+    'stake AS MATERIALIZED \\(', 'SELECT dd\\.hash_id, dd\\.epoch_no, dd\\.amount, dd\\.active_until', 'FROM drep_distr dd',
+    'WHERE dd\\.epoch_no = ANY\\(\\$2::int\\[\\]\\) AND dd\\.hash_id IN \\(SELECT voter FROM v\\)\\),'].join('\\s+')));
+  assert.ok(DREP_SQL.includes(`JOIN stake ON stake.hash_id = v.voter AND stake.epoch_no = p.e
+     WHERE ${activeDRepSql('stake', 'p')}),`));
+  assert.match(DREP_SQL, /WHERE dd\.epoch_no = ANY\(\$2::int\[\]\)\s+GROUP BY dd\.epoch_no\) d ON d\.e = cuts\.e\)/);
+});
+
+test('a pool update holds from its active epoch until the next one of that pool; the last registered wins a tie', () => {
+  assert.ok(SPO_SQL.includes('active_epoch_no AS from_e'));
+  assert.ok(SPO_SQL.includes(
+    'lead(active_epoch_no) OVER (PARTITION BY hash_id ORDER BY active_epoch_no, registered_tx_id, id) AS next_e'));
+  assert.match(SPO_SQL, /FROM \(SELECT DISTINCT e, pool_hash_id FROM ps\) ps\s+JOIN pu ON pu\.hash_id = ps\.pool_hash_id/);
+  assert.ok(SPO_SQL.includes('AND pu.from_e <= ps.e AND (pu.next_e IS NULL OR pu.next_e > ps.e)),'));
+});
+
+test('a DRep tally adds each side from the votes for it', () => {
+  for (const [vote, column] of [['Yes', 'yes'], ['No', 'no'], ['Abstain', 'abstain']]) {
+    assert.ok(DREP_SQL.includes(`sum(counted.amount) FILTER (WHERE counted.vote = '${vote}') AS ${column}`));
+  }
+});
+
+test('renewals and retirements since the snapshot move the active stake of a live tally only', () => {
+  // One activity rule, read with `live` true for the one sum and false for the other.
+  for (const [name, live, column] of [['is_live', true, 'active_live'], ['is_concluded', false, 'active_concluded']]) {
+    assert.ok(DREP_SQL.includes(`CROSS JOIN (SELECT ${live} AS live) ${name}\n`));
+    assert.ok(DREP_SQL.includes(`sum(dd.amount) FILTER (WHERE ${activeDRepSql('dd', name)}) AS ${column},`));
+  }
+  assert.match(DREP_SQL, /CASE WHEN cuts\.live THEN d\.active_live ELSE d\.active_concluded END AS active,/);
+  assert.match(DREP_SQL, /sum\(dd\.amount\) FILTER \(WHERE dh\.view = 'drep_always_no_confidence'\) AS no_confidence/);
 });
 
 test('loadAggregates sends each target\'s tally epoch and liveness to every tally', async () => {

@@ -184,9 +184,20 @@ export const tallyVotesSql = (column: string, target: string, filter: string) =>
 const latestVotes = (column: string) => tallyVotesSql(column, 'p', 'vp.gov_action_proposal_id = ANY($1::bigint[])');
 
 /**
- * DRep totals. `drep_distr` has no epoch-leading index in db-sync 13.x, so the
- * per-epoch totals read the whole (hash_id, epoch_no) index once per call:
- * proportional to the table (35 ms for 1.4M rows on preview), not a lookup.
+ * DRep totals. The planner cannot estimate a CTE's keys, so it joins
+ * `drep_distr` to one by hashing the whole table, which outgrows work_mem and
+ * spills to temporary files. Neither read gives it that choice:
+ *
+ *   stake  holds only the voters' rows in the tallied epochs. It must not
+ *          depend on an index: db-sync builds (hash_id, epoch_no) near the
+ *          tip, and a lookup per vote times out on a database without it.
+ *   tot    is summed per epoch before it meets `cuts`. `drep_distr` has no
+ *          epoch-leading index in db-sync 13.x, so this reads the whole table,
+ *          or that index, once per call.
+ *
+ * `counted` is materialized for the retirement check, which then runs only for
+ * the votes of active DReps: where drep_registration has no index on the DRep,
+ * it is a scan per vote.
  */
 export const DREP_SQL = `
 WITH ${TARGETS},
@@ -194,25 +205,39 @@ WITH ${TARGETS},
   ${RENEWED},
   ${RETIRED},
   v AS (${latestVotes('drep_voter')}),
-  cast_ AS (
-    SELECT p.id,
-           sum(dd.amount) FILTER (WHERE v.vote = 'Yes') AS yes,
-           sum(dd.amount) FILTER (WHERE v.vote = 'No') AS no,
-           sum(dd.amount) FILTER (WHERE v.vote = 'Abstain') AS abstain
+  stake AS MATERIALIZED (
+    SELECT dd.hash_id, dd.epoch_no, dd.amount, dd.active_until
+      FROM drep_distr dd
+     WHERE dd.epoch_no = ANY($2::int[]) AND dd.hash_id IN (SELECT voter FROM v)),
+  counted AS MATERIALIZED (
+    SELECT p.id, p.e, p.live, v.vote, v.voter, v.tx_id, stake.amount
       FROM p
       JOIN v ON v.pid = p.id
-      JOIN drep_distr dd ON dd.hash_id = v.voter AND dd.epoch_no = p.e
-     WHERE ${activeDRepSql('dd', 'p')}
-       AND ${validDRepVoteSql('v', 'p')}
-     GROUP BY p.id),
+      JOIN stake ON stake.hash_id = v.voter AND stake.epoch_no = p.e
+     WHERE ${activeDRepSql('stake', 'p')}),
+  cast_ AS (
+    SELECT counted.id,
+           sum(counted.amount) FILTER (WHERE counted.vote = 'Yes') AS yes,
+           sum(counted.amount) FILTER (WHERE counted.vote = 'No') AS no,
+           sum(counted.amount) FILTER (WHERE counted.vote = 'Abstain') AS abstain
+      FROM counted
+     WHERE ${validDRepVoteSql('counted', 'counted')}
+     GROUP BY counted.id),
   tot AS (
-    SELECT cuts.e, cuts.live,
-           sum(dd.amount) FILTER (WHERE ${activeDRepSql('dd', 'cuts')}) AS active,
-           sum(dd.amount) FILTER (WHERE dh.view = 'drep_always_no_confidence') AS no_confidence
+    SELECT cuts.e, cuts.live, CASE WHEN cuts.live THEN d.active_live ELSE d.active_concluded END AS active,
+           d.no_confidence
       FROM cuts
-      JOIN drep_distr dd ON dd.epoch_no = cuts.e
-      JOIN drep_hash dh ON dh.id = dd.hash_id
-     GROUP BY cuts.e, cuts.live)
+      JOIN (
+        SELECT dd.epoch_no AS e,
+               sum(dd.amount) FILTER (WHERE ${activeDRepSql('dd', 'is_live')}) AS active_live,
+               sum(dd.amount) FILTER (WHERE ${activeDRepSql('dd', 'is_concluded')}) AS active_concluded,
+               sum(dd.amount) FILTER (WHERE dh.view = 'drep_always_no_confidence') AS no_confidence
+          FROM drep_distr dd
+          JOIN drep_hash dh ON dh.id = dd.hash_id
+         CROSS JOIN (SELECT true AS live) is_live
+         CROSS JOIN (SELECT false AS live) is_concluded
+         WHERE dd.epoch_no = ANY($2::int[])
+         GROUP BY dd.epoch_no) d ON d.e = cuts.e)
 SELECT p.id::text AS id, p.e, tot.e IS NOT NULL AS has_distr, tot.active::text AS active,
        tot.no_confidence::text AS no_confidence,
        cast_.yes::text AS yes, cast_.no::text AS no, cast_.abstain::text AS abstain
@@ -224,6 +249,11 @@ SELECT p.id::text AS id, p.e, tot.e IS NOT NULL AS has_distr, tot.active::text A
  * SPO totals. `pool_stat` has no epoch index and `delegation_vote` no address
  * index in db-sync 13.x: both are sequential scans, once per call (about 45 ms
  * together on preview's 500k and 90k rows).
+ *
+ * A pool's reward account at an epoch is that of the update in force: each one
+ * holds from its active epoch until the pool's next (`pu`). Picking the latest
+ * per epoch by sorting would repeat every pool's updates for each epoch, 1.5
+ * million rows on mainnet, and that sort can outgrow work_mem.
  */
 export const SPO_SQL = `
 WITH ${TARGETS},
@@ -232,11 +262,14 @@ WITH ${TARGETS},
     SELECT ps.epoch_no AS e, ps.pool_hash_id, COALESCE(ps.voting_power, 0) AS power
       FROM pool_stat ps
      WHERE ps.epoch_no IN (SELECT e FROM eps)),
+  pu AS (
+    SELECT hash_id, reward_addr_id, active_epoch_no AS from_e,
+           lead(active_epoch_no) OVER (PARTITION BY hash_id ORDER BY active_epoch_no, registered_tx_id, id) AS next_e
+      FROM pool_update),
   reward AS MATERIALIZED (
-    SELECT DISTINCT ON (ps.e, ps.pool_hash_id) ps.e, ps.pool_hash_id, pu.reward_addr_id
-      FROM ps
-      JOIN pool_update pu ON pu.hash_id = ps.pool_hash_id AND pu.active_epoch_no <= ps.e
-     ORDER BY ps.e, ps.pool_hash_id, pu.active_epoch_no DESC, pu.registered_tx_id DESC, pu.id DESC),
+    SELECT ps.e, ps.pool_hash_id, pu.reward_addr_id
+      FROM (SELECT DISTINCT e, pool_hash_id FROM ps) ps
+      JOIN pu ON pu.hash_id = ps.pool_hash_id AND pu.from_e <= ps.e AND (pu.next_e IS NULL OR pu.next_e > ps.e)),
   rdv AS MATERIALIZED (
     SELECT dv.addr_id, dv.tx_id, dv.id, dh.view
       FROM delegation_vote dv

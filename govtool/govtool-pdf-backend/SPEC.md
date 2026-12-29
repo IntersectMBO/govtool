@@ -736,6 +736,8 @@ the wrapped form.
     `StakeAddress.fromBech32(prop_receiving_address)` to succeed (and, with
     `CARDANO_NETWORK_ID` set, `networkId` to match) and `Number(prop_amount) >
     0`: else 400 BD `Withdrawal addrress or amount parametars not valid` (sic).
+    The address is checked, and stored in drafts too, without the spaces around
+    it.
   - Type 3: object missing: 400 BD `proposal_constitution_content is required
     for Constitution action`. `prop_constitution_url` must parse as a URL with
     scheme `http:`, `https:` or `ipfs:` **Δ24** (Strapi accepted any scheme,

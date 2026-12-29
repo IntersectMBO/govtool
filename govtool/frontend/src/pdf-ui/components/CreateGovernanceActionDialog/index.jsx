@@ -19,7 +19,8 @@ import {
     deleteProposal,
 } from '../../lib/api';
 import { getDraftKind } from '../../lib/draftKind';
-import { getRepeatedWithdrawals, isBlankValue } from '../../lib/utils';
+import { isBlankValue } from '../../lib/utils';
+import { isWithdrawalsIncomplete } from '../../lib/withdrawals';
 import CreateGA2 from '../../assets/svg/CreateGA2.jsx';
 import { useLocation } from 'react-router';
 
@@ -53,7 +54,6 @@ const CreateGovernanceActionDialog = ({ open = false, onClose = false }) => {
     });
 
     const [linksErrors, setLinksErrors] = useState({});
-    const [withdrawalsErrors, setWithdrawalsErrors] = useState({});
     const [constitutionErrors, setConstitutionErrors] = useState({});
     const [hardForkErrors, setHardForkErrors] = useState({});
     const [committeeErrors, setCommitteeErrors] = useState({});
@@ -106,26 +106,12 @@ const CreateGovernanceActionDialog = ({ open = false, onClose = false }) => {
                 (option) => option?.value === proposalData?.gov_action_type_id
             )?.value;
             if (proposalData?.gov_action_type_id == 2) {
-                if (proposalData?.proposal_withdrawals) {
-                    if (
-                        proposalData?.proposal_withdrawals?.some(
-                            (proposal_withdrawal) =>
-                                !proposal_withdrawal.prop_receiving_address ||
-                                !proposal_withdrawal.prop_amount
-                        ) ||
-                        getRepeatedWithdrawals(
-                            proposalData?.proposal_withdrawals
-                        ).size > 0 ||
-                        Object.values(withdrawalsErrors).some(
-                            (errors) =>
-                                !errors.prop_amount == '' ||
-                                !errors.prop_receiving_address == ''
-                        )
-                    ) {
-                        return setIsContinueDisabled(true);
-                    } else {
-                        setIsContinueDisabled(false);
-                    }
+                if (
+                    isWithdrawalsIncomplete(proposalData?.proposal_withdrawals)
+                ) {
+                    return setIsContinueDisabled(true);
+                } else {
+                    setIsContinueDisabled(false);
                 }
             }
             if (proposalData?.gov_action_type_id == 3) {
@@ -174,7 +160,6 @@ const CreateGovernanceActionDialog = ({ open = false, onClose = false }) => {
         proposalData,
         errors,
         linksErrors,
-        withdrawalsErrors,
         constitutionErrors,
     ]);
 
@@ -277,10 +262,7 @@ const CreateGovernanceActionDialog = ({ open = false, onClose = false }) => {
                         {step === 1 && (
                             <Step1
                                 setStep={setStep}
-                                setProposalData={(draft) => {
-                                    setProposalData(draft);
-                                    setWithdrawalsErrors({});
-                                }}
+                                setProposalData={setProposalData}
                                 onClose={() => {
                                     onClose();
                                     if (location.pathname.includes('proposals/new')) {
@@ -310,8 +292,6 @@ const CreateGovernanceActionDialog = ({ open = false, onClose = false }) => {
                                 setHelperText={setHelperText}
                                 linksErrors={linksErrors}
                                 setLinksErrors={setLinksErrors}
-                                withdrawalsErrors={withdrawalsErrors}
-                                setWithdrawalsErrors={setWithdrawalsErrors}
                                 constitutionErrors={constitutionErrors}
                                 setConstitutionErrors={setConstitutionErrors}
                                 hardForkErrors={hardForkErrors}

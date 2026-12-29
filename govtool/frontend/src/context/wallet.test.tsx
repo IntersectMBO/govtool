@@ -843,6 +843,8 @@ describe("guardrail script state", () => {
           { receivingAddress: repeatedAddress, amount: "7000000" },
           // The same address: bech32 may be written in upper case.
           { receivingAddress: repeatedAddress.toUpperCase(), amount: "1" },
+          // And the forum saved proposals with spaces around an address.
+          { receivingAddress: ` ${repeatedAddress} `, amount: "2" },
         ],
       });
     await act(async () => {
@@ -862,7 +864,7 @@ describe("guardrail script state", () => {
     const amountOf = (target: CSL.Address) =>
       withdrawals.get(CSL.RewardAddress.from_address(target)!)?.to_str();
     expect(withdrawals.len()).toBe(2);
-    expect(amountOf(rewardAddress)).toBe("2507500001");
+    expect(amountOf(rewardAddress)).toBe("2507500003");
     expect(amountOf(otherAddress)).toBe("3000000");
   });
 

@@ -1476,7 +1476,7 @@ const CardanoProvider = (props: Props) => {
 
         withdrawals.forEach((withdrawal) => {
           const treasuryTarget = RewardAddress.from_address(
-            Address.from_bech32(withdrawal.receivingAddress),
+            Address.from_bech32(withdrawal.receivingAddress.trim()),
           );
 
           if (!treasuryTarget)

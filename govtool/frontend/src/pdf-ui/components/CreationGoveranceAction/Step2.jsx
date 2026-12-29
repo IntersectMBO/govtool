@@ -6,6 +6,7 @@ import { LinkManager, WithdrawalsManager, ConstitutionManager } from '.';
 import { useAppContext } from '../../context/context';
 import { getGovernanceActionTypes } from '../../lib/api';
 import { containsString, maxLengthCheck } from '../../lib/utils';
+import { getWithdrawalErrors } from '../../lib/withdrawals';
 import { set } from 'date-fns';
 import HardForkManager from './HardForkManager';
 import CommitteeManager from './CommitteeManager';
@@ -25,8 +26,6 @@ const Step2 = ({
     setHelperText,
     linksErrors,
     setLinksErrors,
-    withdrawalsErrors,
-    setWithdrawalsErrors,
     constitutionErrors,
     setConstitutionErrors,
     hardForkErrors,
@@ -61,7 +60,6 @@ const Step2 = ({
                 { prop_receiving_address: null, prop_amount: null },
             ],
         }));
-        setWithdrawalsErrors({});
         if (selectedValue != 3) {
             //cleanup fields co
             setProposalData((prev) => ({
@@ -151,6 +149,16 @@ const Step2 = ({
                 setIsDraftDisabled(true);
                 return;
             }
+        }
+        // The backend saves an amount it can not read as none.
+        if (
+            proposalData?.gov_action_type_id == 2 &&
+            getWithdrawalErrors(proposalData?.proposal_withdrawals).some(
+                (rowErrors) => rowErrors.prop_amount
+            )
+        ) {
+            setIsDraftDisabled(true);
+            return;
         }
         setIsDraftDisabled(false);
         if (
@@ -296,8 +304,6 @@ const Step2 = ({
                             <WithdrawalsManager
                                 proposalData={proposalData}
                                 setProposalData={setProposalData}
-                                withdrawalsErrors={withdrawalsErrors}
-                                setWithdrawalsErrors={setWithdrawalsErrors}
                             />
                         ) : null
                     }

@@ -6,117 +6,45 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { Box, IconButton } from '@mui/material';
 import { Button } from '@atoms';
 import { PdfInput } from '../PdfFields';
-import {
-    getRepeatedWithdrawals,
-    isRewardAddress,
-    numberValidation,
-} from '../../lib/utils';
+import { getWithdrawalErrors } from '../../lib/withdrawals';
 
 const WithdrawalsManager = ({
     maxWithdrawals = 10,
     proposalData,
     setProposalData,
-    withdrawalsErrors,
-    setWithdrawalsErrors,
 }) => {
     const theme = useTheme();
-    // Read from the rows, not on typing, so a loaded draft is checked too.
-    const repeatedWithdrawals = getRepeatedWithdrawals(
-        proposalData?.proposal_withdrawals
-    );
-    const repeatedAddressError = (index) => {
-        const first = repeatedWithdrawals.get(index);
-        if (first === undefined) return undefined;
-        return `This is the same address as #${first + 1}. Enter a different address, or add this amount to #${first + 1}.`;
-    };
+    // A proposal just made a treasury one has none: show a row to fill in.
+    const withdrawals = proposalData?.proposal_withdrawals?.length
+        ? proposalData.proposal_withdrawals
+        : [{ prop_receiving_address: null, prop_amount: null }];
+    const errors = getWithdrawalErrors(withdrawals);
+    const setWithdrawals = (proposal_withdrawals) =>
+        setProposalData({ ...proposalData, proposal_withdrawals });
 
-    const handleWithdrawalChange = async (index, field, value) => {
-        const newWithdrawal = proposalData?.proposal_withdrawals?.map(
-            (proposal_withdrawal, i) => {
-                if (i === index) {
-                    return { ...proposal_withdrawal, [field]: value };
-                }
-                return proposal_withdrawal;
-            }
-        );
-        setProposalData({
-            ...proposalData,
-            proposal_withdrawals: newWithdrawal,
-        });
-        // If the prop_receiving_address is empty, remove the error
-        if (field === 'prop_' && value === '') {
-            return setWithdrawalsErrors((prev) => {
-                const { [index]: removed, ...rest } = prev;
-                return rest;
-            });
-        }
-        // Validate prop_receiving_address
-
-        if (field === 'prop_receiving_address') {
-            const validationResult = await isRewardAddress(value);
-            setWithdrawalsErrors((prev) => ({
-                ...prev,
-                [index]: {
-                    ...prev[index],
-                    prop_receiving_address:
-                        validationResult === true ? '' : validationResult,
-                },
-            }));
-        }
-        // To DO add validation for registered stake address
-
-        if (field === 'prop_amount') {
-            const validationResult = numberValidation(value);
-            setWithdrawalsErrors((prev) => ({
-                ...prev,
-                [index]: {
-                    ...prev[index],
-                    prop_amount:
-                        validationResult === true ? '' : validationResult,
-                },
-            }));
-        }
-    };
-
-    const handleAddWithdrawal = () => {
-        if (proposalData?.proposal_withdrawals?.length < maxWithdrawals) {
-            setProposalData({
-                ...proposalData,
-                proposal_withdrawals: [
-                    ...proposalData?.proposal_withdrawals,
-                    { prop_receiving_address: null, prop_amount: null },
-                ],
-            });
-        }
-    };
-
-    const handleRemoveWithdrawal = (index) => {
-        let newWithdrawal = proposalData?.proposal_withdrawals?.filter(
-            (_, i) => i !== index
-        );
-        setProposalData({
-            ...proposalData,
-            proposal_withdrawals: newWithdrawal,
-        });
-
-        // Remove the row's errors and move the later rows' up with them
-        setWithdrawalsErrors((prev) =>
-            Object.fromEntries(
-                Object.entries(prev)
-                    .filter(([key]) => Number(key) !== index)
-                    .map(([key, error]) => [
-                        Number(key) > index ? Number(key) - 1 : key,
-                        error,
-                    ])
+    // To DO add validation for registered stake address
+    const handleWithdrawalChange = (index, field, value) =>
+        setWithdrawals(
+            withdrawals.map((withdrawal, i) =>
+                i === index ? { ...withdrawal, [field]: value } : withdrawal
             )
         );
-    };
+
+    const handleAddWithdrawal = () =>
+        setWithdrawals([
+            ...withdrawals,
+            { prop_receiving_address: null, prop_amount: null },
+        ]);
+
+    const handleRemoveWithdrawal = (index) =>
+        setWithdrawals(withdrawals.filter((_, i) => i !== index));
+
     // Laid out like GovTool's link fields: stacked inputs, the delete icon
     // inside the address field of every extra withdrawal, and a text add
     // button below.
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-            {proposalData?.proposal_withdrawals?.map((withdrawal, index) => (
+            {withdrawals.map((withdrawal, index) => (
                 <Box
                     key={index}
                     sx={{
@@ -129,7 +57,7 @@ const WithdrawalsManager = ({
                     <PdfInput
                         label={`Receiving stake address #${index + 1}`}
                         placeholder='e.g. stake1...'
-                        value={withdrawal.prop_receiving_address || ''}
+                        value={withdrawal?.prop_receiving_address ?? ''}
                         onChange={(e) => {
                             handleWithdrawalChange(
                                 index,
@@ -139,10 +67,7 @@ const WithdrawalsManager = ({
                         }}
                         required
                         dataTestId={`receiving-address-${index}-text-input`}
-                        errorMessage={
-                            withdrawalsErrors[index]?.prop_receiving_address ||
-                            repeatedAddressError(index)
-                        }
+                        errorMessage={errors[index].prop_receiving_address}
                         errorDataTestId={`receiving-address-${index}-text-error`}
                         endAdornment={
                             index === 0 ? null : (
@@ -166,7 +91,7 @@ const WithdrawalsManager = ({
                         label={`Amount (in ada) #${index + 1}`}
                         type='tel'
                         placeholder='e.g. 2000 ada'
-                        value={withdrawal?.prop_amount || ''}
+                        value={withdrawal?.prop_amount ?? ''}
                         onChange={(e) =>
                             handleWithdrawalChange(
                                 index,
@@ -176,12 +101,12 @@ const WithdrawalsManager = ({
                         }
                         required
                         dataTestId={`amount-${index}-text-input`}
-                        errorMessage={withdrawalsErrors[index]?.prop_amount}
+                        errorMessage={errors[index].prop_amount}
                         errorDataTestId={`amount-${index}-text-error`}
                     />
                 </Box>
             ))}
-            {proposalData?.proposal_withdrawals?.length < maxWithdrawals && (
+            {withdrawals.length < maxWithdrawals && (
                 <Box sx={{ display: 'flex', justifyContent: 'center' }}>
                     <Button
                         variant='text'

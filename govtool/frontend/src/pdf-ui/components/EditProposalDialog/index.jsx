@@ -22,12 +22,11 @@ import {
 import {
     containsString,
     formatIsoDate,
-    getRepeatedWithdrawals,
     isBlankValue,
-    isRewardAddress,
     maxLengthCheck,
     numberValidation,
 } from '../../lib/utils';
+import { isWithdrawalsIncomplete } from '../../lib/withdrawals';
 import { HardForkManager, LinkManager } from '../CreationGoveranceAction';
 import { WithdrawalsManager } from '../CreationGoveranceAction';
 import { ConstitutionManager } from '../CreationGoveranceAction';
@@ -87,7 +86,6 @@ const EditProposalDialog = ({
         rationale: '',
     });
     const [linksErrors, setLinksErrors] = useState({});
-    const [withdrawalsErrors, setWithdrawalsErrors] = useState({});
     const [constitutionErrors, setConstitutionErrors] = useState({});
     const [hardForkErrors, setHardForkErrors] = useState({});
     const isSmallScreen = useMediaQuery((theme) =>
@@ -118,18 +116,7 @@ const EditProposalDialog = ({
                 }
             }
             if (draft?.gov_action_type_id == 2) {
-                if (
-                    draft?.proposal_withdrawals?.some(
-                        (proposal_withdrawal) =>
-                            !proposal_withdrawal ||
-                            !proposal_withdrawal.prop_receiving_address
-                    ) ||
-                    getRepeatedWithdrawals(draft?.proposal_withdrawals).size >
-                        0 ||
-                    Object.values(withdrawalsErrors).some(
-                        (error) => error.prop_receiving_address
-                    )
-                ) {
+                if (isWithdrawalsIncomplete(draft?.proposal_withdrawals)) {
                     return setIsSaveDisabled(true);
                 } else {
                     setIsSaveDisabled(false);
@@ -394,7 +381,7 @@ const EditProposalDialog = ({
     }, [proposal]);
     useEffect(() => {
         handleIsSaveDisabled();
-    }, [draft, errors, linksErrors, withdrawalsErrors, constitutionErrors]);
+    }, [draft, errors, linksErrors, constitutionErrors]);
 
     return (
         <>
@@ -632,12 +619,6 @@ const EditProposalDialog = ({
                                                     proposalData={draft}
                                                     setProposalData={
                                                         setDraft
-                                                    }
-                                                    withdrawalsErrors={
-                                                        withdrawalsErrors
-                                                    }
-                                                    setWithdrawalsErrors={
-                                                        setWithdrawalsErrors
                                                     }
                                                 />
                                             </>

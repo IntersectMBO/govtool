@@ -1,9 +1,5 @@
 import { format } from 'date-fns';
-import {
-    Address,
-    RewardAddress,
-    Value,
-} from '@emurgo/cardano-serialization-lib-asmjs';
+import { Value } from '@emurgo/cardano-serialization-lib-asmjs';
 
 export const URL_REGEX =
     /^(https?:\/\/)(www\.)?(?:\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}|(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,})(?:\/[^\s]*)?$|^(ipfs:\/\/(?:[a-zA-Z0-9]+(?:\/[a-zA-Z0-9._-]+)*))$/;
@@ -83,48 +79,6 @@ export const openInNewTab = (url) => {
     }
     const newWindow = window.open(url, '_blank', 'noopener,noreferrer');
     if (newWindow) newWindow.opener = null;
-};
-
-export async function isRewardAddress(address) {
-    try {
-        const stake = RewardAddress.from_address(Address.from_bech32(address));
-        return stake ? true : 'It must be reward address in bech32 format';
-    } catch (e) {
-        return 'It must be reward address in bech32 format';
-    }
-}
-
-// The account a reward address names, or null when it is not one. Bech32 may be
-// written in upper case, so two texts can name one account.
-const getRewardAccount = (address) => {
-    try {
-        const stake = RewardAddress.from_address(Address.from_bech32(address));
-        return stake?.to_address().to_hex() ?? null;
-    } catch (e) {
-        return null;
-    }
-};
-
-/**
- * The withdrawals whose address an earlier one already has, each mapped to
- * the index of the first. An action pays each account once, so the forms
- * refuse these.
- *
- * @returns {Map<number, number>}
- */
-export const getRepeatedWithdrawals = (withdrawals) => {
-    const firstIndexes = new Map();
-    const repeated = new Map();
-    withdrawals?.forEach((withdrawal, index) => {
-        const account = getRewardAccount(withdrawal?.prop_receiving_address);
-        if (!account) return;
-        if (firstIndexes.has(account)) {
-            repeated.set(index, firstIndexes.get(account));
-        } else {
-            firstIndexes.set(account, index);
-        }
-    });
-    return repeated;
 };
 
 /**

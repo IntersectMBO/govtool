@@ -21,8 +21,8 @@ their bugs are fixed here.
 
 govtool/govtool-backend is GovTool's API, beside the forum backend
 (govtool/govtool-pdf-backend) and the metadata service. The Haskell backend
-(govtool/backend, vva-be, cabal), backend-ts and govtool/metadata-validation are
-removed; a doc that names them as current is stale.
+(govtool/backend, vva-be, cabal), backend-ts, govtool/metadata-validation and
+gov-action-loader are removed; a doc that names them as current is stale.
 
 Every chain write is a transaction the frontend builds
 (govtool/frontend/src/context/wallet.tsx) and the user's wallet signs; no
@@ -35,9 +35,6 @@ own db-sync.
 docs is the Docusaurus site behind docs.gov.tools (pages in docs/docs). docs/api
 is not published: the planned /api/v1 surface, the metadata service and forum
 backend specs, and the numbered decision log, docs/api/decisions.md.
-
-gov-action-loader (Vue + FastAPI, submits governance actions to a testnet) is
-not built or tested by CI. Touch it only when asked.
 
 flake.nix and govtool/frontend's default.nix, shell.nix and .envrc predate the
 current toolchain (Node 18, yarn.lock, paths that no longer exist). Do not set

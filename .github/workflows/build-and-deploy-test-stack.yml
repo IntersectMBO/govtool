@@ -62,7 +62,7 @@ jobs:
             cd $DEST_DIR/tests/test-infrastructure
             ./build-and-deploy.sh update-images
             yes | docker system prune -f || echo "Ignoring system prune eror"
-          envs: GOVTOOL_TAG, GRAFANA_ADMIN_PASSWORD, GRAFANA_SLACK_RECIPIENT, GRAFANA_SLACK_OAUTH_TOKEN, SENTRY_DSN_BACKEND, GTM_ID, SENTRY_DSN_FRONTEND, PIPELINE_URL, CHATWOOT_URL, CHATWOOT_WEBSITE_TOKEN, APP_ENV, PDF_API_URL, KUBER_API_KEY, IPFS_GATEWAY, IPFS_PROJECT_ID
+          envs: GOVTOOL_TAG, GRAFANA_ADMIN_PASSWORD, GRAFANA_SLACK_RECIPIENT, GRAFANA_SLACK_OAUTH_TOKEN, SENTRY_DSN_BACKEND, GTM_ID, SENTRY_DSN_FRONTEND, PIPELINE_URL, CHATWOOT_URL, CHATWOOT_WEBSITE_TOKEN, APP_ENV, PDF_API_URL, IPFS_GATEWAY, IPFS_PROJECT_ID
         env:
           GOVTOOL_TAG: ${{ github.sha }}
           GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
@@ -76,6 +76,5 @@ jobs:
           CHATWOOT_WEBSITE_TOKEN: ${{ secrets.CHATWOOT_WEBSITE_TOKEN }}
           APP_ENV: test
           PDF_API_URL: ${{ secrets.PDF_API_URL }}
-          KUBER_API_KEY: ${{ secrets.KUBER_API_KEY }}
           IPFS_GATEWAY: $${{secrets.IPFS_GATEWAY}}
           IPFS_PROJECT_ID: $${{secrets.IPFS_PROJECT_ID}}

@@ -8,7 +8,7 @@ set -eo pipefail
 . ./scripts/deploy-stack.sh
 load_env
 
-DOCKER_STACKS=("basic-services" "cardano" "govaction-loader" "govtool" "test")
+DOCKER_STACKS=("basic-services" "cardano" "govtool" "test")
 
 if [ "$1" == "destroy" ]
 then
@@ -52,7 +52,6 @@ then
                            --label-add blockchain=true \
                            --label-add gateway=true \
                            --label-add govtool=true \
-                           --label-add gov-action-loader=true \
                            "$NODE_ID"
 
         echo "Labels set on node: $NODE_ID"
@@ -63,7 +62,6 @@ then
         echo "  - blockchain"
         echo "  - gateway"
         echo "  - govtool"
-        echo "  - gov-action-loader"
         echo ""
         echo " e.g.  $ docker node update xxxx --label-add gateway=true"
 

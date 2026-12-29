@@ -20,4 +20,3 @@ infra/terraform/*
 
 # Testing
 tests/*                                                                     
-gov-action-loader/*                                                         

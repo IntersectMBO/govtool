@@ -8,8 +8,7 @@ Additionally, it deploys services required to perform integration test on the en
 1. [basic-services](./docker-compose-basic-services.yml) : postgres and gateway
 2. [cardano](./docker-compose-cardano.yml) : node, dbsync and kuber
 3. [govtool](./docker-compose-govtool.yml) : govtool-frontend and govtool-backend
-4. [govaction-loader](./docker-compose-govaction-loader.yml) : govaction-loader frontend and badkcne
-5. [test](./docker-compose-test.yml) : lighthouse-server and metadata-api
+4. [test](./docker-compose-test.yml) : lighthouse-server and metadata-api
 
 ##  Setting up the services
 
@@ -21,7 +20,6 @@ Additionally, it deploys services required to perform integration test on the en
   - lighthouse-{BASE_DOMAIN}
   - kuber-{BASE_DOMAIN}
   - metadata-{BASE_DOMAIN}
-  - governance-{BASE_DOMAIN}
 
 ### b. Prepare the machine.
   - Buy a virtual server

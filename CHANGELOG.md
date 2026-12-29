@@ -111,6 +111,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Submitting a governance action shows how long it will be open for voting: the confirm step reads "Open for voting until: End of epoch N, at least D days" from the current epoch and `govActionLifetime`, and the intro no longer says voting starts in the epoch after submission [Issue 2018](https://github.com/IntersectMBO/govtool/issues/2018)
 - The governance action lists (Live Voting, each type's list and the dashboard's) and the DRep directory remember their sort and filters per list in the browser, so a reload or a later visit opens a list as the user left it instead of resetting it; search text is still cleared [Issue 2327](https://github.com/IntersectMBO/govtool/issues/2327)
 - Blockfrost DRep list, network metrics and total stake no longer fail on a chain where nobody has delegated to Always Abstain or Always No Confidence; the missing total is 0
+- Known vulnerabilities in dependencies (`axios`, `parse5`, `domutils`, `css-what`, `semver`, `postcss-selector-parser`, `vite`, `mysql2`) across the frontend, docs, forum backend, metadata service and tests
 
 ## [v3.0.0](https://github.com/IntersectMBO/govtool/compare/v2.1.0-beta.1...v3.0.0) 2026-10-17
 

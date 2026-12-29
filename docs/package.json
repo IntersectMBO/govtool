@@ -41,10 +41,13 @@
     "node": ">=22.22.0"
   },
   "overrides": {
-    "postcss-selector-parser": "^7.1.6",
+    "postcss-selector-parser": "^7.1.8",
     "serialize-javascript": "^7.0.5",
     "tinypool": "^2.1.2",
     "uuid": "^11.1.1",
-    "websocket-driver": "^0.8.1"
+    "websocket-driver": "^0.8.1",
+    "domutils": "^4.1.0",
+    "parse5": "^8.1.1",
+    "css-what": "^8.1.0"
   }
 }

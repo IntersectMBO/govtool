@@ -186,7 +186,8 @@ parseGovActionCIP129Id), a type's list is /actions?type=…, and intents are
 
 Old URLs (underscores, /connected, /actions/category/…, txHash#index, in any
 letter case) and an action's CIP-129 id in hex are rewritten by
-utils/getCurrentUrl.ts before any route renders.
+utils/getCurrentUrl.ts before any route renders. A new form of id there also goes
+in the backend's src/seo/routes.ts, or its links get no title or preview card.
 Only route names are renamed: a renamed first segment goes in
 LEGACY_PATH_SEGMENTS and a renamed second one in LEGACY_CHILD_SEGMENTS, both in
 src/consts/paths.ts.

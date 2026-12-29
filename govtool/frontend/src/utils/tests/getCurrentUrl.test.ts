@@ -102,6 +102,21 @@ describe("getCurrentUrl", () => {
     );
   });
 
+  it("names an action by its CIP-129 id when a slash follows the hash", () => {
+    const id = getGovActionCIP129Id(TX, 0);
+    expect(getCurrentUrl(url(`/actions/${TX}00/`))).toEqual(
+      url(`/actions/${id}`),
+    );
+    expect(getCurrentUrl(url(`/actions/history/${TX}00/`))).toEqual(
+      url(`/actions/history/${id}`),
+    );
+    expect(getCurrentUrl(url(`/actions/${TX}/`, "", "#0"))).toEqual(
+      url(`/actions/${id}`),
+    );
+    // A path that goes on after the id is no action's.
+    expect(getCurrentUrl(url(`/actions/${TX}00/votes`))).toBeNull();
+  });
+
   it("leaves hex of any other length alone", () => {
     expect(getCurrentUrl(url(`/actions/${TX}0`))).toBeNull();
     expect(getCurrentUrl(url(`/actions/${TX}0a0b`))).toBeNull();

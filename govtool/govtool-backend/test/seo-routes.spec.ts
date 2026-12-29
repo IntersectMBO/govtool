@@ -197,6 +197,31 @@ describe('resolvePath', () => {
     }
   });
 
+  it('reads a CIP-129 id in hex as the bech32 id the app opens', () => {
+    const second = encodeCip129GovActionId({ txHash: TX, index: 11 });
+    for (const [path, id, canonicalPath] of [
+      [`/actions/${TX}00`, ACTION, `/actions/${ACTION}`],
+      [`/actions/${TX}00/`, ACTION, `/actions/${ACTION}`],
+      [`/actions/${TX.toUpperCase()}0B`, second, `/actions/${second}`],
+      [`/actions/history/${TX}00`, ACTION, `/actions/history/${ACTION}`],
+      [`/actions/category/InfoAction/${TX}00`, ACTION, `/actions/${ACTION}`],
+      [`/governance_actions/${TX}00`, ACTION, `/actions/${ACTION}`],
+    ]) {
+      expect(resolvePath(path, 'clean')).toMatchObject({
+        kind: 'action',
+        id,
+        canonicalPath,
+      });
+    }
+  });
+
+  it.each([`${TX}0`, `${TX}000`, `${TX}zz`])(
+    'does not take %s for an action',
+    (id) => {
+      expect(resolvePath(`/actions/${id}`, 'clean').kind).toBe('unknown');
+    },
+  );
+
   it('keeps a bare tx hash as the id', () => {
     expect(resolvePath(`/governance_actions/${TX}`, 'develop')).toMatchObject({
       kind: 'action',

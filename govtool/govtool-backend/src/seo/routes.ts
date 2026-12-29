@@ -1,4 +1,5 @@
 import {
+  encodeCip129GovActionId,
   tryLegacyDRepCandidates,
   tryLegacyGovActionId,
 } from '../common/legacy-ids';
@@ -38,10 +39,28 @@ export type ResolvedPage = {
 
 const MAX_PATH_LENGTH = 512;
 const TX_HASH = /^[0-9a-fA-F]{64}$/;
+/** A CIP-129 action id in hex: the transaction hash, then the index's byte. */
+const ACTION_HEX_ID = /^([0-9a-fA-F]{64})([0-9a-fA-F]{2})$/;
 const BUDGET_ID = /^[\w-]{1,64}$/;
 
 export const isActionId = (id: string): boolean =>
   TX_HASH.test(id) || tryLegacyGovActionId(id) !== undefined;
+
+/**
+ * The action a path segment names, or undefined. An id in hex becomes its
+ * bech32 form, as the frontend rewrites it (utils/getCurrentUrl.ts).
+ */
+const actionIdOf = (segment: string | undefined): string | undefined => {
+  if (segment === undefined) return undefined;
+  const hex = ACTION_HEX_ID.exec(segment);
+  if (hex !== null) {
+    return encodeCip129GovActionId({
+      txHash: hex[1].toLowerCase(),
+      index: parseInt(hex[2], 16),
+    });
+  }
+  return isActionId(segment) ? segment : undefined;
+};
 
 export const isDRepId = (id: string): boolean =>
   tryLegacyDRepCandidates(id) !== undefined;
@@ -135,17 +154,20 @@ const matchActions = (rest: string[]): Match => {
   if (a === 'new') return rest.length === 1 ? { kind: 'wallet' } : null;
   if (a === 'history') {
     if (rest.length === 1) return { kind: 'actionHistoryList' };
-    if (rest.length === 2 && isActionId(b)) {
-      return { kind: 'action', id: b, history: true };
-    }
-    return null;
+    const id = actionIdOf(b);
+    return rest.length === 2 && id !== undefined
+      ? { kind: 'action', id, history: true }
+      : null;
   }
   if (a === 'category') {
     if (rest.length === 2) return { kind: 'actionList' };
-    if (rest.length === 3 && isActionId(c)) return { kind: 'action', id: c };
-    return null;
+    const id = actionIdOf(c);
+    return rest.length === 3 && id !== undefined
+      ? { kind: 'action', id }
+      : null;
   }
-  return rest.length === 1 && isActionId(a) ? { kind: 'action', id: a } : null;
+  const id = actionIdOf(a);
+  return rest.length === 1 && id !== undefined ? { kind: 'action', id } : null;
 };
 
 const matchSection = (section: string, rest: string[]): Match => {

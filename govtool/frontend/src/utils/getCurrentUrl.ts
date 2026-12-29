@@ -68,19 +68,23 @@ export const getCurrentUrl = ({ pathname, search, hash }: Url): Url | null => {
   }
 
   const idAt = segments[0] === "actions" && segments[1] === "history" ? 2 : 1;
+  // The router ignores a slash after the id, so it may be followed by one.
   const hexId =
-    segments[0] === "actions" && segments.length === idAt + 1
-      ? ACTION_HEX_ID.exec(segments[idAt])
+    segments[0] === "actions" && segments.slice(idAt + 1).every((rest) => !rest)
+      ? ACTION_HEX_ID.exec(segments[idAt] ?? "")
       : null;
   if (hexId) {
     const [, txHash, hexIndex] = hexId;
     const index = hexIndex
       ? parseInt(hexIndex, 16)
       : parseInt(hash.slice(1), 10);
-    segments[idAt] = getGovActionCIP129Id(
-      txHash.toLowerCase(),
-      Number.isNaN(index) ? 0 : index,
-    );
+    segments = [
+      ...segments.slice(0, idAt),
+      getGovActionCIP129Id(
+        txHash.toLowerCase(),
+        Number.isNaN(index) ? 0 : index,
+      ),
+    ];
     nextHash = "";
   }
 

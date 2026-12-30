@@ -18,6 +18,7 @@ vi.mock('../ProposalRow', () => ({
     default: ({ proposal, setShouldRefresh }) => (
         <div data-testid='row'>
             {proposal.attributes.content.attributes.prop_name}
+            {proposal.attributes.content.attributes.prop_submitted && ' (submitted)'}
             <button
                 data-testid={`change-${proposal.id}`}
                 onClick={() => setShouldRefresh(true)}
@@ -53,6 +54,21 @@ beforeEach(() => {
 });
 
 describe('ProposalRows', () => {
+    // Or its row would offer to edit it.
+    it('shows a proposal as submitted when only this browser knows that it is', async () => {
+        localStorage.setItem(
+            'forum_submission_0-1',
+            JSON.stringify({ prop_submitted: true })
+        );
+        render(<ProposalRows {...props} />);
+        await answer(0, ['Open', 'Sent']);
+        localStorage.clear();
+
+        expect(
+            screen.getAllByTestId('row').map((node) => node.textContent)
+        ).toEqual(['Open', 'Sent (submitted)']);
+    });
+
     it('keeps the newest filter when an older answer arrives last', async () => {
         const { rerender } = render(<ProposalRows {...props} search='a' />);
         rerender(<ProposalRows {...props} search='b' />);

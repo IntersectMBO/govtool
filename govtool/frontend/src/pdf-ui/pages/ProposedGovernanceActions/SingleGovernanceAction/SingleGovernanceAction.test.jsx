@@ -30,6 +30,7 @@ vi.mock('../../../lib/api', () => ({
     getComments: vi.fn(),
     getSingleProposal: vi.fn(),
     getUserProposalVote: vi.fn(),
+    updateProposalContent: vi.fn(),
     updateProposalLikesOrDislikes: vi.fn(),
     createPoll: vi.fn(),
     getPolls: vi.fn(),
@@ -66,6 +67,7 @@ import {
     getPolls,
     getSingleProposal,
     getUserProposalVote,
+    updateProposalContent,
 } from '../../../lib/api';
 import SingleGovernanceAction from './index';
 
@@ -399,5 +401,64 @@ describe('SingleGovernanceAction', () => {
         expect(
             screen.getByRole('button', { name: 'Show less' })
         ).toBeInTheDocument();
+    });
+
+    describe('a submission the forum was not told about', () => {
+        const TX = 'cd'.repeat(32);
+        const SAVED = 'forum_submission_7';
+        const submission = {
+            prop_submitted: true,
+            prop_submission_date: '2026-12-30T10:00:00.000Z',
+            prop_submission_tx_hash: TX,
+        };
+        const withContentId = (overrides) => {
+            const proposal = treasury(overrides);
+            proposal.attributes.content.id = 99;
+            return proposal;
+        };
+
+        beforeEach(() => {
+            localStorage.setItem(SAVED, JSON.stringify(submission));
+        });
+        afterEach(() => localStorage.clear());
+
+        it('is not offered for submission again, and is recorded for its author', async () => {
+            ctx.user = { user: { id: 42, govtool_username: 'kristin' } };
+            updateProposalContent.mockResolvedValue({});
+            await renderPage(withContentId());
+
+            expect(
+                screen.queryByTestId('submit-as-GA-button')
+            ).not.toBeInTheDocument();
+            await waitFor(() =>
+                expect(localStorage.getItem(SAVED)).toBeNull()
+            );
+            expect(updateProposalContent.mock.lastCall.slice(0, 2)).toEqual([
+                99,
+                submission,
+            ]);
+        });
+
+        it('is shown to others, who cannot record it', async () => {
+            ctx.user = { user: { id: 7, govtool_username: 'sam' } };
+            await renderPage(withContentId());
+
+            expect(
+                screen.getAllByText('Submitted for vote')
+            ).not.toHaveLength(0);
+            expect(updateProposalContent).not.toHaveBeenCalled();
+            expect(localStorage.getItem(SAVED)).not.toBeNull();
+        });
+
+        it('is forgotten once the forum has it', async () => {
+            await renderPage(
+                withContentId({
+                    prop_submitted: true,
+                    prop_submission_tx_hash: TX,
+                })
+            );
+
+            expect(localStorage.getItem(SAVED)).toBeNull();
+        });
     });
 });

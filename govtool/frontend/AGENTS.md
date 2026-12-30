@@ -307,6 +307,13 @@ Leave a flow's form once its transaction is submitted, not from the success
 dialog's button: the close button, Escape and a click outside close that dialog
 without telling the page, whose form could then submit again. Editing DRep info
 still leaves only from the button; a repeat there costs a fee, not a deposit.
+The wallet can answer after the user left the step, the page or the form, so the
+create form's submission is kept above them, in
+context/governanceActionSubmission.tsx: compare formId before acting on "the"
+form, since the page can hold another action's by then. The forum's submissions
+go through src/pdf-ui/lib/submission.js, which keeps the transaction in
+localStorage until the forum has recorded it; show a proposal through its
+withSubmission wherever it can be edited or submitted.
 Editing DRep info (pages/EditDRepMetadata.tsx) hides the back
 link (hideBackLink). It asks before leaving only when the form is dirty; the
 form resets to the current profile when it loads, so unchanged means clean.

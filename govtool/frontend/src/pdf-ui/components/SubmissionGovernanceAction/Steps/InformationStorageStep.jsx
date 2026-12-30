@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 
 import { Box } from '@mui/material';
 import { Button, Spacer, Typography } from '@atoms';
@@ -18,7 +18,13 @@ import {
     GovernanceActionSubmittedModal,
     InsufficientBallanceModal,
 } from '../../../components/SubmissionGovernanceAction';
-import { getViaProxy, updateProposalContent } from '../../../lib/api';
+import { getViaProxy } from '../../../lib/api';
+import {
+    beginSubmission,
+    endSubmission,
+    recordSubmission,
+    unrecordedMessage,
+} from '../../../lib/submission';
 import {
     getHardForkContent,
     isBlankValue,
@@ -43,8 +49,12 @@ const InformationStorageStep = ({
     handleGoToDataEdit = handleCloseSubmissionDialog,
 }) => {
     const navigate = useNavigate();
-    const { walletAPI, validateMetadata, getEnactedProposalDetails } =
-        useAppContext();
+    const {
+        walletAPI,
+        validateMetadata,
+        getEnactedProposalDetails,
+        addErrorAlert,
+    } = useAppContext();
     const [jsonLdData, setJsonLdData] = useState({});
     const [hashData, setHashData] = useState('');
     const [fileURL, setFileURL] = useState('');
@@ -64,6 +74,16 @@ const InformationStorageStep = ({
         showGovernanceActionSubmittedModal,
         setShowGovernanceActionSubmittedModal,
     ] = useState(false);
+    // The transaction the forum could not be told about.
+    const [unrecordedTxHash, setUnrecordedTxHash] = useState(null);
+    // The user can leave while the wallet waits, and then sign.
+    const isOpen = useRef(true);
+    useEffect(() => {
+        isOpen.current = true;
+        return () => {
+            isOpen.current = false;
+        };
+    }, []);
 
     const [showInsufficientBallanceModal, setShowInsufficientBallanceModal] =
         useState(false);
@@ -247,14 +267,15 @@ const InformationStorageStep = ({
                     });
 
                     if (tx) {
-                        await updateProposalContent(
-                            proposal?.attributes?.content?.id,
-                            {
-                                prop_submitted: true,
-                                prop_submission_date: new Date(),
-                                prop_submission_tx_hash: tx,
-                            }
+                        const isRecorded = await recordSubmission(
+                            proposal,
+                            tx,
+                            walletAPI
                         );
+                        if (!isRecorded && !isOpen.current) {
+                            addErrorAlert(unrecordedMessage(tx), 10000);
+                        }
+                        setUnrecordedTxHash(isRecorded ? null : tx);
                         setShowGovernanceActionSubmittedModal(true);
                     }
                 }
@@ -280,6 +301,20 @@ const InformationStorageStep = ({
             }
         } finally {
             setCheckingDataModal(false);
+        }
+    };
+
+    const submitOnce = async () => {
+        setCheckingDataModal(true);
+        const refusal = await beginSubmission(proposal);
+        if (refusal) {
+            setCheckingDataModal(false);
+            return addErrorAlert(refusal, 10000);
+        }
+        try {
+            await handleGASubmission();
+        } finally {
+            endSubmission(proposal);
         }
     };
 
@@ -466,7 +501,7 @@ const InformationStorageStep = ({
                             variant='contained'
                             size='extraLarge'
                             sx={stepButtonSx}
-                            onClick={handleGASubmission}
+                            onClick={submitOnce}
                             // The checking dialog leaves it the focus, so
                             // Enter would press it again.
                             disabled={
@@ -526,6 +561,7 @@ const InformationStorageStep = ({
 
             <GovernanceActionSubmittedModal
                 open={showGovernanceActionSubmittedModal}
+                unrecordedTxHash={unrecordedTxHash}
             />
 
             <InsufficientBallanceModal

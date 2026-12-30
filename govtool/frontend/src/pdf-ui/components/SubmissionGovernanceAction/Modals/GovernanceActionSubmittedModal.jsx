@@ -1,8 +1,10 @@
 import React from 'react';
 import { useNavigate } from 'react-router';
+import { Typography } from '@atoms';
 import { PdfStatusModal } from '../../PdfModal';
+import { unrecordedMessage } from '../../../lib/submission';
 
-const GovernanceActionSubmittedModal = ({ open }) => {
+const GovernanceActionSubmittedModal = ({ open, unrecordedTxHash }) => {
     const navigate = useNavigate();
     // However it is closed: the form behind it could submit the action again.
     const leave = () => navigate('/proposals');
@@ -29,7 +31,18 @@ const GovernanceActionSubmittedModal = ({ open }) => {
                 onClick: leave,
                 dataTestId: 'ga-submitted-modal-dashboard-button',
             }}
-        />
+        >
+            {unrecordedTxHash && (
+                <Typography
+                    component='p'
+                    fontWeight={400}
+                    sx={{ mt: 2, textAlign: 'center', wordBreak: 'break-word' }}
+                    data-testid='ga-submitted-modal-unrecorded'
+                >
+                    {unrecordedMessage(unrecordedTxHash)}
+                </Typography>
+            )}
+        </PdfStatusModal>
     );
 };
 

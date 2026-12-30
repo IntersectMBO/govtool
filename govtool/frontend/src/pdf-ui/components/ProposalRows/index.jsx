@@ -10,6 +10,7 @@ import {
     buildProposalListQuery,
     PROPOSALS_PAGE_SIZE,
 } from '../../lib/proposalList';
+import { withSubmission } from '../../lib/submission';
 import ProposalRow from '../ProposalRow';
 
 // The proposals matching the page's filters, one page at a time. onChange
@@ -53,7 +54,7 @@ const ProposalRows = ({ search, typeIds, statuses, sort, onChange }) => {
                     setPage(Math.ceil(count / PROPOSALS_PAGE_SIZE));
                     return;
                 }
-                setRows(result.proposals);
+                setRows(result.proposals.map(withSubmission));
                 setTotal(count);
                 setState('ready');
             })

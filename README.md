@@ -43,10 +43,6 @@ Working on the code with an AI coding agent: [`AGENTS.md`](./AGENTS.md) at the r
 - [Documentation (docs.gov.tools source)](./docs/)
 - [Tests](./tests/)
 
-### Utilities
-
-- [Governance Action Loader](./gov-action-loader/)
-
 ### Backend
 
 GovTool backend is a NestJS service that serves governance data over REST.

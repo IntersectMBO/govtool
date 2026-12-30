@@ -20,5 +20,4 @@ else
 fi
 
 docker_ compose -f ./docker-compose-govtool.yml build
-docker_ compose -f ./docker-compose-govaction-loader.yml build
 docker_ compose -f ./docker-compose-test.yml build

@@ -1,5 +1,5 @@
 import { ThemeProvider } from '@mui/material/styles';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -89,10 +89,10 @@ const submit = async (constitution = {}, onEdit) => {
             </MemoryRouter>
         </ThemeProvider>
     );
-    await user.type(
-        screen.getByTestId('url-input'),
-        'https://example.com/a.jsonld'
-    );
+    // At once: typing it key by key takes most of a test's time.
+    fireEvent.change(screen.getByTestId('url-input'), {
+        target: { value: 'https://example.com/a.jsonld' },
+    });
     await user.click(screen.getByTestId('submit-button'));
     return Object.assign(user, { leave: view.unmount });
 };

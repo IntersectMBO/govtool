@@ -45,6 +45,14 @@ import EditProposalDialog from '../EditProposalDialog';
 
 const SCRIPT_HASH = 'ef'.repeat(28);
 
+// The text areas read computed styles to set their height. That is slow in
+// jsdom, about 30 ms a read, and no test here looks at a height.
+beforeEach(() => {
+    vi.spyOn(window, 'getComputedStyle').mockReturnValue(
+        document.createElement('div').style
+    );
+});
+
 const proposalOf = (constitution) => ({
     id: 12,
     attributes: {

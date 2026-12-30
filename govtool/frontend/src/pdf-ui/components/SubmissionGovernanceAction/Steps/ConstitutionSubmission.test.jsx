@@ -61,15 +61,18 @@ const submit = async (constitution = {}, onEdit) => {
                 attributes: {
                     gov_action_type_id: 3,
                     proposal_constitution_content: constitution && {
-                        data: constitution.attributes !== null && {
-                            attributes: {
-                                prop_constitution_url: DOCUMENT_URL,
-                                prop_have_guardrails_script: false,
-                                prop_guardrails_script_url: null,
-                                prop_guardrails_script_hash: null,
-                                ...constitution,
-                            },
-                        },
+                        data:
+                            constitution.attributes === null
+                                ? null
+                                : {
+                                      attributes: {
+                                          prop_constitution_url: DOCUMENT_URL,
+                                          prop_have_guardrails_script: false,
+                                          prop_guardrails_script_url: null,
+                                          prop_guardrails_script_hash: null,
+                                          ...constitution,
+                                      },
+                                  },
                     },
                 },
             },
@@ -318,6 +321,9 @@ describe('submitting an Updates to the Constitution proposal', () => {
                 );
 
                 expect(onEdit).toHaveBeenCalledTimes(1);
+                await waitFor(() =>
+                    expect(screen.queryByTestId('no-script-modal')).toBeNull()
+                );
                 nothingWasSubmitted();
             });
 
@@ -353,13 +359,61 @@ describe('submitting an Updates to the Constitution proposal', () => {
                 nothingWasSubmitted();
             });
 
-            it('submits nothing for a user who leaves', async () => {
+            // Left waiting, it would count as still being submitted.
+            const itEnded = () =>
+                waitFor(() =>
+                    expect(console.error).toHaveBeenCalledWith(
+                        expect.objectContaining({
+                            message:
+                                'Not submitted without a guardrails script',
+                        })
+                    )
+                );
+
+            it('ends when the user leaves the question', async () => {
                 const { leave } = await submit();
                 await question();
                 leave();
-                await Promise.resolve();
 
+                await itEnded();
                 nothingWasSubmitted();
+            });
+
+            it('ends when the user leaves before the question', async () => {
+                let answer;
+                getEnactedProposalDetails.mockReturnValue(
+                    new Promise((resolve) => {
+                        answer = resolve;
+                    })
+                );
+                const { leave } = await submit();
+                await waitFor(() =>
+                    expect(getEnactedProposalDetails).toHaveBeenCalled()
+                );
+                leave();
+                answer(null);
+
+                await itEnded();
+                nothingWasSubmitted();
+            });
+
+            it('asks once when Submit is pressed again during the check', async () => {
+                let answer;
+                getEnactedProposalDetails.mockReturnValue(
+                    new Promise((resolve) => {
+                        answer = resolve;
+                    })
+                );
+                const user = await submit();
+                await user.keyboard('{Enter}');
+                answer(null);
+                await question();
+
+                expect(getEnactedProposalDetails).toHaveBeenCalledTimes(1);
+                await user.click(
+                    screen.getByTestId('no-script-modal-submit-button')
+                );
+                await waitFor(() => expect(submitTx).toHaveBeenCalledTimes(1));
             });
 
             it("asks nothing when the proposal names its own", async () => {
@@ -435,6 +489,20 @@ describe('submitting an Updates to the Constitution proposal', () => {
             await submit();
             await alerted(
                 'The governance action could not be submitted. BadInputsUTxO'
+            );
+        });
+
+        it('it failed without a reason', async () => {
+            submitTx.mockRejectedValue(undefined);
+            await submit();
+            await alerted('The governance action could not be submitted.');
+        });
+
+        it('the wallet declined something before the signature', async () => {
+            buildConstitution.mockRejectedValue('user declined the request');
+            await submit();
+            await alerted(
+                'The governance action could not be prepared. user declined the request'
             );
         });
 

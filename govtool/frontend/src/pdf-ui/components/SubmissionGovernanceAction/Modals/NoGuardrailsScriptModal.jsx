@@ -16,7 +16,7 @@ const NoGuardrailsScriptModal = ({ open, onClose, onEdit, onSubmit }) => (
         title='This Constitution Has No Guardrails Script'
         titleId='no-script-modal-title'
         titleComponent='h5'
-        message='Your proposal names no guardrails script. GovTool can not tell which one is in force, because no new constitution has been enacted on this network yet. If yours is enacted, no script will check treasury withdrawals and parameter changes any more. To keep the script in force, add it to your proposal.'
+        message='Your proposal names no guardrails script. The constitution this network started with may name one, but GovTool cannot read it. If it does and yours is enacted, that script will no longer check treasury withdrawals and parameter changes. To keep it, add it to your proposal.'
         messageId='no-script-modal-description'
         primaryButton={{
             label: 'Edit Proposal',

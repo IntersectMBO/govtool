@@ -295,8 +295,8 @@ export const useCreateGovernanceActionForm = (
               t("errors.invalidNewCommitteeGovernanceActionType"),
             );
           }
-          // One that names no script removes the one in force. The form asks
-          // for it, so this is only for a form that stops asking.
+          // One that names no script removes the one in force. The form waits
+          // for a value, but takes spaces for one.
           if (!data.scriptHash?.trim()) {
             throw new Error(t("errors.guardrailsScriptMissing"));
           }

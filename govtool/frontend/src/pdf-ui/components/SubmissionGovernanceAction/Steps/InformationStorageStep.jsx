@@ -102,17 +102,29 @@ const InformationStorageStep = ({
         useState(false);
 
     const [urlError, setUrlError] = useState('');
-    // Answers the open question whether to submit without a guardrails script.
-    const [answerNoScript, setAnswerNoScript] = useState(null);
-    // A user who leaves the question submits nothing.
-    useEffect(() => () => answerNoScript?.(false), [answerNoScript]);
-    const askNoScript = () =>
-        new Promise((resolve) => {
-            setAnswerNoScript(() => (isAccepted) => {
-                setAnswerNoScript(null);
-                resolve(isAccepted);
-            });
+    // The question whether to submit without a guardrails script. A user who
+    // leaves, before it or during it, answers no.
+    const [isNoScriptAsked, setIsNoScriptAsked] = useState(false);
+    const resolveNoScript = useRef(null);
+    const hasLeft = useRef(false);
+    useEffect(() => {
+        hasLeft.current = false;
+        return () => {
+            hasLeft.current = true;
+            resolveNoScript.current?.(false);
+        };
+    }, []);
+    const askNoScript = async () => {
+        if (hasLeft.current) return false;
+        setIsNoScriptAsked(true);
+        return new Promise((resolve) => {
+            resolveNoScript.current = resolve;
         });
+    };
+    const answerNoScript = (isAccepted) => {
+        setIsNoScriptAsked(false);
+        resolveNoScript.current(isAccepted);
+    };
 
     const handleURLChange = (url) => {
         setFileURL(url);
@@ -203,6 +215,8 @@ const InformationStorageStep = ({
             : {};
     };
     const handleGASubmission = async () => {
+        // The checking dialog leaves Submit the focus, so Enter presses it again.
+        if (showCheckingDataModal) return;
         let isPrepared = false;
         try {
             let url = fileURL;
@@ -334,14 +348,14 @@ const InformationStorageStep = ({
             const { kind, text } = readSubmissionError(error);
             if (kind === 'insufficient') {
                 setShowInsufficientBallanceModal(true);
-            } else if (kind === 'cancelled') {
+            } else if (kind === 'cancelled' && isPrepared) {
                 addErrorAlert(
                     'The signature request was declined in your wallet, so nothing was submitted.',
                     10000
                 );
             } else {
                 addErrorAlert(
-                    `The governance action could not be ${isPrepared ? 'submitted' : 'prepared'}. ${text}`,
+                    `The governance action could not be ${isPrepared ? 'submitted' : 'prepared'}. ${text}`.trim(),
                     10000
                 );
             }
@@ -638,10 +652,10 @@ const InformationStorageStep = ({
             </StepBox>
 
             <CheckingDataModal
-                open={showCheckingDataModal && !answerNoScript}
+                open={showCheckingDataModal && !isNoScriptAsked}
             />
             <NoGuardrailsScriptModal
-                open={answerNoScript !== null}
+                open={isNoScriptAsked}
                 onClose={() => answerNoScript(false)}
                 onEdit={() => {
                     answerNoScript(false);

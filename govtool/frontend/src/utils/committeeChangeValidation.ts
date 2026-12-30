@@ -11,8 +11,8 @@ type CommitteeChangeValues = {
   newCommitteeExpiryEpoch?: string;
 };
 
-const message = (key: string) =>
-  I18n.t(`createGovernanceAction.fields.validations.${key}`);
+const message = (key: string, values?: { epoch: number }) =>
+  I18n.t(`createGovernanceAction.fields.validations.${key}`, values);
 
 export const wholeNumberValidation = (value?: string): string | true => {
   const isWhole = /^\d{1,9}$/.test(value?.trim() ?? "") && Number(value) > 0;
@@ -77,6 +77,24 @@ export const expiryEpochRange = (
         ? undefined
         : epoch + lifetime + 1 + maxTerm,
   };
+};
+
+/** An expiry epoch the user has to change: every try fails the same way. */
+export class ExpiryEpochProblem extends Error {}
+
+/** What is wrong with an entered expiry epoch in the epoch `params` are of. */
+export const expiryEpochProblem = (
+  value: string | undefined,
+  params: Parameters<typeof expiryEpochRange>[0],
+): string | undefined => {
+  const { first, last } = expiryEpochRange(params);
+  if (!value?.trim() || first === undefined) return undefined;
+  if (Number(value) < first) {
+    return message("expiryEpochStarted", { epoch: first - 1 });
+  }
+  return last !== undefined && Number(value) > last
+    ? message("expiryEpochTooLate", { epoch: last })
+    : undefined;
 };
 
 /** The ledger refuses a change that adds and removes the same member. */

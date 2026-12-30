@@ -4,9 +4,10 @@ import { Buffer } from "buffer";
 const HEADER = { key: 0x12, script: 0x13 };
 
 /**
- * Reads a committee member's cold credential ID (CIP-129, `cc_cold1…`), or
- * null when it is not one. A bare hash is refused: it does not say whether it
- * is a key's or a script's, and naming the wrong one names another member.
+ * Reads a committee member's CIP-129 cold credential ID (`cc_cold1z…`, the z
+ * from its header byte), or null when it is not one. A bare hash or an older
+ * `cc_cold1…` ID is refused: without that byte a script's could pass for a
+ * key's, and naming the wrong one names another member.
  */
 export const decodeColdCredential = (
   id: string,

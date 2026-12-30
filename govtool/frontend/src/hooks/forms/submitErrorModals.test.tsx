@@ -21,7 +21,7 @@ const mocks = vi.hoisted(() => ({
   buildInfo: vi.fn(),
   buildNoConfidence: vi.fn(),
   closeModal: vi.fn(),
-  ensureEpochParams: vi.fn(),
+  refreshEpochParams: vi.fn(),
   enacted: vi.fn(),
   navigate: vi.fn(),
   openModal: vi.fn(),
@@ -38,8 +38,8 @@ vi.mock("react-router", async (importOriginal) => ({
 vi.mock("@context", () => ({
   useAppContext: () => ({
     cExplorerBaseUrl: "https://cexplorer.io",
-    ensureEpochParams: mocks.ensureEpochParams,
     epochParams: mocks.epochParams,
+    refreshEpochParams: mocks.refreshEpochParams,
   }),
   useCardano: () => ({
     buildDRepRegCert: vi.fn(async () => "cert"),
@@ -97,7 +97,7 @@ beforeEach(() => {
     if (typeof mock === "function") mock.mockReset();
   });
   vi.mocked(downloadJson).mockReset();
-  mocks.ensureEpochParams.mockResolvedValue(undefined);
+  mocks.refreshEpochParams.mockImplementation(async () => mocks.epochParams);
   mocks.validate.mockResolvedValue({});
   mocks.buildInfo.mockResolvedValue({ proposal: true });
   mocks.buildCommittee.mockResolvedValue({ proposal: true });
@@ -284,6 +284,29 @@ describe("Creating a governance action", () => {
       expect(mocks.submit).not.toHaveBeenCalled();
     });
 
+    it("asks for another expiry epoch when the one entered has started since", async () => {
+      const values = { newCommitteeHash: "cc_cold1new", newCommitteeExpiryEpoch: "601" };
+      mocks.refreshEpochParams.mockResolvedValue({ epoch_no: 601, gov_action_lifetime: 6 });
+      await renderCreate({ ...committeeChange, ...values });
+
+      const modal = lastStatusModal();
+      expect(modal.message).toMatch(/after the current one, 601/);
+      expect(modal.buttonText).toBe("Back to edit");
+      expect(mocks.buildCommittee).not.toHaveBeenCalled();
+      expect(mocks.submit).not.toHaveBeenCalled();
+
+      mocks.submit.mockResolvedValue("tx");
+      await renderCreate({ ...committeeChange, ...values, newCommitteeExpiryEpoch: "602" });
+      expect(lastStatusModal().status).toBe("success");
+    });
+
+    it("does not wait for the current epoch when no expiry epoch is entered", async () => {
+      mocks.refreshEpochParams.mockReturnValue(new Promise(() => {}));
+      mocks.submit.mockResolvedValue("tx");
+      await renderCreate(committeeChange);
+      expect(lastStatusModal().status).toBe("success");
+    });
+
     it.each([
       ["only the quorum", {}, { newCommittee: [], removeCommittee: [] }],
       [
@@ -417,9 +440,12 @@ describe("Creating a governance action", () => {
       expect(lastStatusModal().metadataAnchor).toEqual({ url: "https://x.io/a.jsonld", hash });
     });
 
-    it("waits for the epoch parameters instead of failing the survey check", async () => {
-      mocks.epochParams = undefined;
-      mocks.ensureEpochParams.mockResolvedValue(epochParams);
+    it.each([
+      ["waits for the epoch parameters instead of failing the survey check", undefined],
+      ["checks the survey against the epoch it is now", { ...epochParams, epoch_no: 490 }],
+    ])("%s", async (_, loaded) => {
+      mocks.epochParams = loaded;
+      mocks.refreshEpochParams.mockResolvedValue(epochParams);
       mocks.apiGet.mockResolvedValue(survey);
       mocks.submit.mockResolvedValue("tx");
       const { result } = await openConfirmStep({ surveyTxId });
@@ -455,7 +481,10 @@ describe("Creating a governance action", () => {
         await result.current.onClickDownloadJson();
       });
       expect(downloadJson).not.toHaveBeenCalled();
-      expect(mocks.addErrorAlert).toHaveBeenCalledWith(expect.stringContaining("Too many"));
+      expect(mocks.addErrorAlert).toHaveBeenCalledWith(
+        expect.stringContaining("Too many"),
+        10_000,
+      );
 
       mocks.apiGet.mockResolvedValue(survey);
       await act(async () => {

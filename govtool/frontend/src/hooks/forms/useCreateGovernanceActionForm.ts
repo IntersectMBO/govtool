@@ -30,6 +30,8 @@ import {
   adaToLovelace,
   correctVoteAdaFormat,
   downloadJson,
+  ExpiryEpochProblem,
+  expiryEpochProblem,
   generateJsonld,
   generateMetadataBody,
 } from "@utils";
@@ -108,7 +110,7 @@ export const useCreateGovernanceActionForm = (
   const { openModal, closeModal } = useModal();
   const openWalletErrorModal = useWalletErrorModal();
   const { addErrorAlert } = useSnackbar();
-  const { cExplorerBaseUrl, ensureEpochParams, epochParams } = useAppContext();
+  const { cExplorerBaseUrl, epochParams, refreshEpochParams } = useAppContext();
 
   // Queries
   const { validateMetadata } = useValidateMutation();
@@ -123,6 +125,7 @@ export const useCreateGovernanceActionForm = (
     watch,
     register,
     reset,
+    trigger,
   } = useFormContext<CreateGovernanceActionValues>();
   const govActionType = watch("governance_action_type");
 
@@ -153,9 +156,7 @@ export const useCreateGovernanceActionForm = (
           "Survey transaction hash must be 64 hexadecimal characters",
         );
       }
-      // Empty until the app's first fetch lands: this joins it or asks again.
-      const params =
-        epochParams ?? (await ensureEpochParams().catch(() => undefined));
+      const params = await refreshEpochParams();
       if (params?.epoch_no == null || params.gov_action_lifetime == null) {
         throw new Error("Current governance action lifetime is unavailable");
       }
@@ -176,7 +177,7 @@ export const useCreateGovernanceActionForm = (
       }
       if (renderabilityProblem) throw new SurveyLinkProblem(renderabilityProblem);
     },
-    [epochParams, ensureEpochParams],
+    [refreshEpochParams],
   );
 
   // The file the user stores and the hash the action anchors it by.
@@ -230,6 +231,7 @@ export const useCreateGovernanceActionForm = (
         t("createGA.confirm.fileFailed", {
           reason: readSubmissionError(error).text,
         }),
+        10_000,
       );
     }
   }, [addErrorAlert, generateMetadata, govActionType, json, t]);
@@ -295,6 +297,11 @@ export const useCreateGovernanceActionForm = (
               t("errors.invalidUpdateCommitteeGovernanceActionType"),
             );
           }
+          // An epoch can start between the form and here.
+          const epochProblem =
+            expiryEpoch &&
+            expiryEpochProblem(expiryEpoch, await refreshEpochParams());
+          if (epochProblem) throw new ExpiryEpochProblem(epochProblem);
 
           return buildUpdateCommitteeGovernanceAction({
             ...commonGovActionDetails,
@@ -384,6 +391,7 @@ export const useCreateGovernanceActionForm = (
       buildHardForkGovernanceAction,
       buildProtocolParameterChangeGovernanceAction,
       readPrevGovernanceAction,
+      refreshEpochParams,
       t,
     ],
   );
@@ -450,12 +458,13 @@ export const useCreateGovernanceActionForm = (
         if (result) showSuccessModal(result);
       } catch (error: unknown) {
         const failure = readSubmissionError(error);
-        // Only a survey link that fails the same way on every try asks for an
-        // edit alone. Epoch parameters still loading, the network, a timeout
-        // or a rate limit are worth another try.
-        const isSurveyLinkProblem =
-          stage === "survey" &&
-          (error instanceof SurveyLinkProblem || isLastingClientError(error));
+        // Only what fails the same way on every try asks for an edit alone.
+        // Epoch parameters still loading, the network, a timeout or a rate
+        // limit are worth another try.
+        const needsEdit =
+          error instanceof ExpiryEpochProblem ||
+          (stage === "survey" &&
+            (error instanceof SurveyLinkProblem || isLastingClientError(error)));
         const rejection = ledgerRejectionOf(failure.text);
         const reason = rejection
           ? t(`createGA.modals.rejections.${rejection}`)
@@ -474,7 +483,7 @@ export const useCreateGovernanceActionForm = (
               onCancel: backToDashboard,
             },
           });
-        } else if (isSurveyLinkProblem || rejection === "expiryEpoch") {
+        } else if (needsEdit || rejection === "expiryEpoch") {
           const body = t("createGA.modals.invalidBody");
           openModal({
             type: "statusModal",
@@ -576,9 +585,11 @@ export const useCreateGovernanceActionForm = (
     isLoading,
     isValid,
     onClickDownloadJson,
+    refreshEpochParams,
     register,
     reset,
     setValue,
+    trigger,
     watch,
   };
 };

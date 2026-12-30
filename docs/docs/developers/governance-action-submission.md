@@ -283,7 +283,7 @@ govActionBuilder = await buildNewConstitutionGovernanceAction({
   scriptHash,
 });
 
-// hash of the previous Governance Action, index of the previous Governance Action, url of the metadata, hash of the metadata, the quorum threshold ({ numerator, denominator }), and optionally the members to add ([{ committee, expiryEpoch }]) and to remove. Members are cold credential IDs (cc_cold1...); anything else throws.
+// hash of the previous Governance Action, index of the previous Governance Action, url of the metadata, hash of the metadata, the quorum threshold ({ numerator, denominator }), and optionally the members to add ([{ committee, expiryEpoch }]) and to remove. Members are CIP-129 cold credential IDs (cc_cold1z...); anything else throws.
 govActionBuilder = await buildUpdateCommitteeGovernanceAction({
   prevGovernanceActionHash,
   prevGovernanceActionIndex,

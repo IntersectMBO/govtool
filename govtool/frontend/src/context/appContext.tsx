@@ -60,6 +60,8 @@ type AppContextType = {
   epochParams?: EpochParams;
   /** Resolves the params now, joining or starting the fetch if needed. */
   ensureEpochParams: () => Promise<EpochParams | undefined>;
+  /** The params of the current epoch: reads them again unless just read. */
+  refreshEpochParams: () => Promise<EpochParams | undefined>;
 };
 
 const AppContext = createContext<AppContextType | null>(null);
@@ -70,8 +72,12 @@ const AppContext = createContext<AppContextType | null>(null);
  * @param children - The child components to render.
  */
 const AppContextProvider = ({ children }: PropsWithChildren) => {
-  const { fetchEpochParams, epochParams, ensureEpochParams } =
-    useGetEpochParams();
+  const {
+    fetchEpochParams,
+    epochParams,
+    ensureEpochParams,
+    refreshEpochParams,
+  } = useGetEpochParams();
   const { fetchNetworkInfo, networkInfo } = useGetNetworkInfo();
   const { fetchSystemFeatures } = useGetSystemFeatures();
 
@@ -141,6 +147,7 @@ const AppContextProvider = ({ children }: PropsWithChildren) => {
         ],
       epochParams,
       ensureEpochParams,
+      refreshEpochParams,
     }),
     [
       isAppInitializing,
@@ -149,6 +156,7 @@ const AppContextProvider = ({ children }: PropsWithChildren) => {
       networkInfo?.networkName,
       epochParams,
       ensureEpochParams,
+      refreshEpochParams,
     ],
   );
 

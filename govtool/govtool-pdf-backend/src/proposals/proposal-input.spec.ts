@@ -98,7 +98,8 @@ describe('readContentInput', () => {
     expect(err(() => t2([{ prop_receiving_address: STAKE, prop_amount: '' }])).details).toBe(bad);
     expect(err(() => t2([{ prop_receiving_address: STAKE }])).details).toBe(bad);
     expect(err(() => t2([{ prop_receiving_address: 'stake1xyz', prop_amount: 1 }])).details).toBe(bad);
-    expect(t2([{ prop_receiving_address: STAKE, prop_amount: ' 3 ' }]).withdrawals).toEqual([
+    // Stored as checked: without the spaces around it.
+    expect(t2([{ prop_receiving_address: ` ${STAKE}\n`, prop_amount: ' 3 ' }]).withdrawals).toEqual([
       { receivingAddress: STAKE, amount: 3 },
     ]);
     expect(

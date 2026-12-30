@@ -138,7 +138,7 @@ function readWithdrawals(d: DataPayload): Array<WithdrawalInput & { rawAmount: u
   const raw = readArray(d, 'proposal_withdrawals', MAX_COMPONENTS) ?? [];
   return raw.map((item) => {
     if (!isObj(item)) throw validationError('proposal_withdrawals is invalid');
-    const receivingAddress = readString(item, 'prop_receiving_address', { max: 200 }) ?? null;
+    const receivingAddress = readString(item, 'prop_receiving_address', { max: 200 })?.trim() ?? null;
     const rawAmount = item.prop_amount;
     if (
       rawAmount !== undefined &&

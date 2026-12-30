@@ -443,6 +443,13 @@ which also keys the pending transaction) and the row's isScriptBased: a key DRep
 and a script DRep can share a hash, and without the flag the certificate names
 the key DRep.
 
+On chain a treasury action holds one amount per reward account, and CSL's
+TreasuryWithdrawals.insert replaces it, so the treasury builder adds up a
+repeated address. The forum's forms refuse one, but proposals saved before that
+check can hold it. pdf-ui lib/withdrawals.js reads every withdrawal error from
+the rows, for the fields and for both dialogs' buttons; do not keep errors in
+state as the user types, which leaves a loaded draft unchecked.
+
 The guardrail script, its redeemers and collateral are per transaction, but held
 in refs that outlive a builder call: the treasury and parameter change builders
 clear them first, and the next buildSignSubmitConwayCertTx call takes and clears
@@ -454,10 +461,9 @@ The script's execution budget depends on the action, so each builder passes its
 own from src/consts/guardrailScript.ts; one that is too small builds and signs,
 and only the ledger rejects it.
 
-wallet.test.tsx covers vote and certificate submission and the guardrail script
-of the treasury and parameter change builders, but no other governance action
-builder. Check those on tests/devnet, whose constitution names no guardrail
-script.
+wallet.test.tsx covers vote and certificate submission and some of the governance
+action builders (its test names say which). Check the others on tests/devnet,
+whose constitution names no guardrail script.
 
 ## pdf-ui
 

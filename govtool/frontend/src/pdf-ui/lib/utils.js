@@ -1,9 +1,5 @@
 import { format } from 'date-fns';
-import {
-    Address,
-    RewardAddress,
-    Value,
-} from '@emurgo/cardano-serialization-lib-asmjs';
+import { Value } from '@emurgo/cardano-serialization-lib-asmjs';
 
 export const URL_REGEX =
     /^(https?:\/\/)(www\.)?(?:\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}|(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,})(?:\/[^\s]*)?$|^(ipfs:\/\/(?:[a-zA-Z0-9]+(?:\/[a-zA-Z0-9._-]+)*))$/;
@@ -84,15 +80,6 @@ export const openInNewTab = (url) => {
     const newWindow = window.open(url, '_blank', 'noopener,noreferrer');
     if (newWindow) newWindow.opener = null;
 };
-
-export async function isRewardAddress(address) {
-    try {
-        const stake = RewardAddress.from_address(Address.from_bech32(address));
-        return stake ? true : 'It must be reward address in bech32 format';
-    } catch (e) {
-        return 'It must be reward address in bech32 format';
-    }
-}
 
 /**
  * Validates a string value as a number.

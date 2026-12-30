@@ -854,6 +854,30 @@ describe("guardrail script state", () => {
     expect(tx.body().script_data_hash()).toBeDefined();
   });
 
+  it("stops a treasury withdrawal or a parameter change when the constitution could not be read", async () => {
+    const wallet = await connect();
+    vi.mocked(getEnactedProposalDetails).mockRejectedValue(new Error("500"));
+
+    await expect(buildTreasury(wallet)).rejects.toThrow(
+      "errors.guardrailScriptUnavailable",
+    );
+    await expect(proposeParameterChange(wallet)).rejects.toThrow(
+      "errors.guardrailScriptUnavailable",
+    );
+    expect(wallet.api.signTx).not.toHaveBeenCalled();
+  });
+
+  it("attaches the script when no constitution was enacted, and none when it names none", async () => {
+    const wallet = await connect();
+    vi.mocked(getEnactedProposalDetails).mockResolvedValue(null);
+    expect((await buildTreasury(wallet))?.has_plutus_scripts()).toBe(true);
+
+    vi.mocked(getEnactedProposalDetails).mockResolvedValue({
+      description: { guardrailsScriptHash: null },
+    } as unknown as Awaited<ReturnType<typeof getEnactedProposalDetails>>);
+    expect((await buildTreasury(wallet))?.has_plutus_scripts()).toBe(false);
+  });
+
   it("budgets the script for the action it checks", async () => {
     // The script the costs below were measured on; measure again if it changes.
     expect(guardrailScriptHash).toBe(

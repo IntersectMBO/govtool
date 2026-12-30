@@ -178,13 +178,13 @@ type UpdateCommitteeProps = {
   prevGovernanceActionIndex?: string;
   quorumThreshold: QuorumThreshold;
   newCommittee?: CommitteeToAdd[];
-  /** Cold credential IDs, `cc_cold1…`. */
+  /** CIP-129 cold credential IDs, `cc_cold1z…`. */
   removeCommittee?: string[];
 } & VotingAnchor;
 
 export type CommitteeToAdd = {
   expiryEpoch: string;
-  /** The member's cold credential ID, `cc_cold1…`. */
+  /** The member's CIP-129 cold credential ID, `cc_cold1z…`. */
   committee: string;
 };
 
@@ -969,7 +969,7 @@ const CardanoProvider = (props: Props) => {
     }
   }, []);
 
-  /** From a committee member's cold credential ID (`cc_cold1…`). */
+  /** From a committee member's CIP-129 cold credential ID (`cc_cold1z…`). */
   const buildColdCredential = useCallback(
     (id: string) => {
       const member = decodeColdCredential(id);
@@ -1197,12 +1197,15 @@ const CardanoProvider = (props: Props) => {
    * The guardrail script for a treasury or parameter proposal, whose policy
    * the ledger requires to be the constitution's script, or absent when the
    * constitution names none (as on a local devnet). With no constitution
-   * enacted the answer is unknown, so the script is attached, as before.
+   * enacted the answer is unknown, so the script is attached. A failed read
+   * is no answer: it stops the action, which the user can submit again.
    */
   const getGuardrailScript = useCallback(async () => {
     const enacted = await getEnactedProposalDetails(
       GovernanceActionType.NewConstitution,
-    ).catch(() => null);
+    ).catch(() => {
+      throw new Error(t("errors.guardrailScriptUnavailable"));
+    });
     const description = enacted?.description as
       | { guardrailsScriptHash?: string | null }
       | null
@@ -1211,7 +1214,7 @@ const CardanoProvider = (props: Props) => {
     return PlutusScript.from_bytes_v3(
       Buffer.from(COMPILED_GUARDRAIL_SCRIPT, "hex"),
     );
-  }, []);
+  }, [t]);
 
   const addVotingProposalToBuilder = useCallback(
     (
@@ -1496,7 +1499,7 @@ const CardanoProvider = (props: Props) => {
 
           if (!treasuryTarget)
             throw new Error(
-              `Can not get tresasury target for address: ${withdrawal.receivingAddress}`,
+              `Can not get treasury target for address: ${withdrawal.receivingAddress}`,
             );
 
           const amount = BigNum.from_str(withdrawal.amount);

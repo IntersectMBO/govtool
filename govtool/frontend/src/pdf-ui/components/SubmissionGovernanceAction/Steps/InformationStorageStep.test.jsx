@@ -14,6 +14,7 @@ const ctx = vi.hoisted(() => ({
     validateMetadata: vi.fn(async () => ({ valid: true })),
     walletAPI: {
         buildNoConfidenceGovernanceAction: vi.fn(),
+        buildTreasuryGovernanceAction: vi.fn(),
         buildSignSubmitConwayCertTx: vi.fn(),
         createGovernanceActionJsonLD: vi.fn(async () => ({})),
         createHash: vi.fn(async () => 'ab'.repeat(32)),
@@ -27,8 +28,9 @@ vi.mock('../../../lib/api', async (importOriginal) => ({
     updateProposalContent: vi.fn(),
 }));
 
+const TREASURY = 2;
 const NO_CONFIDENCE = 4;
-const submit = () => {
+const submit = (type = NO_CONFIDENCE) => {
     render(
         <ThemeProvider theme={theme}>
             <MemoryRouter>
@@ -39,8 +41,9 @@ const submit = () => {
                             content: {
                                 id: 99,
                                 attributes: {
-                                    gov_action_type_id: NO_CONFIDENCE,
+                                    gov_action_type_id: type,
                                     proposal_links: [],
+                                    proposal_withdrawals: [],
                                 },
                             },
                         },
@@ -68,11 +71,33 @@ describe('submitting a forum proposal on chain', () => {
 
         await waitFor(() =>
             expect(ctx.addErrorAlert).toHaveBeenCalledWith(
-                expect.stringMatching(/could not read the last enacted action/)
+                expect.stringMatching(/could not read the last enacted action/),
+                // Two sentences need longer than the default 2 seconds.
+                10000
             )
         );
         expect(
             ctx.walletAPI.buildNoConfidenceGovernanceAction
+        ).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['GovTool', new Error('The constitution could not be read.')],
+        // As a wallet does (CIP-30).
+        ['the wallet', { code: -2, info: 'The constitution could not be read.' }],
+    ])('says why %s could not prepare a treasury withdrawal', async (_, error) => {
+        ctx.walletAPI.buildTreasuryGovernanceAction.mockRejectedValue(error);
+        submit(TREASURY);
+
+        await waitFor(() =>
+            expect(ctx.addErrorAlert).toHaveBeenCalledWith(
+                'The governance action could not be prepared. The constitution could not be read.',
+                10000
+            )
+        );
+        expect(ctx.addErrorAlert).toHaveBeenCalledTimes(1);
+        expect(
+            ctx.walletAPI.buildSignSubmitConwayCertTx
         ).not.toHaveBeenCalled();
     });
 

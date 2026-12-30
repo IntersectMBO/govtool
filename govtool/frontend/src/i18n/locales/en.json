@@ -302,7 +302,7 @@
         },
         "members": {
           "label": "New committee member",
-          "placeholder": "e.g. cc_cold1...",
+          "placeholder": "e.g. cc_cold1z...",
           "tip": "Optional. The cold credential ID of a member to add, or of a current member whose term should change."
         },
         "expiryEpoch": {
@@ -312,7 +312,7 @@
         },
         "remove": {
           "label": "Remove committee member",
-          "placeholder": "e.g. cc_cold1...",
+          "placeholder": "e.g. cc_cold1z...",
           "tip": "Optional. The cold credential ID of a member to remove."
         },
         "prevGovernanceActionIndex": {
@@ -359,7 +359,7 @@
       "validations": {
         "adaAmount": "Enter an amount in ada above 0 and up to 45,000,000,000, with a dot for decimals and at most 6 of them",
         "bech32": "Invalid bech32 address",
-        "coldCredential": "Enter a committee member's cold credential ID, which starts with cc_cold1",
+        "coldCredential": "Enter the member's CIP-129 cold credential ID: 61 characters, starting with cc_cold1z. Older IDs are not accepted.",
         "expiryEpochMissing": "Enter the epoch this member's term ends",
         "expiryEpochStarted": "Enter an epoch after the current one, {{epoch}}",
         "expiryEpochTooLate": "Enter epoch {{epoch}} or an earlier one. A later term is above the network's limit, so the action could never be approved.",
@@ -593,6 +593,7 @@
     "invalidUpdateCommitteeGovernanceActionType": "A Committee Change needs a quorum, and a new member needs the epoch their term ends",
     "noAddressesFound": "No addresses found",
     "noStakeKeySelected": "No stake key selected",
+    "guardrailScriptUnavailable": "GovTool could not read the constitution now in force, which says whether this action needs the guardrails script. Try again in a moment.",
     "prevGovernanceActionUnavailable": "GovTool could not read the last enacted action, which this one has to name. Try again in a moment.",
     "notUsingAnchor": "DRep Registration - not using anchor",
     "registeringStakeKey": "Registering stake key",

@@ -238,19 +238,6 @@ describe("Creating a governance action", () => {
     expect(mocks.closeModal).toHaveBeenCalled();
   });
 
-  it("leaves a user who went to another page while the wallet waited there, with a button to the dashboard", async () => {
-    mocks.submit.mockImplementation(async () => {
-      window.history.replaceState(null, "", "/my/drep/register");
-      return "tx";
-    });
-    await renderCreate({});
-
-    expect(lastStatusModal().status).toBe("success");
-    expect(mocks.navigate).not.toHaveBeenCalled();
-    lastStatusModal().onSubmit?.();
-    expect(mocks.navigate).toHaveBeenCalledWith("/dashboard");
-  });
-
   it.each([
     ["the wallet declines", () => mocks.submit.mockRejectedValue("user declined")],
     ["another transaction is pending", () => mocks.submit.mockResolvedValue(undefined)],

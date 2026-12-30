@@ -58,6 +58,7 @@ export const StorageInformation = ({ setStep }: StorageInformationProps) => {
     generateMetadata,
     onClickDownloadJson,
     isLoading,
+    isWalletAsked,
   } = useCreateGovernanceActionForm(setStep);
   const { epochParams, network } = useAppContext();
   const { stakeKey } = useCardano();
@@ -191,6 +192,9 @@ export const StorageInformation = ({ setStep }: StorageInformationProps) => {
         </Box>
       </Box>
       <InfoNote title={t("createGA.confirm.signatureTitle")}>{t("createGA.confirm.signatureBody")}</InfoNote>
+      {isWalletAsked && (
+        <InfoNote title={t("createGA.confirm.waitingTitle")}>{t("createGA.confirm.waitingBody")}</InfoNote>
+      )}
       <CenteredBoxBottomButtons
         actionButtonText={t("createGA.confirm.submit")}
         backButtonText={t("createGA.confirm.edit")}

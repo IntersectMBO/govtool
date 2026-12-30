@@ -2367,6 +2367,8 @@
       "connected": "Connected",
       "signatureTitle": "Your wallet will request a signature",
       "signatureBody": "Your wallet will open after you continue. Review and sign the transaction there to submit this governance action for community review.",
+      "waitingTitle": "A Governance Action is being submitted",
+      "waitingBody": "Approve or decline it in your wallet before you submit another. If you have not approved it and your wallet no longer shows the request, reload this page. That clears the form.",
       "storageTitle": "Prepare your metadata file",
       "fileFailed": "Your metadata file could not be prepared: {{reason}}",
       "edit": "Back to edit",
@@ -2384,6 +2386,7 @@
       "reason": "Details: {{reason}}",
       "buildFailedTitle": "Your Governance Action could not be prepared",
       "buildFailedBody": "GovTool could not build the transaction. A locked wallet or a network problem can cause this, and so can a detail of your Governance Action. Your details are still on this page, so you can try again or go back to edit them.",
+      "leftBody": "The Governance Action whose form you left was not submitted. To submit it, start it again.",
       "invalidTitle": "Check your Governance Action",
       "invalidBody": "Something in your Governance Action's details stops it from being submitted, so trying again would fail the same way. Edit the details, then submit again.",
       "edit": "Back to edit",
@@ -2391,6 +2394,7 @@
       "tryAgain": "Try again",
       "cancelTitle": "Do you want to cancel your Governance Action submission?",
       "cancelBody": "It will cancel your proposed Governance Action and it will not be submitted.",
+      "cancelInWallet": "If your wallet is asking you to sign this Governance Action, decline it there too: signing it still submits it.",
       "cancelConfirm": "Yes, cancel submission",
       "cancelBack": "Back"
     }

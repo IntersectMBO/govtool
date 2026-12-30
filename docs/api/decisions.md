@@ -6205,8 +6205,9 @@ the fixture capture's 30 registrations has one.
   that names no script removes the one in force.
 - A proposal that names no new script keeps the enacted constitution's, since its form asks only whether
   to provide a new one. The script and the previous action come from one read of `enacted-details`; when
-  it fails nothing is submitted. With no constitution enacted yet none is named: no route says what the
-  genesis constitution names. An explicit way to remove the script is still open.
+  it fails nothing is submitted. With no constitution enacted yet the forum asks before it submits one
+  without a script: the genesis constitution can name one, and no route says which. An explicit way to
+  remove the script is still open.
 - The forum's forms take only 56 hexadecimal characters as a script hash.
 - `IPFS_GATEWAY_URL` defaults to `https://ipfs.blockfrost.dev/ipfs`, the first gateway of D129's list:
   ipfs.io answers servers 429. The Swarm example's shared `IPFS_GATEWAY` also reaches browsers, and

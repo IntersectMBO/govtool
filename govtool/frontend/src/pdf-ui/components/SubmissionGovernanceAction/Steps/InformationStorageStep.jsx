@@ -17,9 +17,9 @@ import {
     CancelRegistrationModal,
     GovernanceActionSubmittedModal,
     InsufficientBallanceModal,
+    NoGuardrailsScriptModal,
 } from '../../../components/SubmissionGovernanceAction';
 import { getViaProxy } from '../../../lib/api';
-import { isScriptHash, isWebPage } from '../../../lib/constitution';
 import {
     beginSubmission,
     endSubmission,
@@ -38,6 +38,7 @@ import { ICONS } from '@/consts/icons';
 import { adaToLovelace } from '@/utils/adaAmount';
 import { readSubmissionError } from '@/utils/submissionError';
 import { PDF_PATHS } from '@consts';
+import { isScriptHash, isWebPage } from '../../../lib/constitution';
 import {
     StepBox,
     StepButtons,
@@ -45,14 +46,15 @@ import {
     stepButtonSx,
 } from '../../CreationGoveranceAction/StepLayout';
 
-// Long enough to read two sentences; an alert closes after 2 s by default.
-const ERROR_ALERT_MS = 10000;
 const DOCUMENT_UNREADABLE =
     'GovTool could not read the new constitution. Check that its URL is public and opens the document itself, of up to 5 MB, then try again.';
 const DOCUMENT_UNCHECKED =
     'GovTool could not check the new constitution just now. Try again in a moment, or reload the page if it keeps failing.';
 const ENACTED_UNREADABLE =
     'GovTool could not read the constitution now in force, which the new one has to follow. Try again in a moment.';
+
+// What stopped the submission, once the user knows of it.
+class KnownError extends Error {}
 
 const InformationStorageStep = ({
     proposal,
@@ -100,6 +102,17 @@ const InformationStorageStep = ({
         useState(false);
 
     const [urlError, setUrlError] = useState('');
+    // Answers the open question whether to submit without a guardrails script.
+    const [answerNoScript, setAnswerNoScript] = useState(null);
+    // A user who leaves the question submits nothing.
+    useEffect(() => () => answerNoScript?.(false), [answerNoScript]);
+    const askNoScript = () =>
+        new Promise((resolve) => {
+            setAnswerNoScript(() => (isAccepted) => {
+                setAnswerNoScript(null);
+                resolve(isAccepted);
+            });
+        });
 
     const handleURLChange = (url) => {
         setFileURL(url);
@@ -169,7 +182,7 @@ const InformationStorageStep = ({
     // For 10 s: the default 2 is too short to read two sentences.
     const failWith = (message, error) => {
         addErrorAlert(message, 10000);
-        throw error;
+        throw new KnownError(message, { cause: error });
     };
     // The previous action a new action of `type`'s lineage must name: the
     // last enacted one, or none when nothing of the lineage was enacted.
@@ -190,6 +203,7 @@ const InformationStorageStep = ({
             : {};
     };
     const handleGASubmission = async () => {
+        let isPrepared = false;
         try {
             let url = fileURL;
             setCheckingDataModal(true);
@@ -279,6 +293,7 @@ const InformationStorageStep = ({
                         });
                 }
 
+                isPrepared = true;
                 if (govActionBuilder) {
                     const tx = await walletAPI.buildSignSubmitConwayCertTx({
                         govActionBuilder: govActionBuilder,
@@ -315,8 +330,20 @@ const InformationStorageStep = ({
             }
         } catch (error) {
             console.error(error);
-            if (String(error?.message ?? error).includes('Insufficient')) {
+            if (error instanceof KnownError) return;
+            const { kind, text } = readSubmissionError(error);
+            if (kind === 'insufficient') {
                 setShowInsufficientBallanceModal(true);
+            } else if (kind === 'cancelled') {
+                addErrorAlert(
+                    'The signature request was declined in your wallet, so nothing was submitted.',
+                    10000
+                );
+            } else {
+                addErrorAlert(
+                    `The governance action could not be ${isPrepared ? 'submitted' : 'prepared'}. ${text}`,
+                    10000
+                );
             }
         } finally {
             setCheckingDataModal(false);
@@ -365,10 +392,6 @@ const InformationStorageStep = ({
         URL.revokeObjectURL(url);
     };
 
-    const refuse = (message) => {
-        addErrorAlert(message, ERROR_ALERT_MS);
-        throw new Error(message);
-    };
     // The hash of the document's own bytes. Only the backend sees them: `data`
     // is decoded text or parsed JSON, and hashing that gives another hash.
     const getHashFromUrl = async (url) => {
@@ -382,39 +405,41 @@ const InformationStorageStep = ({
                     typeof data?.error === 'string' &&
                     status !== 429 &&
                     (status < 500 || status === 502);
-                refuse(
-                    isAboutTheDocument ? DOCUMENT_UNREADABLE : DOCUMENT_UNCHECKED
+                failWith(
+                    isAboutTheDocument
+                        ? DOCUMENT_UNREADABLE
+                        : DOCUMENT_UNCHECKED,
+                    error
                 );
             }
         );
         if (response.status !== 200 || response.data === null) {
-            refuse(DOCUMENT_UNREADABLE);
+            failWith(DOCUMENT_UNREADABLE);
         }
         if (isWebPage(response.data)) {
-            refuse(
+            failWith(
                 "The new constitution's URL opens a web page, not the document itself. Put the document's direct (raw) URL in the proposal, then try again."
             );
         }
         if (!/^[0-9a-f]{64}$/.test(response.bodyHash)) {
-            refuse(DOCUMENT_UNCHECKED);
+            failWith(DOCUMENT_UNCHECKED);
         }
         return response.bodyHash;
     };
     // What a proposal that follows the enacted constitution takes from it: the
     // previous action, and the script to keep. From one read, so that an
     // enactment in between can not pair one's action with the other's script.
+    // Null when none was enacted: no route says what the genesis one names.
     const getEnactedConstitution = async () => {
         let enacted;
         try {
             enacted = await getEnactedProposalDetails('NewConstitution');
         } catch (error) {
-            console.error(error);
-            refuse(ENACTED_UNREADABLE);
+            failWith(ENACTED_UNREADABLE, error);
         }
-        // With none enacted, no route says what the genesis constitution names.
-        if (!enacted) return {};
+        if (!enacted) return null;
         const scriptHash = enacted.description?.guardrailsScriptHash;
-        if (scriptHash === undefined) refuse(ENACTED_UNREADABLE);
+        if (scriptHash === undefined) failWith(ENACTED_UNREADABLE);
         return {
             prevGovernanceActionHash: enacted.hash,
             prevGovernanceActionIndex: String(enacted.index),
@@ -424,7 +449,12 @@ const InformationStorageStep = ({
     const getConstitution = async () => {
         const constitution =
             proposal?.attributes?.content?.attributes
-                .proposal_constitution_content.data.attributes;
+                ?.proposal_constitution_content?.data?.attributes;
+        if (!constitution) {
+            failWith(
+                'The proposal has no new constitution. Add it to the proposal, then try again.'
+            );
+        }
         // The backend reads the URL without the spaces around it.
         const constitutionUrl =
             constitution.prop_constitution_url?.trim() ?? '';
@@ -432,23 +462,28 @@ const InformationStorageStep = ({
             !isValidURLFormat(constitutionUrl) ||
             isValidURLLength(constitutionUrl) !== true
         ) {
-            refuse(
+            failWith(
                 "The proposal's new constitution URL is not valid, or is longer than 128 bytes. Correct it in the proposal, then try again."
             );
         }
         const hasNewScript = constitution.prop_have_guardrails_script;
         const newScriptHash = constitution.prop_guardrails_script_hash;
         if (hasNewScript && !isScriptHash(newScriptHash)) {
-            refuse(
+            failWith(
                 "The proposal's guardrails script hash is not valid: it has to be 56 hexadecimal characters. Correct it in the proposal, then try again."
             );
         }
+        const constitutionHash = await getHashFromUrl(constitutionUrl);
+        // A constitution that names no script removes the one in force, so it
+        // keeps that one unless the proposal names its own.
+        const enacted = await getEnactedConstitution();
+        if (!enacted && !hasNewScript && !(await askNoScript())) {
+            throw new KnownError('Not submitted without a guardrails script');
+        }
         return {
             constitutionUrl,
-            constitutionHash: await getHashFromUrl(constitutionUrl),
-            // A constitution that names no script removes the one in force, so
-            // it keeps that one unless the proposal names its own.
-            ...(await getEnactedConstitution()),
+            constitutionHash,
+            ...enacted,
             ...(hasNewScript && { scriptHash: newScriptHash.trim() }),
         };
     };
@@ -602,7 +637,18 @@ const InformationStorageStep = ({
                 />
             </StepBox>
 
-            <CheckingDataModal open={showCheckingDataModal} />
+            <CheckingDataModal
+                open={showCheckingDataModal && !answerNoScript}
+            />
+            <NoGuardrailsScriptModal
+                open={answerNoScript !== null}
+                onClose={() => answerNoScript(false)}
+                onEdit={() => {
+                    answerNoScript(false);
+                    handleGoToDataEdit();
+                }}
+                onSubmit={() => answerNoScript(true)}
+            />
             <ExternalDataNotMatchModal
                 open={showExternalDataNotMatchModal}
                 onClose={() => setShowExternalDataNotMatchModal(false)}

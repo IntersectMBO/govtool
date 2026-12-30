@@ -31,6 +31,9 @@ const ctx = vi.hoisted(() => ({
 vi.mock('../../../context/context', () => ({ useAppContext: () => ctx }));
 vi.mock('../../../lib/api', async (importOriginal) => ({
     ...(await importOriginal()),
+    getSingleProposal: async () => ({
+        attributes: { content: { id: 99, attributes: {} } },
+    }),
     getViaProxy,
     updateProposalContent: async () => ({}),
 }));
@@ -48,7 +51,7 @@ const enacted = (description) => ({
 const failure = (status, data) =>
     Object.assign(new Error(`${status}`), { response: { status, data } });
 
-const submit = async (constitution = {}) => {
+const submit = async (constitution = {}, onEdit) => {
     const user = userEvent.setup();
     const proposal = {
         id: 12,
@@ -57,8 +60,8 @@ const submit = async (constitution = {}) => {
                 id: 99,
                 attributes: {
                     gov_action_type_id: 3,
-                    proposal_constitution_content: {
-                        data: {
+                    proposal_constitution_content: constitution && {
+                        data: constitution.attributes !== null && {
                             attributes: {
                                 prop_constitution_url: DOCUMENT_URL,
                                 prop_have_guardrails_script: false,
@@ -72,12 +75,13 @@ const submit = async (constitution = {}) => {
             },
         },
     };
-    render(
+    const view = render(
         <ThemeProvider theme={theme}>
             <MemoryRouter>
                 <InformationStorageStep
                     proposal={proposal}
                     handleCloseSubmissionDialog={() => {}}
+                    handleGoToDataEdit={onEdit}
                 />
             </MemoryRouter>
         </ThemeProvider>
@@ -87,6 +91,7 @@ const submit = async (constitution = {}) => {
         'https://example.com/a.jsonld'
     );
     await user.click(screen.getByTestId('submit-button'));
+    return Object.assign(user, { leave: view.unmount });
 };
 
 const expectRefused = async (message) => {
@@ -162,6 +167,14 @@ describe('submitting an Updates to the Constitution proposal', () => {
         await submit({ prop_constitution_url: url });
         await expectRefused('constitution URL is not valid');
         expect(getViaProxy).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['content', null],
+        ['row', { attributes: null }],
+    ])('says so when the proposal has no constitution %s', async (_, none) => {
+        await submit(none);
+        await expectRefused('has no new constitution');
     });
 
     it('builds nothing for a web page that shows the document', async () => {
@@ -258,19 +271,108 @@ describe('submitting an Updates to the Constitution proposal', () => {
             });
         });
 
-        it.each([
-            [
-                'the constitution in force has none',
-                enacted({ guardrailsScriptHash: null }),
-            ],
-            ['no constitution was enacted', null],
-        ])('names none when %s', async (_, details) => {
+        it('names none when the constitution in force has none', async () => {
+            const details = enacted({ guardrailsScriptHash: null });
             getEnactedProposalDetails.mockResolvedValue(details);
             await submit();
             await waitFor(() => expect(submitTx).toHaveBeenCalledTimes(1));
             const built = buildConstitution.mock.calls[0][0];
             expect(built.scriptHash).toBeUndefined();
-            expect(built.prevGovernanceActionHash).toBe(details?.hash);
+            expect(built.prevGovernanceActionHash).toBe(details.hash);
+            expect(screen.queryByTestId('no-script-modal')).toBeNull();
+        });
+
+        // The genesis constitution can name one, and GovTool can not read it.
+        describe('when no constitution was enacted', () => {
+            const question = () => screen.findByTestId('no-script-modal');
+            const nothingWasSubmitted = () => {
+                expect(buildConstitution).not.toHaveBeenCalled();
+                expect(submitTx).not.toHaveBeenCalled();
+                expect(addErrorAlert).not.toHaveBeenCalled();
+            };
+            beforeEach(() => getEnactedProposalDetails.mockResolvedValue(null));
+
+            it('submits without one only after the proposer agreed', async () => {
+                const user = await submit();
+                expect(await question()).toHaveTextContent(
+                    /no guardrails script/i
+                );
+                expect(screen.queryByTestId('data-checking-modal')).toBeNull();
+                nothingWasSubmitted();
+                await user.click(
+                    screen.getByTestId('no-script-modal-submit-button')
+                );
+
+                await waitFor(() => expect(submitTx).toHaveBeenCalledTimes(1));
+                const built = buildConstitution.mock.calls[0][0];
+                expect(built.scriptHash).toBeUndefined();
+                expect(built.prevGovernanceActionHash).toBeUndefined();
+            });
+
+            it('goes to the proposal to add one', async () => {
+                const onEdit = vi.fn();
+                const user = await submit({}, onEdit);
+                await question();
+                await user.click(
+                    screen.getByTestId('no-script-modal-edit-button')
+                );
+
+                expect(onEdit).toHaveBeenCalledTimes(1);
+                nothingWasSubmitted();
+            });
+
+            it.each([
+                [
+                    'its close button',
+                    (user) =>
+                        user.click(
+                            screen.getByTestId('no-script-modal-close-button')
+                        ),
+                ],
+                ['Escape', (user) => user.keyboard('{Escape}')],
+            ])('submits nothing on %s, and asks again', async (_, close) => {
+                const user = await submit();
+                await question();
+                await close(user);
+                await waitFor(() =>
+                    expect(screen.queryByTestId('no-script-modal')).toBeNull()
+                );
+                nothingWasSubmitted();
+
+                await user.click(screen.getByTestId('submit-button'));
+                await question();
+                nothingWasSubmitted();
+            });
+
+            it('does not press Submit behind the question on Enter', async () => {
+                const user = await submit();
+                await question();
+                await user.keyboard('{Enter}');
+
+                expect(getViaProxy).toHaveBeenCalledTimes(1);
+                nothingWasSubmitted();
+            });
+
+            it('submits nothing for a user who leaves', async () => {
+                const { leave } = await submit();
+                await question();
+                leave();
+                await Promise.resolve();
+
+                nothingWasSubmitted();
+            });
+
+            it("asks nothing when the proposal names its own", async () => {
+                await submit({
+                    prop_have_guardrails_script: true,
+                    prop_guardrails_script_hash: SCRIPT_HASH,
+                });
+                await waitFor(() => expect(submitTx).toHaveBeenCalledTimes(1));
+                expect(buildConstitution.mock.calls[0][0].scriptHash).toBe(
+                    SCRIPT_HASH
+                );
+                expect(screen.queryByTestId('no-script-modal')).toBeNull();
+            });
         });
 
         it.each([
@@ -305,6 +407,52 @@ describe('submitting an Updates to the Constitution proposal', () => {
                 prop_guardrails_script_hash: hash,
             });
             await expectRefused('guardrails script hash');
+        });
+    });
+
+    describe('says why nothing was submitted when', () => {
+        const alerted = async (message) => {
+            await waitFor(() =>
+                expect(addErrorAlert).toHaveBeenCalledWith(message, 10000)
+            );
+            expect(addErrorAlert).toHaveBeenCalledTimes(1);
+        };
+
+        it.each([
+            ['GovTool', new Error('Can not get reward address')],
+            // As a wallet does (CIP-30).
+            ['the wallet', { code: -2, info: 'Can not get reward address' }],
+        ])('%s could not prepare it', async (_, error) => {
+            buildConstitution.mockRejectedValue(error);
+            await submit();
+            await alerted(
+                'The governance action could not be prepared. Can not get reward address'
+            );
+        });
+
+        it('the network refused it', async () => {
+            submitTx.mockRejectedValue('BadInputsUTxO');
+            await submit();
+            await alerted(
+                'The governance action could not be submitted. BadInputsUTxO'
+            );
+        });
+
+        it('the wallet declined it', async () => {
+            submitTx.mockRejectedValue(new Error('user declined sign tx'));
+            await submit();
+            await alerted(
+                'The signature request was declined in your wallet, so nothing was submitted.'
+            );
+        });
+
+        it('the wallet has too little ada, in its own dialog', async () => {
+            submitTx.mockRejectedValue('Insufficient input in transaction');
+            await submit();
+            expect(
+                await screen.findByTestId('insufficient-ballance-error-modal')
+            ).toBeInTheDocument();
+            expect(addErrorAlert).not.toHaveBeenCalled();
         });
     });
 });

@@ -586,6 +586,7 @@
     "appCannotGetVkeys": "Application can not get vkey",
     "checkIsWalletConnected": "Check if the wallet is connected.",
     "dRepIdNotFound": "DrepId not found",
+    "guardrailsScriptMissing": "Enter the new constitution's guardrails script hash. Without one, it would remove the script now in force.",
     "insufficientBalanceDescription": "To submit a Governance Action, you will be required to post a refundable balance of ₳{{ada}}. You do not currently have enough ada in your wallet to continue.",
     "insufficientBalanceTitle": "Insufficient Balance",
     "invalidGovernanceActionType": "Invalid Governance Action Type",

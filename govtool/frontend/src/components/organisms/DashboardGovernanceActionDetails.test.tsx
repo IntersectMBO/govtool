@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { AxiosError, AxiosHeaders } from "axios";
 import { MemoryRouter, Route, Routes, useNavigate } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -7,6 +8,7 @@ import { getGovActionCIP129Id } from "@/utils/getGovActionId";
 import { DashboardGovernanceActionDetails } from "./DashboardGovernanceActionDetails";
 
 const useGetProposalQuery = vi.fn();
+const useGetGovernanceActionRecordQuery = vi.fn();
 
 vi.mock("@hooks", () => ({
   useGetProposalQuery: (id: string, enabled?: boolean) =>
@@ -14,6 +16,11 @@ vi.mock("@hooks", () => ({
   useGetVoterInfo: () => ({ voter: undefined }),
   useScreenDimension: () => ({ isMobile: false, screenWidth: 1400 }),
   useTranslation: () => ({ t: (key: string) => key }),
+}));
+
+vi.mock("@/hooks/queries/useGetGovernanceActionRecordQuery", () => ({
+  useGetGovernanceActionRecordQuery: (id: string) =>
+    useGetGovernanceActionRecordQuery(id),
 }));
 
 vi.mock("@context", () => ({
@@ -96,7 +103,14 @@ const openWith = (proposal: ProposalData) =>
 const card = () => JSON.parse(screen.getByTestId("card").textContent ?? "{}");
 
 describe("DashboardGovernanceActionDetails", () => {
-  beforeEach(() => useGetProposalQuery.mockReset());
+  beforeEach(() => {
+    useGetProposalQuery.mockReset();
+    useGetGovernanceActionRecordQuery.mockReset().mockReturnValue({
+      governanceAction: undefined,
+      isGovernanceActionLoading: false,
+      governanceActionError: null,
+    });
+  });
 
   it("reads the action again for a row that came without its document", async () => {
     useGetProposalQuery.mockReturnValue({
@@ -162,6 +176,78 @@ describe("DashboardGovernanceActionDetails", () => {
 
     expect(screen.getByText("load failed")).toBeVisible();
     expect(screen.queryByText("govActions.withIdNotExist.partOne")).toBeNull();
+  });
+
+  describe("of an action that is not live", () => {
+    const failure = (status: number, message = "") =>
+      new AxiosError("failed", String(status), undefined, undefined, {
+        config: { headers: new AxiosHeaders() },
+        data: { message },
+        headers: {},
+        status,
+        statusText: "",
+      });
+    const Back = () => {
+      const navigate = useNavigate();
+      return (
+        <button type="button" onClick={() => navigate(-1)}>
+          browser back
+        </button>
+      );
+    };
+    const openNotLive = (record: {
+      governanceAction?: unknown;
+      governanceActionError?: unknown;
+    }) => {
+      useGetProposalQuery.mockReturnValue({
+        data: undefined,
+        isLoading: false,
+        error: failure(404, `Proposal with id: ${TX}#0 not found`),
+      });
+      useGetGovernanceActionRecordQuery.mockReturnValue({
+        governanceAction: undefined,
+        isGovernanceActionLoading: false,
+        governanceActionError: null,
+        ...record,
+      });
+      render(
+        <MemoryRouter
+          initialEntries={["/from", `/ga/${getGovActionCIP129Id(TX, 0)}`]}
+          initialIndex={1}
+        >
+          <Back />
+          <Routes>
+            <Route path="/from" element={<p>came from here</p>} />
+            <Route path="/actions/history/:id" element={<p>outcome</p>} />
+            <Route
+              path="/ga/:proposalId"
+              element={<DashboardGovernanceActionDetails />}
+            />
+          </Routes>
+        </MemoryRouter>,
+      );
+    };
+
+    it("opens an ended action's outcome in place of its page, so Back leaves it", () => {
+      openNotLive({ governanceAction: { tx_hash: TX } });
+      expect(screen.getByText("outcome")).toBeVisible();
+
+      fireEvent.click(screen.getByText("browser back"));
+      expect(screen.getByText("came from here")).toBeVisible();
+    });
+
+    it("stays on the page of an action the backend has not indexed yet", () => {
+      openNotLive({ governanceActionError: failure(404) });
+      expect(screen.queryByText("outcome")).toBeNull();
+      expect(
+        screen.getByText("govActions.withIdNotExist.partOne"),
+      ).toBeVisible();
+    });
+
+    it("says the action could not be loaded when its outcome cannot be read", () => {
+      openNotLive({ governanceActionError: failure(503) });
+      expect(screen.getByText("load failed")).toBeVisible();
+    });
   });
 
   it("does not read again a row that carries its document", () => {

@@ -3,7 +3,7 @@ import { useNavigate, useLocation, useParams } from "react-router";
 import { Box, CircularProgress, Link, Typography } from "@mui/material";
 import { ChevronLeft } from "lucide-react";
 
-import { GOV_ACTION_HISTORY_PATHS, PATHS } from "@consts";
+import { PATHS } from "@consts";
 import { useCardano } from "@context";
 import {
   useGetProposalQuery,
@@ -28,6 +28,7 @@ import {
   ProposalVote,
 } from "@/models";
 import { useValidateMutation } from "@/hooks/mutations";
+import { useEndedActionOutcome } from "@/hooks/useEndedActionOutcome";
 import { ds } from "@/consts/designTokens";
 
 type DashboardGovernanceActionDetailsState = {
@@ -142,16 +143,10 @@ const DashboardGovernanceActionDetailsPage = () => {
     validationRevision,
   ]);
 
-  useEffect(() => {
-    if (isProposalNotFound(error) && fullProposalId) {
-      navigate(
-        GOV_ACTION_HISTORY_PATHS.governanceActionHistoryDetail.replace(
-          ":id",
-          proposalId,
-        ),
-      );
-    }
-  }, [error]);
+  const { isOutcomeLoading, hasOutcomeFailed } = useEndedActionOutcome(
+    proposalId,
+    error,
+  );
 
   return (
     <PageContainer sx={{ display: "flex", flex: 1, flexDirection: "column", pt: { xxs: 2, md: 3 } }}>
@@ -192,7 +187,9 @@ const DashboardGovernanceActionDetailsPage = () => {
         {t("back")}
       </Link>
       <Box display="flex" flex={1} justifyContent="center">
-        {(isLoading && needsProposal) || isEnableLoading ? (
+        {(isLoading && needsProposal) ||
+        (isOutcomeLoading && !extendedProposal) ||
+        isEnableLoading ? (
           <Box
             sx={{
               alignItems: "center",
@@ -223,7 +220,7 @@ const DashboardGovernanceActionDetailsPage = () => {
               setValidationRevision((value) => value + 1)
             }
           />
-        ) : error && !isProposalNotFound(error) ? (
+        ) : (error && !isProposalNotFound(error)) || hasOutcomeFailed ? (
           // A failed read, not an action that does not exist.
           <LoadFailed />
         ) : (

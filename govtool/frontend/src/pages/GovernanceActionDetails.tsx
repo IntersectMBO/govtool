@@ -4,7 +4,7 @@ import { Box, CircularProgress, Link } from "@mui/material";
 import { ChevronLeft } from "lucide-react";
 
 import { Background, PageContainer, Typography } from "@atoms";
-import { GOV_ACTION_HISTORY_PATHS, PATHS } from "@consts";
+import { PATHS } from "@consts";
 import {
   useGetProposalQuery,
   useTranslation,
@@ -25,6 +25,7 @@ import {
   ProposalData,
 } from "@/models";
 import { useValidateMutation } from "@/hooks/mutations";
+import { useEndedActionOutcome } from "@/hooks/useEndedActionOutcome";
 import { ds } from "@/consts/designTokens";
 
 type GovernanceActionDetailsState = {
@@ -121,16 +122,10 @@ const GovernanceActionDetailsPage = () => {
     validate();
   }, [extendedProposal?.url, validationRevision]);
 
-  useEffect(() => {
-    if (isProposalNotFound(error) && fullProposalId) {
-      navigate(
-        GOV_ACTION_HISTORY_PATHS.governanceActionHistoryDetail.replace(
-          ":id",
-          proposalId,
-        ),
-      );
-    }
-  }, [error]);
+  const { isOutcomeLoading, hasOutcomeFailed } = useEndedActionOutcome(
+    proposalId,
+    error,
+  );
 
   return (
     <Background>
@@ -174,7 +169,8 @@ const GovernanceActionDetailsPage = () => {
               <ChevronLeft aria-hidden size={16} />
               {t("back")}
             </Link>
-            {isLoading && !state?.proposal ? (
+            {(isLoading && !state?.proposal) ||
+            (isOutcomeLoading && !extendedProposal) ? (
               <Box
                 alignItems="center"
                 display="flex"
@@ -195,7 +191,7 @@ const GovernanceActionDetailsPage = () => {
                   proposal={extendedProposal}
                 />
               </Box>
-            ) : error && !isProposalNotFound(error) ? (
+            ) : (error && !isProposalNotFound(error)) || hasOutcomeFailed ? (
               // A failed read, not an action that does not exist.
               <LoadFailed />
             ) : (

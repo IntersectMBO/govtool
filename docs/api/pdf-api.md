@@ -40,7 +40,7 @@ except `/health`. Responses are Strapi v4 envelopes unless marked **raw**.
 | POST | `/api/comments-reports` | auth | Report a comment | 8.12 |
 | DELETE | `/api/comments-reports/:id` | owner (reporter) | Withdraw a report | 8.12 |
 | GET | `/api/proxy/govtool/<path>` | public | Allowlisted GET to `GOVTOOL_API_BASE_URL`, raw `{status, data}` | 9.1 |
-| POST | `/api/proxy` | auth | Safe public-URL GET fetcher, raw `{status, data}` | 9.2 |
+| POST | `/api/proxy` | auth | Safe public-URL GET fetcher, raw `{status, data, bodyHash}` | 9.2 |
 
 Not provided (pdf-ui does not call them, or calls them broken): the Strapi
 admin, GraphQL and generic content API; `/report/*`, `/migration/*`,

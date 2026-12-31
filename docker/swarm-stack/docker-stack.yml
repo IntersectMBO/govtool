@@ -251,7 +251,7 @@ services:
       CARDANO_NETWORK_ID: ${NETWORK_FLAG:-0}
       # GET /api/proxy/govtool/<path> forwards here.
       GOVTOOL_API_BASE_URL: http://backend:9999
-      IPFS_GATEWAY_URL: ${IPFS_GATEWAY:-https://ipfs.io/ipfs}
+      IPFS_GATEWAY_URL: ${IPFS_GATEWAY:-https://ipfs.blockfrost.dev/ipfs}
       VIRTUAL_HOST: https://${BASE_DOMAIN}/pdf/ -> :1337/
     secrets:
       - source: pdf_database_url

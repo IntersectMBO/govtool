@@ -25,6 +25,9 @@ vi.mock('react-slick', () => ({ default: () => null }));
 vi.mock('../../../context/context', () => ({ useAppContext: () => ctx }));
 vi.mock('../../../lib/api', async (importOriginal) => ({
     ...(await importOriginal()),
+    getSingleProposal: async () => ({
+        attributes: { content: { id: 99, attributes: {} } },
+    }),
     updateProposalContent: vi.fn(),
 }));
 

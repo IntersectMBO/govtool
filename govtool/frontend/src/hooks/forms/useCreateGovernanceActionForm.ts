@@ -295,6 +295,11 @@ export const useCreateGovernanceActionForm = (
               t("errors.invalidNewCommitteeGovernanceActionType"),
             );
           }
+          // One that names no script removes the one in force. The form waits
+          // for a value, but takes spaces for one.
+          if (!data.scriptHash?.trim()) {
+            throw new Error(t("errors.guardrailsScriptMissing"));
+          }
 
           return buildNewConstitutionGovernanceAction({
             ...commonGovActionDetails,

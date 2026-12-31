@@ -28,7 +28,7 @@ describe('loadConfig (§10)', () => {
       govtoolProxyAllowedPaths: ['proposal/enacted-details'],
       proxyTimeoutMs: 10000,
       proxyMaxBytes: 5242880,
-      ipfsGatewayUrl: 'https://ipfs.io/ipfs',
+      ipfsGatewayUrl: 'https://ipfs.blockfrost.dev/ipfs',
       allowPrivateUrls: false,
       proxyHostRewrites: new Map(),
       bodyLimitBytes: 1024 * 1024,

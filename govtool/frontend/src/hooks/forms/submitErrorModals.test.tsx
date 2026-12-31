@@ -198,6 +198,20 @@ describe("Creating a governance action", () => {
     expect(mocks.submit).not.toHaveBeenCalled();
   });
 
+  // It would remove the script in force. The form asks for one, so this is for
+  // a form that would not.
+  it.each([undefined, "", " "])("builds no constitution without a guardrails script (%j)", async (scriptHash) => {
+    await renderCreate({
+      constitutionHash: "ab".repeat(32),
+      constitutionUrl: "https://x.io/constitution.txt",
+      governance_action_type: GovernanceActionType.NewConstitution,
+      scriptHash,
+    });
+
+    expect(lastStatusModal().message).toMatch(/guardrails script/);
+    expect(mocks.submit).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["cannot be reached", () => mocks.apiGet.mockRejectedValue(new AxiosError("Network Error", "ERR_NETWORK"))],
     ["answers 429", () => mocks.apiGet.mockRejectedValue(new AxiosError("Too many", "ERR_BAD_REQUEST", undefined, undefined, { status: 429 } as never))],

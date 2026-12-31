@@ -1,4 +1,13 @@
-import { adaAmountValidation, isRewardAddress, numberValidation } from "@utils";
+import {
+  adaAmountValidation,
+  expiryEpochValidation,
+  isRewardAddress,
+  newMemberValidation,
+  numberValidation,
+  quorumNumeratorValidation,
+  removedMemberValidation,
+  wholeNumberValidation,
+} from "@utils";
 import I18n from "@/i18n";
 import {
   GovernanceActionType,
@@ -106,12 +115,13 @@ export const GOVERNANCE_ACTION_FIELDS: GovernanceActionFields = {
         "createGovernanceAction.fields.declarations.numerator.label",
       placeholderI18nKey:
         "createGovernanceAction.fields.declarations.numerator.placeholder",
+      tipI18nKey: "createGovernanceAction.fields.declarations.numerator.tip",
       rules: {
         required: {
           value: true,
           message: I18n.t("createGovernanceAction.fields.validations.required"),
         },
-        validate: numberValidation,
+        validate: quorumNumeratorValidation,
       },
     },
     denominator: {
@@ -120,12 +130,14 @@ export const GOVERNANCE_ACTION_FIELDS: GovernanceActionFields = {
         "createGovernanceAction.fields.declarations.denominator.label",
       placeholderI18nKey:
         "createGovernanceAction.fields.declarations.denominator.placeholder",
+      tipI18nKey: "createGovernanceAction.fields.declarations.denominator.tip",
       rules: {
         required: {
           value: true,
           message: I18n.t("createGovernanceAction.fields.validations.required"),
         },
-        validate: numberValidation,
+        validate: wholeNumberValidation,
+        deps: ["numerator"],
       },
     },
     newCommitteeHash: {
@@ -134,20 +146,10 @@ export const GOVERNANCE_ACTION_FIELDS: GovernanceActionFields = {
       placeholderI18nKey:
         "createGovernanceAction.fields.declarations.members.placeholder",
       tipI18nKey: "createGovernanceAction.fields.declarations.members.tip",
+      optional: true,
       rules: {
-        required: {
-          value: true,
-          message: I18n.t("createGovernanceAction.fields.validations.required"),
-        },
-        maxLength: {
-          value: 500,
-          message: I18n.t(
-            "createGovernanceAction.fields.validations.maxLength",
-            {
-              maxLength: 500,
-            },
-          ),
-        },
+        validate: newMemberValidation,
+        deps: ["newCommitteeExpiryEpoch", "removeCommitteeHash"],
       },
     },
     newCommitteeExpiryEpoch: {
@@ -156,12 +158,11 @@ export const GOVERNANCE_ACTION_FIELDS: GovernanceActionFields = {
         "createGovernanceAction.fields.declarations.expiryEpoch.label",
       placeholderI18nKey:
         "createGovernanceAction.fields.declarations.expiryEpoch.placeholder",
+      tipI18nKey: "createGovernanceAction.fields.declarations.expiryEpoch.tip",
+      optional: true,
       rules: {
-        required: {
-          value: true,
-          message: I18n.t("createGovernanceAction.fields.validations.required"),
-        },
-        validate: numberValidation,
+        validate: expiryEpochValidation,
+        deps: ["newCommitteeHash"],
       },
     },
     removeCommitteeHash: {
@@ -170,16 +171,9 @@ export const GOVERNANCE_ACTION_FIELDS: GovernanceActionFields = {
       placeholderI18nKey:
         "createGovernanceAction.fields.declarations.remove.placeholder",
       tipI18nKey: "createGovernanceAction.fields.declarations.remove.tip",
+      optional: true,
       rules: {
-        maxLength: {
-          value: 500,
-          message: I18n.t(
-            "createGovernanceAction.fields.validations.maxLength",
-            {
-              maxLength: 500,
-            },
-          ),
-        },
+        validate: removedMemberValidation,
       },
     },
   },

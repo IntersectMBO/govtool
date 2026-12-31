@@ -29,6 +29,7 @@ import {
 import { ICONS } from '@/consts/icons';
 // The create form's conversion, so both refuse the same amounts.
 import { adaToLovelace } from '@/utils/adaAmount';
+import { readSubmissionError } from '@/utils/submissionError';
 import { PDF_PATHS } from '@consts';
 import {
     StepBox,
@@ -43,8 +44,12 @@ const InformationStorageStep = ({
     handleGoToDataEdit = handleCloseSubmissionDialog,
 }) => {
     const navigate = useNavigate();
-    const { walletAPI, validateMetadata, getEnactedProposalDetails } =
-        useAppContext();
+    const {
+        walletAPI,
+        validateMetadata,
+        getEnactedProposalDetails,
+        addErrorAlert,
+    } = useAppContext();
     const [jsonLdData, setJsonLdData] = useState({});
     const [hashData, setHashData] = useState('');
     const [fileURL, setFileURL] = useState('');
@@ -135,11 +140,21 @@ const InformationStorageStep = ({
     };
     const proposalGATypeId =
         proposal?.attributes?.content?.attributes.gov_action_type_id;
+    // For 10 s: the default 2 is too short to read two sentences.
+    const failWith = (message, error) => {
+        addErrorAlert(message, 10000);
+        throw error;
+    };
     // The previous action a new action of `type`'s lineage must name: the
     // last enacted one, or none when nothing of the lineage was enacted.
     const getPrevGovernanceAction = async (type) => {
         const enacted = getEnactedProposalDetails
-            ? await getEnactedProposalDetails(type)
+            ? await getEnactedProposalDetails(type).catch((error) =>
+                  failWith(
+                      'GovTool could not read the last enacted action, which this one has to name. Try again in a moment.',
+                      error
+                  )
+              )
             : null;
         return enacted
             ? {
@@ -183,12 +198,19 @@ const InformationStorageStep = ({
                         walletAPI
                     );
                 } else if (parseInt(proposalGATypeId) === 2) {
-                    govActionBuilder =
-                        await walletAPI.buildTreasuryGovernanceAction({
-                            hash: hashData,
-                            url: fileURL,
-                            withdrawals: getWithdrawalsArray(),
-                        });
+                    try {
+                        govActionBuilder =
+                            await walletAPI.buildTreasuryGovernanceAction({
+                                hash: hashData,
+                                url: fileURL,
+                                withdrawals: getWithdrawalsArray(),
+                            });
+                    } catch (error) {
+                        failWith(
+                            `The governance action could not be prepared. ${readSubmissionError(error).text}`,
+                            error
+                        );
+                    }
                     console.log(
                         '🚀 ~ handleGASubmission ~ govActionBuilder:',
                         govActionBuilder

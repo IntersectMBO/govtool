@@ -36,3 +36,13 @@ export const readSubmissionError = (error: unknown): SubmissionError => {
   if (/insufficient/i.test(text)) return { kind: "insufficient", text };
   return { kind: "failed", text };
 };
+
+// The ledger's own names for a refusal a user can act on.
+const LEDGER_REJECTIONS = {
+  InvalidPrevGovActionId: "prevGovernanceAction",
+  ExpirationEpochTooSmall: "expiryEpoch",
+} as const;
+
+/** Which known refusal by the ledger a failed submission's text holds, if any. */
+export const ledgerRejectionOf = (text: string) =>
+  Object.entries(LEDGER_REJECTIONS).find(([name]) => text.includes(name))?.[1];

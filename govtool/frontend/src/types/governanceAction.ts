@@ -23,6 +23,8 @@ export type FieldSchema = {
   tipI18nKey?: NestedKeys<typeof en>;
   /** The input's test id stem, where the label would make an awkward one. */
   testId?: string;
+  /** May stay empty; Continue waits for every field without it. */
+  optional?: boolean;
   rules?: Omit<RegisterOptions, "valueAsNumber" | "valueAsDate" | "setValueAs">;
   maxLength?: number;
 };

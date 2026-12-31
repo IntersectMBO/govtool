@@ -408,10 +408,21 @@ buildSignSubmitConwayCertTx returns undefined, with no error, while another
 transaction is pending, though its type says Promise<string>. Check for
 undefined. It throws when given no certificate, vote or proposal builder, and
 the governance action builders throw when they cannot make the proposal, so a
-failed builder never reaches the wallet. Update Committee is the exception
-until issue 4373: it adds and removes members in unawaited callbacks, so its
-proposal carries none of them, valid keys included, and a bad key does not
-throw.
+failed builder never reaches the wallet. CSL copies what a builder hands it, so
+resolve everything asynchronous before building: an unawaited callback fills an
+object the proposal no longer uses.
+A parameter change, hard fork, constitution, committee change or no confidence
+has to name the last enacted action of its lineage (or one still open), or the
+ledger refuses it; committee changes and no confidence share a lineage. The
+create form reads the last enacted one from /proposal/enacted-details for those
+two (useCreateGovernanceActionForm.ts readPrevGovernanceAction) and asks the
+user for the rest; the forum reads it for every type.
+Committee members are named by their CIP-129 cold credential ID (cc_cold1z…,
+utils/coldCredential.ts), never a bare hash or an older ID: only its header byte
+tells a key from a script, and the mainnet committee has both.
+Their expiry epoch is checked against the current one in the form and again at
+submission, with refreshEpochParams (appContext.tsx): epochParams is read once,
+as the app loads, and a tab can stay open past the epoch.
 The context default is {}, so a component outside CardanoProvider fails with "x
 is not a function" rather than a provider error. Consume it through useCardano.
 pdf-ui calls builders by name through its walletAPI prop, and nothing
@@ -459,7 +470,8 @@ same, and sets isGuardrailScriptUsed just before addVotingProposalToBuilder,
 which otherwise adds the proposal without the script, and CSL throws.
 The script's execution budget depends on the action, so each builder passes its
 own from src/consts/guardrailScript.ts; one that is too small builds and signs,
-and only the ledger rejects it.
+and only the ledger rejects it. Both read the constitution's script first
+(getGuardrailScript) and throw when that read fails, rather than guess.
 
 wallet.test.tsx covers vote and certificate submission and some of the governance
 action builders (its test names say which). Check the others on tests/devnet,

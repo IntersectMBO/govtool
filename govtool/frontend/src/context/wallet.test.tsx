@@ -10,6 +10,7 @@ import {
 import { getEnactedProposalDetails } from "@services";
 import { useDelegateTodRep } from "@/hooks/useDelegateToDrep";
 import { COMPILED_GUARDRAIL_SCRIPT } from "@/consts/guardrailScript";
+import { encodeCIP129Identifier } from "@/utils/cip129identifier";
 import en from "@/i18n/locales/en.json";
 import { CardanoProvider, useCardano } from "./wallet";
 
@@ -895,6 +896,30 @@ describe("guardrail script state", () => {
     expect(tx.body().script_data_hash()).toBeDefined();
   });
 
+  it("stops a treasury withdrawal or a parameter change when the constitution could not be read", async () => {
+    const wallet = await connect();
+    vi.mocked(getEnactedProposalDetails).mockRejectedValue(new Error("500"));
+
+    await expect(buildTreasury(wallet)).rejects.toThrow(
+      "errors.guardrailScriptUnavailable",
+    );
+    await expect(proposeParameterChange(wallet)).rejects.toThrow(
+      "errors.guardrailScriptUnavailable",
+    );
+    expect(wallet.api.signTx).not.toHaveBeenCalled();
+  });
+
+  it("attaches the script when no constitution was enacted, and none when it names none", async () => {
+    const wallet = await connect();
+    vi.mocked(getEnactedProposalDetails).mockResolvedValue(null);
+    expect((await buildTreasury(wallet))?.has_plutus_scripts()).toBe(true);
+
+    vi.mocked(getEnactedProposalDetails).mockResolvedValue({
+      description: { guardrailsScriptHash: null },
+    } as unknown as Awaited<ReturnType<typeof getEnactedProposalDetails>>);
+    expect((await buildTreasury(wallet))?.has_plutus_scripts()).toBe(false);
+  });
+
   it("budgets the script for the action it checks", async () => {
     // The script the costs below were measured on; measure again if it changes.
     expect(guardrailScriptHash).toBe(
@@ -948,5 +973,114 @@ describe("guardrail script state", () => {
       { scripts: 1, redeemers: 1, collateral: 1 },
       { scripts: 1, redeemers: 1, collateral: 1 },
     ]);
+  });
+});
+
+describe("committee change", () => {
+  const coldId = (kind: "key" | "script", hash: string) =>
+    encodeCIP129Identifier({
+      txID: (kind === "key" ? "12" : "13") + hash,
+      bech32Prefix: "cc_cold",
+    });
+  const quorumThreshold = { numerator: "2", denominator: "3" };
+  const anchor = { hash: "66".repeat(32), url: "https://example.com/a.jsonld" };
+
+  beforeEach(() => {
+    mocks.appContext.epochParams = { ...params, gov_action_deposit: 1000000000 };
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  type Wallet = Awaited<ReturnType<typeof connect>>;
+  type CommitteeChange = Parameters<
+    Wallet["hook"]["result"]["current"]["buildUpdateCommitteeGovernanceAction"]
+  >[0];
+
+  const propose = async (wallet: Wallet, change: Partial<CommitteeChange>) => {
+    const govActionBuilder =
+      await wallet.hook.result.current.buildUpdateCommitteeGovernanceAction({
+        ...anchor,
+        quorumThreshold,
+        ...change,
+      });
+    await act(async () => {
+      await wallet.hook.result.current.buildSignSubmitConwayCertTx({
+        govActionBuilder,
+        type: "createGovAction",
+      });
+    });
+    return CSL.Transaction.from_hex(wallet.api.submitTx.mock.calls.at(-1)![0])
+      .body()
+      .voting_proposals()!
+      .get(0)
+      .governance_action()
+      .as_new_committee_action()!;
+  };
+  const credentials = (list: CSL.Credentials) =>
+    Array.from({ length: list.len() }, (_, index) => list.get(index)).map(
+      (member) => ({
+        key: member.to_keyhash()?.to_hex(),
+        script: member.to_scripthash()?.to_hex(),
+      }),
+    );
+
+  it("carries every member to add and to remove, keys and scripts apart, after the last enacted action", async () => {
+    const wallet = await connect();
+    const action = await propose(wallet, {
+      newCommittee: [
+        { committee: coldId("key", "a1".repeat(28)), expiryEpoch: "700" },
+        { committee: coldId("script", "a2".repeat(28)), expiryEpoch: "710" },
+      ],
+      removeCommittee: [
+        coldId("key", "b1".repeat(28)),
+        ` ${coldId("script", "b2".repeat(28))} `,
+      ],
+      prevGovernanceActionHash: actionHash,
+      prevGovernanceActionIndex: "0",
+    });
+
+    const added = action.committee().members_keys();
+    expect(credentials(added)).toEqual(
+      expect.arrayContaining([
+        { key: "a1".repeat(28), script: undefined },
+        { key: undefined, script: "a2".repeat(28) },
+      ]),
+    );
+    expect(added.len()).toBe(2);
+    expect(
+      action
+        .committee()
+        .get_member_epoch(
+          CSL.Credential.from_scripthash(CSL.ScriptHash.from_hex("a2".repeat(28))),
+        ),
+    ).toBe(710);
+    expect(credentials(action.members_to_remove())).toEqual([
+      { key: "b1".repeat(28), script: undefined },
+      { key: undefined, script: "b2".repeat(28) },
+    ]);
+    expect(action.committee().quorum_threshold().to_js_value()).toEqual(quorumThreshold);
+    expect(action.gov_action_id()?.transaction_id().to_hex()).toBe(actionHash);
+    expect(action.gov_action_id()?.index()).toBe(0);
+  });
+
+  it("can change the quorum alone, with no committee action enacted before", async () => {
+    const wallet = await connect();
+    const action = await propose(wallet, {});
+
+    expect(action.committee().members_keys().len()).toBe(0);
+    expect(action.members_to_remove().len()).toBe(0);
+    expect(action.gov_action_id()).toBeUndefined();
+  });
+
+  it.each([
+    ["to add", (id: string) => ({ newCommittee: [{ committee: id, expiryEpoch: "700" }] })],
+    ["to remove", (id: string) => ({ removeCommittee: [id] })],
+  ])("fails before the wallet signs when a member %s is not a cold credential ID", async (_, change) => {
+    const wallet = await connect();
+    const mistyped = `${coldId("key", "a1".repeat(28)).slice(0, -1)}q`;
+
+    await expect(propose(wallet, change(mistyped))).rejects.toThrow(/coldCredential/);
+    // A bare hash does not say whether it is a key's or a script's.
+    await expect(propose(wallet, change("a1".repeat(28)))).rejects.toThrow(/coldCredential/);
+    expect(wallet.api.signTx).not.toHaveBeenCalled();
   });
 });

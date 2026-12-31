@@ -1,4 +1,4 @@
-import { Dispatch, SetStateAction, useCallback } from "react";
+import { Dispatch, SetStateAction, useCallback, useEffect } from "react";
 import { Path, RegisterOptions, useFieldArray } from "react-hook-form";
 import { Box, ButtonBase } from "@mui/material";
 import { ChevronDown, Plus, Trash2 } from "lucide-react";
@@ -13,7 +13,7 @@ import {
 import { useFeatureFlag } from "@context";
 import { CenteredBoxBottomButtons, Field } from "@molecules";
 import { ds, RADIUS } from "@/consts/designTokens";
-import { URL_REGEX, testIdFromLabel } from "@/utils";
+import { URL_REGEX, expiryEpochProblem, testIdFromLabel } from "@/utils";
 import {
   GovernanceActionField,
   GovernanceActionType,
@@ -49,8 +49,17 @@ export const CreateGovernanceActionForm = ({
 }: CreateGovernanceActionFormProps) => {
   const { t } = useTranslation();
   const { isCip179Enabled } = useFeatureFlag();
-  const { control, errors, getValues, register, reset, watch } =
-    useCreateGovernanceActionForm();
+  const {
+    control,
+    epochParams,
+    errors,
+    getValues,
+    refreshEpochParams,
+    register,
+    reset,
+    trigger,
+    watch,
+  } = useCreateGovernanceActionForm();
 
   const isError = Object.keys(errors).length > 0;
 
@@ -70,9 +79,36 @@ export const CreateGovernanceActionForm = ({
   });
 
   const isContinueButtonDisabled =
-    Object.keys(fields).some(
-      (field) => !watch(field as unknown as Parameters<typeof watch>[0]),
+    Object.entries(fields).some(
+      ([name, { optional }]) =>
+        !watch(name as unknown as Parameters<typeof watch>[0]) && !optional,
     ) || isError;
+
+  // The fields' own rules are constants, so the one that depends on the
+  // current epoch joins them here.
+  const rulesOf = (key: string, rules?: { validate?: unknown }) => {
+    if (key !== "newCommitteeExpiryEpoch") return rules;
+    return {
+      ...rules,
+      validate: {
+        entered: rules?.validate,
+        inRange: (value?: string) =>
+          expiryEpochProblem(value, epochParams) ?? true,
+      },
+    };
+  };
+
+  // Only for the expiry epoch: new parameters refill a parameter change's
+  // field, over what the user typed.
+  const isCommitteeChange = type === GovernanceActionType.NewCommittee;
+  useEffect(() => {
+    if (isCommitteeChange) refreshEpochParams();
+  }, [isCommitteeChange, refreshEpochParams]);
+
+  // An epoch entered before the current one was known, or before it changed.
+  useEffect(() => {
+    if (getValues("newCommitteeExpiryEpoch")) trigger("newCommitteeExpiryEpoch");
+  }, [epochParams]);
 
   const onClickContinue = () => {
     setStep(4);
@@ -97,7 +133,7 @@ export const CreateGovernanceActionForm = ({
           placeholder: field.placeholderI18nKey
             ? t(field.placeholderI18nKey)
             : undefined,
-          rules: field.rules as unknown as Omit<
+          rules: rulesOf(key, field.rules) as unknown as Omit<
             RegisterOptions<
               CreateGovernanceActionValues,
               Path<CreateGovernanceActionValues>

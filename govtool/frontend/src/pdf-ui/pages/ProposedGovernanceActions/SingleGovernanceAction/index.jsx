@@ -65,6 +65,7 @@ import {
     checkShowValidation,
     loginUserToApp,
 } from '../../../lib/helpers';
+import { sendSubmission, withSubmission } from '../../../lib/submission';
 import MarkdownTypography from '../../../lib/markdownRenderer';
 import UserValidation from '../../../components/UserValidation/UserValidation';
 import { PdfModal } from '../../../components/PdfModal';
@@ -512,7 +513,7 @@ const SingleGovernanceAction = ({ id }) => {
                 response.attributes?.content?.attributes?.prop_motivation
                     .length +
                 response.attributes?.content?.attributes?.prop_rationale.length;
-            setProposal(response);
+            setProposal(withSubmission(response));
             setTotalCharLength(totalLength);
             setAbstractMarkdownText(
                 response?.attributes?.content?.attributes?.prop_abstract
@@ -760,6 +761,11 @@ const SingleGovernanceAction = ({ id }) => {
     const isAuthor =
         user?.user?.id?.toString() ===
         proposal?.attributes?.user_id?.toString();
+    const contentId = proposal?.attributes?.content?.id;
+    const isSignedInAuthor = Boolean(user) && isAuthor;
+    useEffect(() => {
+        if (isSignedInAuthor) sendSubmission(proposal, walletAPI);
+    }, [isSignedInAuthor, contentId]);
     const typeName = content?.gov_action_type?.attributes?.gov_action_type_name;
     const username = proposal?.attributes?.user_govtool_username;
     const status = proposalStatus(isSubmitted, Boolean(voteEnd));

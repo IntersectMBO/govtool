@@ -26,9 +26,12 @@ export const getProposals = async (query = '') => {
         return error;
     }
 };
-export const getSingleProposal = async (id) => {
+export const getSingleProposal = async (id, config) => {
     try {
-        const { data } = await axiosInstance.get(`/api/proposals/${id}`);
+        const { data } = await axiosInstance.get(
+            `/api/proposals/${id}`,
+            config
+        );
 
         return data?.data;
     } catch (error) {
@@ -36,7 +39,7 @@ export const getSingleProposal = async (id) => {
     }
 };
 
-export const updateProposalContent = async (id, proposalData) => {
+export const updateProposalContent = async (id, proposalData, config) => {
     try {
         const { data } = await axiosInstance.put(
             `/api/proposal-contents/${id}`,
@@ -44,12 +47,13 @@ export const updateProposalContent = async (id, proposalData) => {
                 data: {
                     ...proposalData,
                 },
-            }
+            },
+            config
         );
 
         return data?.data;
     } catch (error) {
-        console.error(error);
+        throw error;
     }
 };
 export const getGovernanceActionTypes = async () => {
@@ -336,7 +340,11 @@ export const updateUser = async (updateData) => {
 
 export const getRefreshToken = async () => {
     try {
-        const data = await axiosWithCookies.post(`/api/token/refresh`, {});
+        const data = await axiosWithCookies.post(
+            `/api/token/refresh`,
+            {},
+            { timeout: 10000 }
+        );
         return data.data;
     } catch (error) {
         throw error;

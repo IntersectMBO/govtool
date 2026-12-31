@@ -1,16 +1,21 @@
 import React from 'react';
 import { useNavigate } from 'react-router';
-import { PdfModalCloseButton, PdfStatusModal } from '../../PdfModal';
+import { Typography } from '@atoms';
+import { PdfStatusModal } from '../../PdfModal';
+import { unrecordedMessage } from '../../../lib/submission';
 
-const GovernanceActionSubmittedModal = ({ open, onClose }) => {
+const GovernanceActionSubmittedModal = ({ open, unrecordedTxHash }) => {
     const navigate = useNavigate();
+    // However it is closed: the form behind it could submit the action again.
+    const leave = () => navigate('/proposals');
     return (
         <PdfStatusModal
             open={open}
-            onClose={onClose}
+            onClose={leave}
+            // Without the focus, keys go to the form and Escape does nothing.
+            disableAutoFocus={false}
             dataTestId='ga-submitted-modal'
-            // The close control navigates away rather than calling onClose.
-            hideCloseButton
+            closeButtonDataTestId='ga-submitted-modal-close-button'
             status='success'
             title='Governance Action submitted!'
             titleId='ga-submitted-modal-title'
@@ -23,14 +28,20 @@ const GovernanceActionSubmittedModal = ({ open, onClose }) => {
                 label: 'Go to Dashboard',
                 variant: 'outlined',
                 sx: { borderRadius: '20px' },
-                onClick: () => navigate('/proposals'),
+                onClick: leave,
                 dataTestId: 'ga-submitted-modal-dashboard-button',
             }}
         >
-            <PdfModalCloseButton
-                onClick={() => navigate('/proposals')}
-                dataTestId='ga-submitted-modal-close-button'
-            />
+            {unrecordedTxHash && (
+                <Typography
+                    component='p'
+                    fontWeight={400}
+                    sx={{ mt: 2, textAlign: 'center', wordBreak: 'break-word' }}
+                    data-testid='ga-submitted-modal-unrecorded'
+                >
+                    {unrecordedMessage(unrecordedTxHash)}
+                </Typography>
+            )}
         </PdfStatusModal>
     );
 };

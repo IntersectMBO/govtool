@@ -185,10 +185,16 @@ export const usePendingTransaction = ({
     } as TransactionState;
 
     setTransaction(newTransaction);
-    setItemToLocalStorage(`${PENDING_TRANSACTION_KEY}_${stakeKey}`, {
-      ...newTransaction,
-      resourceId: newTransaction.resourceId || null,
-    });
+    try {
+      setItemToLocalStorage(`${PENDING_TRANSACTION_KEY}_${stakeKey}`, {
+        ...newTransaction,
+        resourceId: newTransaction.resourceId || null,
+      });
+    } catch (error) {
+      // Full or blocked storage. The transaction is submitted already, and
+      // failing here would tell the user to submit it again.
+      console.error(error);
+    }
   };
 
   return {

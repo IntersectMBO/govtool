@@ -64,6 +64,19 @@ describe("usePendingTransaction", () => {
     expect(hook.result.current.pendingTransaction.vote).toBeNull();
   });
 
+  it("takes a submitted transaction though the storage is full", () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("QuotaExceededError");
+    });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mockStatus.mockResolvedValue({ transactionConfirmed: false } as never);
+
+    const hook = start({ type: "createGovAction", transactionHash: "ab".repeat(32) });
+    setItem.mockRestore();
+
+    expect(hook.result.current.pendingTransaction.createGovAction).not.toBeNull();
+  });
+
   it("keeps polling after confirmation and expires the transaction if the change never shows", async () => {
     mockStatus.mockResolvedValue({
       transactionConfirmed: true,

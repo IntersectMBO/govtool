@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { useNavigate } from "react-router";
+import { matchPath, useNavigate } from "react-router";
 import { useFormContext } from "react-hook-form";
 import { blake2bHex } from "blakejs";
 import { useTranslation } from "react-i18next";
@@ -51,8 +51,12 @@ import {
   GovernanceActionFieldSchemas,
   GovernanceActionType,
 } from "@/types/governanceAction";
+import { useGovernanceActionSubmission } from "@/context/governanceActionSubmission";
 
 import { useValidateMutation } from "../mutations";
+
+// Read when asked: the user can move on while the wallet waits.
+const isAt = (path: string) => !!matchPath(path, window.location.pathname);
 
 // A survey link the user has to change: every try fails the same way.
 class SurveyLinkProblem extends Error {}
@@ -88,7 +92,7 @@ export const useCreateGovernanceActionForm = (
   setStep?: Dispatch<SetStateAction<number>>,
 ) => {
   // Local state
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const { formId, submission, setSubmission } = useGovernanceActionSubmission();
   const [hash, setHash] = useState<string | null>(null);
   const [json, setJson] = useState<NodeObject | null>(null);
 
@@ -135,6 +139,21 @@ export const useCreateGovernanceActionForm = (
     }
   }, [govActionType, epochParams]);
 
+  // This step, which the user can leave while it submits.
+  const isStepOpen = useRef(true);
+  useEffect(() => {
+    isStepOpen.current = true;
+    return () => {
+      isStepOpen.current = false;
+    };
+  }, []);
+
+  // An empty form is another action's.
+  const clearForm = useCallback(() => {
+    formId.current += 1;
+    reset();
+  }, [formId, reset]);
+
   // Navigation
   const backToForm = useCallback(() => {
     setStep?.(3);
@@ -142,7 +161,7 @@ export const useCreateGovernanceActionForm = (
   }, [setStep]);
 
   const backToDashboard = useCallback(() => {
-    navigate(PATHS.dashboard);
+    if (!isAt(PATHS.dashboard)) navigate(PATHS.dashboard);
     closeModal();
   }, []);
 
@@ -396,7 +415,12 @@ export const useCreateGovernanceActionForm = (
     ],
   );
 
-  const showSuccessModal = useCallback((link: string) => {
+  // The form is done, so it goes before the dialog opens: closing the dialog
+  // any other way than by its button would leave the form ready to submit the
+  // same action, and pay its deposit, again. A user who has left it already
+  // stays where they are, which can be another action's form.
+  const finish = useCallback((link: string, isFormOpen: boolean) => {
+    if (isFormOpen) navigate(PATHS.dashboard);
     openModal({
       type: "statusModal",
       state: {
@@ -406,9 +430,32 @@ export const useCreateGovernanceActionForm = (
         title: t("createGA.modals.successTitle"),
         // The explorer link follows the message on its own line.
         message: `${t("createGA.modals.successBody")}\n`,
-        buttonText: t("createGA.modals.backToDashboard"),
+        buttonText: isFormOpen
+          ? t("createGA.modals.backToDashboard")
+          : t("createGA.modals.close"),
         dataTestId: "governance-action-submitted-modal",
-        onSubmit: backToDashboard,
+        onSubmit: isFormOpen ? backToDashboard : closeModal,
+      },
+    });
+  }, []);
+
+  // Nothing to edit or to try again, and the user is elsewhere now. The reason
+  // is given when the submission failed, and not when it was cancelled.
+  const openLeftFormModal = useCallback((reason?: string) => {
+    const body = t("createGA.modals.leftBody");
+    openModal({
+      type: "statusModal",
+      state: {
+        status: "warning",
+        title:
+          reason === undefined
+            ? t("createGA.modals.cancelledTitle")
+            : t("createGA.modals.failedTitle"),
+        message: reason
+          ? `${body}\n\n${t("createGA.modals.reason", { reason })}`
+          : body,
+        buttonText: t("createGA.modals.close"),
+        dataTestId: "create-governance-action-error-modal",
       },
     });
   }, []);
@@ -430,9 +477,11 @@ export const useCreateGovernanceActionForm = (
       let metadataHash = hash;
       // Which check failed decides what the error modal offers.
       let stage: "survey" | "metadata" | "build" | "wallet" = "survey";
+      const submittedForm = formId.current;
+      const isFormOpen = () => formId.current === submittedForm;
 
       try {
-        setIsLoading(true);
+        setSubmission({ form: submittedForm, isInWallet: false });
         showLoadingModal();
         await validateSurveyLink(data.surveyTxId);
         stage = "metadata";
@@ -449,13 +498,16 @@ export const useCreateGovernanceActionForm = (
 
         stage = "build";
         const govActionBuilder = await buildTransaction(data, metadataHash);
+        // Leaving the form cancels it: the user was told so.
+        if (!isFormOpen()) throw new Error("The form was left");
         stage = "wallet";
+        setSubmission({ form: submittedForm, isInWallet: true });
         const result = await buildSignSubmitConwayCertTx({
           govActionBuilder,
           type: "createGovAction",
         });
 
-        if (result) showSuccessModal(result);
+        if (result) finish(result, isFormOpen());
       } catch (error: unknown) {
         const failure = readSubmissionError(error);
         // Only what fails the same way on every try asks for an edit alone.
@@ -470,7 +522,14 @@ export const useCreateGovernanceActionForm = (
           ? t(`createGA.modals.rejections.${rejection}`)
           : failure.text;
 
-        if (failure.kind === "metadata") {
+        if (!isFormOpen()) {
+          // Why it failed matters only once the user signed it.
+          openLeftFormModal(
+            stage === "wallet" && failure.kind !== "cancelled"
+              ? failure.text
+              : undefined,
+          );
+        } else if (failure.kind === "metadata") {
           openModal({
             type: "statusModal",
             state: {
@@ -522,13 +581,9 @@ export const useCreateGovernanceActionForm = (
               message: failure.text
                 ? `${body}\n\n${t("createGA.modals.reason", { reason: failure.text })}`
                 : body,
-              buttonText: t("createGA.modals.tryAgain"),
+              ...retryButton(data),
               cancelText: t("createGA.modals.edit"),
               dataTestId: "create-governance-action-error-modal",
-              onSubmit: () => {
-                closeModal();
-                retry.current?.(data);
-              },
               onCancel: backToForm,
             },
           });
@@ -547,18 +602,19 @@ export const useCreateGovernanceActionForm = (
               message: reason
                 ? `${body}\n\n${t("createGA.modals.reason", { reason })}`
                 : body,
-              buttonText: t("createGA.modals.tryAgain"),
-              cancelText: t("createGA.modals.close"),
+              ...retryButton(data),
+              cancelText: isStepOpen.current
+                ? t("createGA.modals.close")
+                : undefined,
               dataTestId: "create-governance-action-error-modal",
-              onSubmit: () => {
-                closeModal();
-                retry.current?.(data);
-              },
             },
           });
         }
       } finally {
-        setIsLoading(false);
+        // Another form's can have started since this one was left.
+        setSubmission((current) =>
+          (current?.form === submittedForm ? null : current),
+        );
       }
     },
     [
@@ -574,6 +630,25 @@ export const useCreateGovernanceActionForm = (
   // Try again in the failure modal resubmits with the latest handler.
   const retry = useRef(onSubmit);
   retry.current = onSubmit;
+  // From another step the details can be half edited, so there the user comes
+  // back to submit by way of the checks and the review.
+  const retryButton = (data: CreateGovernanceActionValues) => {
+    if (!isStepOpen.current) {
+      return { buttonText: t("createGA.modals.close"), onSubmit: closeModal };
+    }
+    return {
+      buttonText: t("createGA.modals.tryAgain"),
+      onSubmit: () => {
+        // The browser's Back leaves the form with this dialog still open.
+        if (isStepOpen.current) {
+          closeModal();
+          retry.current?.(data);
+        } else {
+          openLeftFormModal();
+        }
+      },
+    };
+  };
 
   return {
     control,
@@ -582,12 +657,17 @@ export const useCreateGovernanceActionForm = (
     errors,
     generateMetadata,
     getValues,
-    isLoading,
+    // Another form's submission can still be cancelled until the wallet is
+    // asked, so it holds this form up only from then on.
+    isLoading:
+      submission !== null &&
+      (submission.isInWallet || submission.form === formId.current),
     isValid,
+    isWalletAsked: submission?.isInWallet ?? false,
     onClickDownloadJson,
     refreshEpochParams,
     register,
-    reset,
+    reset: clearForm,
     setValue,
     trigger,
     watch,

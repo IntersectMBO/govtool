@@ -15,12 +15,14 @@ import {
   WhatGovernanceActionIsAbout,
 } from "@organisms";
 import { checkIsWalletConnected } from "@utils";
+import { useGovernanceActionSubmission } from "@/context/governanceActionSubmission";
 
 export const CreateGovernanceAction = () => {
   const [step, setStep] = useState(1);
   const navigate = useNavigate();
   const { t } = useTranslation();
   const { closeModal, openModal } = useModal();
+  const { formId, submission } = useGovernanceActionSubmission();
 
   const methods = useForm({
     mode: "onChange",
@@ -33,6 +35,13 @@ export const CreateGovernanceAction = () => {
     }
   }, []);
 
+  useEffect(
+    () => () => {
+      formId.current += 1;
+    },
+    [formId],
+  );
+
   // To the top nav link the user chose, or the dashboard.
   const leave = (to?: string) => {
     navigate(to ?? PATHS.dashboard);
@@ -44,7 +53,10 @@ export const CreateGovernanceAction = () => {
       type: "statusModal",
       state: {
         status: "warning",
-        message: t("createGA.modals.cancelBody"),
+        message:
+          submission?.form === formId.current
+            ? `${t("createGA.modals.cancelBody")}\n\n${t("createGA.modals.cancelInWallet")}`
+            : t("createGA.modals.cancelBody"),
         buttonText: t("createGA.modals.cancelConfirm"),
         cancelText: t("createGA.modals.cancelBack"),
         title: t("createGA.modals.cancelTitle"),

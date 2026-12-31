@@ -146,6 +146,10 @@ describe("Editing a DRep profile, when the metadata check fails", () => {
 });
 
 describe("Creating a governance action", () => {
+  beforeEach(() => {
+    window.history.replaceState(null, "", "/actions/new");
+  });
+
   const renderCreate = async (values: Record<string, unknown>, { withHash = true } = {}) => {
     const setStep = vi.fn();
     const { result } = renderHook(() => useCreateGovernanceActionForm(setStep), {
@@ -222,6 +226,36 @@ describe("Creating a governance action", () => {
 
     expect(mocks.submit).toHaveBeenCalledTimes(1);
     expect(lastStatusModal().buttonText).toBe("Try again");
+  });
+
+  it.each(["/actions/new", "/actions/new/"])("leaves the form at %s once the action is submitted, however the dialog is closed", async (path) => {
+    window.history.replaceState(null, "", path);
+    mocks.submit.mockResolvedValue("tx");
+    await renderCreate({});
+
+    expect(lastStatusModal().status).toBe("success");
+    expect(mocks.navigate.mock.calls).toEqual([["/dashboard"]]);
+  });
+
+  it("does not add the dashboard to the history again from the dialog's button", async () => {
+    mocks.submit.mockResolvedValue("tx");
+    await renderCreate({});
+    window.history.replaceState(null, "", "/dashboard");
+    lastStatusModal().onSubmit?.();
+
+    expect(mocks.navigate).toHaveBeenCalledTimes(1);
+    expect(mocks.closeModal).toHaveBeenCalled();
+  });
+
+  it.each([
+    ["the wallet declines", () => mocks.submit.mockRejectedValue("user declined")],
+    ["another transaction is pending", () => mocks.submit.mockResolvedValue(undefined)],
+  ])("keeps the form when %s", async (_, arrange) => {
+    arrange();
+    await renderCreate({});
+
+    expect(mocks.submit).toHaveBeenCalledTimes(1);
+    expect(mocks.navigate).not.toHaveBeenCalled();
   });
 
   it("offers the dashboard, not to cancel a registration, when the metadata check fails", async () => {

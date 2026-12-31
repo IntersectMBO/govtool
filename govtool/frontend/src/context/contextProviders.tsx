@@ -8,6 +8,7 @@ import { FeatureFlagProvider } from "./featureFlag";
 import { GovernanceActionProvider } from "./governanceAction";
 import { AdaHandleProvider } from "./adaHandle";
 import { ProposalDiscussionProvider } from "./proposalDiscussion";
+import { GovernanceActionSubmissionProvider } from "./governanceActionSubmission";
 
 interface Props {
   children: React.ReactNode;
@@ -24,7 +25,9 @@ const ContextProviders = ({ children }: Props) => (
                 <DataActionsBarProvider>
                   <PaginationProvider>
                     <CardanoProvider>
-                      {children}
+                      <GovernanceActionSubmissionProvider>
+                        {children}
+                      </GovernanceActionSubmissionProvider>
                     </CardanoProvider>
                   </PaginationProvider>
                 </DataActionsBarProvider>

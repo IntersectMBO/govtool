@@ -64,6 +64,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Proposal list previews hide HTML tags and keep link text without stray parentheses when URLs contain parentheses.
 - The test metadata API returns 404 for missing files without logging each miss. Other read errors still get logged ([#4378](https://github.com/IntersectMBO/govtool/issues/4378))
 - On the Outcomes page, "Oldest First" now lists actions submitted in the same epoch from earliest to latest [Issue 4391](https://github.com/IntersectMBO/govtool/issues/4391)
 - The db-sync provider's DRep and pool tallies no longer hash the whole `drep_distr` table or sort every pool's updates for each epoch: those steps outgrew PostgreSQL's `work_mem` and wrote temporary files after every block

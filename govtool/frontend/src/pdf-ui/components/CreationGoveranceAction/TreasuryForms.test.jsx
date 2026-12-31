@@ -1,7 +1,7 @@
 import { ThemeProvider } from '@mui/material/styles';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import '@/i18n';
 import '@/consts';
@@ -33,6 +33,14 @@ vi.mock('../../lib/api', async (importOriginal) => ({
 
 import CreateGovernanceActionDialog from '../CreateGovernanceActionDialog';
 import EditProposalDialog from '../EditProposalDialog';
+
+// The text areas read computed styles to set their height. That is slow in
+// jsdom, about 30 ms a read, and no test here looks at a height.
+beforeEach(() => {
+    vi.spyOn(window, 'getComputedStyle').mockReturnValue(
+        document.createElement('div').style
+    );
+});
 
 const A = 'stake1uyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zygppv7wd';
 const B = 'stake1uy3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zygsflrjnr';

@@ -155,6 +155,11 @@
     },
     "jsdom": {
       "parse5": "^8.1.1"
+    },
+    "diffable-html": {
+      "htmlparser2": {
+        "domutils": "^4.1.0"
+      }
     }
   }
 }

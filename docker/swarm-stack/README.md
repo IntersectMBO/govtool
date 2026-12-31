@@ -55,8 +55,10 @@ All of it is in `.env`:
 | `APP_ENV` | the environment name shown to Sentry and the frontend |
 | `GOVTOOL_TAG` | the image tag: `dev`, `test`, `latest`, `vX.Y.Z` or a commit sha |
 | `CHAIN_DATA_PROVIDER` and its `DBSYNC_*`, `KOIOS_*` or `BLOCKFROST_*` | where chain data comes from, and for which network |
+| `BACKEND_DNS` | optional resolver for the backend, e.g. one per node that resolves `DBSYNC_POSTGRES_HOST` to that node's own db-sync replica |
 | `NETWORK_FLAG` | `0` testnet or `1` mainnet; must match the chain data, or wallets refuse to connect |
 | `GATEWAY_NETWORK` | the gateway's swarm network |
+| `NODE_CONSTRAINT` | the node the app services run on, when more than one node is labelled `govtool` |
 | `POSTGRES_NODE_CONSTRAINT` | the node the stack's Postgres stays on, when more than one node is labelled `govtool` |
 | `IPFS_*`, `SENTRY_*`, `CHATWOOT_*`, `UMAMI_*` | optional integrations |
 | `SEO_NOINDEX` | `true` keeps the site out of search results; set it everywhere except production |
@@ -84,7 +86,8 @@ docker node update --label-add govtool=true <node>
 
 On a single-node swarm `<node>` is the id from `docker node ls -q`. With
 more than one node labelled, set `POSTGRES_NODE_CONSTRAINT` (e.g.
-`node.hostname == govtool1`) so the database never moves away from its data.
+`node.hostname == govtool1`) so the database never moves away from its data,
+and `NODE_CONSTRAINT` to choose where the other services run.
 
 Export the settings, then the secrets. Generate the five marked "once" a
 single time, store them somewhere safe, and export the same values on every
